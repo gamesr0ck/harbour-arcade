@@ -1,0 +1,78 @@
+// The game-select hub: avatar locker, game list, upgrades shop, gold purse.
+(()=>{
+const A=Arcade,S=A.S,$=id=>document.getElementById(id);
+const avc=$('avc'),actx=avc.getContext('2d'),purse=$('purse');
+let shown=S.gold;
+
+function fitCanvas(c,cssW,cssH){const d=Math.min(devicePixelRatio||1,2);c.width=Math.round(cssW*d);c.height=Math.round(cssH*d);return d}
+
+// Big avatar on the dock at sunset
+let hop=0,hopV=0;
+function drawStage(now){
+  if($('hub').hidden)return;
+  const r=avc.parentElement.getBoundingClientRect();if(!r.width)return;
+  if(avc.width!==Math.round(r.width*Math.min(devicePixelRatio||1,2)))fitCanvas(avc,r.width,r.height);
+  const c=actx,w=avc.width,h=avc.height,k=h/300,t=now/1000;
+  c.setTransform(1,0,0,1,0,0);
+  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#d9728a');g.addColorStop(.55,'#ffb07a');g.addColorStop(1,'#ffe2b0');c.fillStyle=g;c.fillRect(0,0,w,h);
+  c.fillStyle='#fff1c4cc';c.beginPath();c.arc(w*.72,h*.42,46*k,0,7);c.fill();
+  c.fillStyle='#8a4a6a66';for(let i=0;i<Math.ceil(w/(48*k))+1;i++){const bh=(30+((i*37)%50))*k;c.fillRect(i*48*k-10*k,h*.62-bh,40*k,bh)}
+  c.fillStyle='#1f6f80';c.fillRect(0,h*.62,w,h);
+  c.strokeStyle='#d9f4f288';c.lineWidth=2*k;c.beginPath();for(let x=0;x<=w;x+=8*k){const y=h*.62+Math.sin(x/(22*k)+t*2)*3*k;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+  const dockY=h*.8;c.fillStyle='#6b4a36';c.fillRect(0,dockY,w,h);c.fillStyle='#8a6247';c.fillRect(0,dockY,w,6*k);
+  c.fillStyle='#4a3326';for(let x=18*k;x<w;x+=40*k)c.fillRect(x,dockY+6*k,6*k,h);
+  A.drawCrate(c,{x:w*.08,y:dockY-60*k,w:90*k,h:60*k,c:'#2a7f8f'});A.drawCrate(c,{x:w*.14,y:dockY-100*k,w:60*k,h:40*k,c:'#c8553d'});
+  A.drawCrate(c,{x:w*.8,y:dockY-46*k,w:70*k,h:46*k,c:'#f2a541'});
+  // idle hop now and then
+  if(hop<=0&&Math.random()<.004){hopV=-260}hopV+=900/60;hop=Math.min(0,hop+hopV/60);if(hop>=0)hopV=0;
+  const sq=hop<0?-.15:Math.sin(t*3)*.03;
+  c.save();c.translate(w*.5,dockY+hop*k);c.scale(4*k,4*k);A.drawAvatar(c,S.look,Math.sin(t*.5)>0?1:-1,sq);c.restore();
+}
+function stageLoop(now){drawStage(now);requestAnimationFrame(stageLoop)}
+
+function renderBodies(){
+  $('bodies').innerHTML=A.BODIES.map(([c,n])=>`<button style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="${S.look.body===c}" data-c="${c}"></button>`).join('');
+  for(const b of $('bodies').children)b.onclick=()=>{S.look.body=b.dataset.c;A.save();renderLocker()};
+}
+function renderHats(){
+  const box=$('hats');
+  box.innerHTML=A.HATS.map(h=>{const own=S.owned.includes(h.id),on=S.look.hat===h.id,afford=S.gold>=h.cost;
+    const note=on?'Wearing':own?'Owned':`Buy for ${h.cost} gold`;
+    return`<button data-h="${h.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${!own&&!afford?'disabled':''}><canvas></canvas>${h.name}<em>${note}</em></button>`}).join('');
+  for(const b of box.children){
+    const cv=b.querySelector('canvas'),d=fitCanvas(cv,60,46),c=cv.getContext('2d');
+    c.setTransform(d*1.5,0,0,d*1.5,0,0);c.translate(20,30);A.drawAvatar(c,{body:S.look.body,hat:b.dataset.h},1,0,false);
+    b.onclick=()=>{const h=A.HATS.find(x=>x.id===b.dataset.h);
+      if(!S.owned.includes(h.id)){if(S.gold<h.cost)return;S.gold-=h.cost;S.owned.push(h.id)}
+      S.look.hat=h.id;A.save();renderAll()};
+  }
+}
+function renderLocker(){renderBodies();renderHats();renderGames()}
+function renderGames(){
+  const list=A.games.map(g=>({id:g.id,name:g.name,tag:g.tag,best:S.best[g.id]?'Best: '+g.fmt(S.best[g.id]):'Not played yet',thumb:g.thumb}));
+  list.push({id:'classic',name:'Tide Climb classic',tag:'The original: falling containers and a rising tide. No gold, just bragging rights.',best:'Original game',thumb:classicThumb});
+  $('glist').innerHTML=list.map(g=>`<button class="gcard" data-g="${g.id}"><canvas></canvas><div><b>${g.name}</b><span>${g.tag}</span><small>${A.esc(g.best)}</small></div></button>`).join('');
+  [...$('glist').children].forEach((b,i)=>{const cv=b.querySelector('canvas'),r=cv.getBoundingClientRect(),cw=r.width||120,ch=r.height||86,d=fitCanvas(cv,cw,ch),c=cv.getContext('2d');
+    c.setTransform(d*cw/120,0,0,d*ch/86,0,0);list[i].thumb(c,120,86);
+    b.onclick=()=>b.dataset.g==='classic'?openClassic():A.open(b.dataset.g)});
+}
+function classicThumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffb07a');g.addColorStop(1,'#ffe2b0');c.fillStyle=g;c.fillRect(0,0,w,h);
+  A.drawCrate(c,{x:20,y:40,w:40,h:22,c:'#33415c'});A.drawCrate(c,{x:66,y:8,w:34,h:20,c:'#c8553d'});c.fillStyle='#00000018';c.fillRect(66,28,34,60);
+  c.fillStyle='#1f6f80d9';c.fillRect(0,64,w,30);c.strokeStyle='#d9f4f2';c.lineWidth=2;c.beginPath();for(let x=0;x<=w;x+=6)c.lineTo(x,64+Math.sin(x*.15)*2);c.stroke();
+  c.save();c.translate(40,40);A.drawAvatar(c,{body:'#ffc93c',hat:'hood'},1,0,false);c.restore()}
+function renderUpg(){
+  $('upgs').innerHTML=A.UPG.map(u=>{const lv=S.upg[u.id],max=lv>=A.MAXLVL,cost=u.cost[lv];
+    return`<div class="urow"><div><b>${u.name}</b><p>${u.desc}</p><div class="pips" aria-label="Level ${lv} of ${A.MAXLVL}">${Array.from({length:A.MAXLVL},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div></div>
+      <button class="buyb" data-u="${u.id}" ${max||S.gold<cost?'disabled':''}>${max?'Maxed':`<i class="coin"></i>${cost}`}</button></div>`}).join('');
+  for(const b of $('upgs').querySelectorAll('.buyb'))b.onclick=()=>{const u=A.UPG.find(x=>x.id===b.dataset.u),lv=S.upg[u.id],cost=u.cost[lv];
+    if(lv>=A.MAXLVL||S.gold<cost)return;S.gold-=cost;S.upg[u.id]++;A.save();renderAll()};
+}
+function renderGold(){$('goldv').textContent=S.gold;if(S.gold>shown){purse.classList.remove('pop');void purse.offsetWidth;purse.classList.add('pop')}shown=S.gold}
+function renderAll(){renderGold();renderLocker();renderUpg()}
+A.refreshHub=renderAll;
+
+function openClassic(){$('hub').hidden=true;$('classic').hidden=false;$('cframe').src='classic/index.html';setTimeout(()=>$('cframe').focus(),300)}
+$('cback').onclick=()=>{$('cframe').src='about:blank';$('classic').hidden=true;$('hub').hidden=false;renderAll()};
+
+renderAll();requestAnimationFrame(stageLoop);
+})();

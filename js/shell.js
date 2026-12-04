@@ -1,0 +1,84 @@
+// Runs one game at a time: canvas, fixed-step loop, input, pause, results and gold payout.
+(()=>{
+const A=Arcade,W=A.W,$=id=>document.getElementById(id);
+const hub=$('hub'),play=$('play'),fig=$('fig'),cv=$('cv'),ctx=cv.getContext('2d'),ov=$('ov'),card=$('card'),pad=$('pad'),statsEl=$('stats');
+let def=null,inst=null,state='idle',acc=0,last=0,dpr=1,scale=1,viewH=600,edge=false,hudKey='';
+const keys={left:false,right:false,up:false,down:false,jump:false};
+const env={keys,W,get viewH(){return viewH},pressed(){const e=edge;edge=false;return e},finish,get stats(){return A.stats()},get look(){return A.S.look},get best(){return A.S.best[def.id]||0}};
+
+function resize(){const r=fig.getBoundingClientRect();if(!r.width)return;dpr=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);scale=cv.width/W;viewH=cv.height/scale}
+const ro=new ResizeObserver(()=>{resize();draw()});ro.observe(fig);
+
+const LABEL={left:['◀','Move left'],right:['▶','Move right'],up:['▲','Move up'],down:['▼','Move down']};
+function buildPad(){
+  pad.innerHTML=def.pad.map(k=>k==='jump'?`<button data-k="jump" class="jump">${def.jumpLabel||'Jump'}</button>`:`<button data-k="${k}" aria-label="${LABEL[k][1]}">${LABEL[k][0]}</button>`).join('');
+  for(const btn of pad.querySelectorAll('button')){const k=btn.dataset.k;
+    const on=e=>{e.preventDefault();if(k==='jump'&&!keys.jump)edge=true;keys[k]=true;btn.classList.add('on');try{btn.setPointerCapture(e.pointerId)}catch(_){}};
+    const off=()=>{keys[k]=false;btn.classList.remove('on')};
+    btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointercancel',off);
+    btn.addEventListener('lostpointercapture',off);btn.addEventListener('contextmenu',e=>e.preventDefault())}
+}
+cv.addEventListener('pointerdown',e=>{if(def&&def.tapJump&&state==='play'){e.preventDefault();edge=true;keys.jump=true}});
+addEventListener('pointerup',()=>{if(def&&def.tapJump)keys.jump=false});
+
+function clearKeys(){for(const k in keys)keys[k]=false;edge=false;for(const b of pad.querySelectorAll('.on'))b.classList.remove('on')}
+function renderHud(force){if(!inst)return;const h=inst.hud();const k=JSON.stringify(h);if(!force&&k===hudKey)return;hudKey=k;
+  statsEl.innerHTML=h.map(([l,v])=>`<div class="stat"><b>${A.esc(v)}</b><span>${A.esc(l)}</span></div>`).join('')}
+
+A.open=id=>{
+  def=A.games.find(g=>g.id===id);if(!def)return;
+  hub.hidden=true;play.hidden=false;$('gname').textContent=def.name;buildPad();resize();clearKeys();
+  inst=def.create(env);state='menu';renderHud(true);
+  card.innerHTML=`<h2>${def.name}</h2><p>${def.blurb}</p><ul>${def.how.map(h=>`<li>${h}</li>`).join('')}</ul><button class="go" id="go">Play</button><div class="hint">P or Esc pauses</div>`;
+  ov.hidden=false;$('go').onclick=start;$('go').focus();
+};
+function start(){resize();clearKeys();inst=def.create(env);ov.hidden=true;state='play';acc=0;last=performance.now();renderHud(true);cv.focus&&cv.focus()}
+function close(){state='idle';inst=null;def=null;clearKeys();play.hidden=true;hub.hidden=false;A.refreshHub&&A.refreshHub()}
+$('back').onclick=close;
+
+function finish(r){
+  if(state!=='play')return;state='over';
+  const gold=Math.max(0,Math.round(r.gold*A.stats().luck));A.S.gold+=gold;
+  const prev=A.S.best[def.id]||0,nb=r.score>prev;if(nb)A.S.best[def.id]=r.score;A.save();A.lastGain=(A.lastGain||0)+gold;
+  renderHud(true);
+  setTimeout(()=>{if(state!=='over')return;
+    card.innerHTML=`<h2>${r.title}</h2><div class="big">${r.big}</div>${r.extra||''}${(r.lines||[]).map(l=>`<p>${l}</p>`).join('')}
+      <p class="earn"><i class="coin"></i>+${gold} gold</p>
+      <p class="hint">${nb&&prev>0?'New best!':'Best: '+def.fmt(Math.max(prev,r.score))} &middot; You have ${A.S.gold} gold</p>
+      <div class="row"><button class="go" id="again">Play again</button><button class="alt" id="tohub">Arcade</button></div>`;
+    ov.hidden=false;$('again').onclick=start;$('tohub').onclick=close;$('again').focus()},r.delay??900);
+}
+
+function pause(){if(state!=='play')return;state='paused';clearKeys();
+  card.innerHTML=`<h2>Paused</h2><div class="row"><button class="go" id="res">Resume</button><button class="alt" id="quit">Arcade</button></div>`;
+  ov.hidden=false;$('res').onclick=resume;$('quit').onclick=close;$('res').focus()}
+function resume(){if(state==='paused'){state='play';ov.hidden=true;last=performance.now()}}
+
+function draw(){if(!inst||play.hidden)return;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.setTransform(scale,0,0,scale,0,0);inst.draw(ctx,viewH)}
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000||0);last=now;
+  if(inst&&(state==='play'||state==='over')){acc+=dt;while(acc>=1/120){inst.update(1/120);acc-=1/120}if(state==='play')renderHud()}
+  draw();requestAnimationFrame(loop);
+}
+
+addEventListener('keydown',e=>{
+  if(play.hidden)return;
+  const onBtn=e.target&&e.target.tagName==='BUTTON';
+  if((e.code==='Space'||e.code==='Enter')&&!onBtn&&(state==='menu'||state==='over'&&!ov.hidden)){e.preventDefault();start();return}
+  if(e.code==='KeyP'||e.code==='Escape'){state==='paused'?resume():pause();return}
+  if(state!=='play')return;
+  const td=def.topdown;
+  const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump'}[e.code];
+  if(!k)return;e.preventDefault();if(k==='jump'&&!keys.jump)edge=true;keys[k]=true});
+addEventListener('keyup',e=>{const td=def&&def.topdown;
+  const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump'}[e.code];
+  if(k)keys[k]=false});
+addEventListener('blur',()=>{clearKeys();pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+requestAnimationFrame(loop);
+
+// Hook for automated tests
+window.__arc={keys,env,get state(){return state},get inst(){return inst},start,close,pause,tick(dt){inst.update(dt)},press(){edge=true}};
+})();
