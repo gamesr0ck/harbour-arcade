@@ -48,6 +48,9 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Treasure Hunt | One chest at a time pops up on the beach (an X marks the next spot); race three CPUs to grab it. Gold chests are worth 3. Power-ups work. | 3 per point, plus 35 / 20 / 10 / 3 for 1st to 4th |
 | Shell Shuffle | Follow the pearl while the shells shuffle, then pick. Faster each round; 4 then 5 shells. 3 wrong picks. | 4 per round |
 | Firework Show | Burst rockets from three launchers inside their glowing rings (Left / Space / Right, or tap). 45 s. | 1 per 120 points |
+| Coin Rain | Side-on pier vs three CPUs: run and jump to catch falling coins (gold bars = 5), avoid falling crabs. 45 s. Power-ups work. | 0.6 per coin, plus 35 / 20 / 10 / 3 for 1st to 4th |
+| Whale Watch | Tap (or aim and Space) to photograph surfacing dolphins (1), whales (3), orcas (5) and narwhals (10); rubbish costs 3. 45 s. | 0.45 per point |
+| Rope Swing | Swing on ship ropes and let go to grab the next one; skipping ropes counts double. 3 splashes. | 3 per rope |
 | Lantern Pairs | Memory matching across three boards in 100 seconds. | 2 per pair, plus a time bonus |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
@@ -64,7 +67,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 - **Treasure map** (3 levels): +5 bonus gold after every game per level.
 - **Big net** (2 levels): wider star net in Starfall Pier and one more fish on the line in Dockside Fishing.
 - **Air jump** (1 level): a second jump in mid-air in Clock Climb, Rooftop Dash and Starfall Pier.
-- **Power-ups** (work in the CPU games: Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint, Snowball Showdown, Splash Dive, Cube Paint (both modes), Hot Puffer, Musical Crates, Kraken Showdown, King of the Pier, Lobster Hockey, Cannon Clash, Crab Soccer, Treasure Hunt; shared code is `Arcade.makePowers` in `js/core.js`):
+- **Power-ups** (work in the CPU games: Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint, Snowball Showdown, Splash Dive, Cube Paint (both modes), Hot Puffer, Musical Crates, Kraken Showdown, King of the Pier, Lobster Hockey, Cannon Clash, Crab Soccer, Treasure Hunt, Coin Rain; shared code is `Arcade.makePowers` in `js/core.js`):
   - **Ice blast** (E or 1, up to 3 per game): homing ice that freezes the nearest rival for 10 seconds.
   - **Storm cloud** (Q or 2, up to 2 per game): every rival moves at half speed for 6 seconds.
   - **Turbo boost** (R or 3, up to 2 per game): you go 60% faster for 5 seconds.
@@ -84,6 +87,9 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
     - **Banana peels** (3 levels): you drop peels; rivals who step on one slip and stop.
     - **Shock boots** (2 levels): rivals who get too close get a 1-second shock.
     - **Revenge ice** (2 levels): 50% chance per level to fire ice straight back when a CPU freezes you.
+    - **Bubble trap** (2 levels): traps the nearest rival in a bubble for 3 s every 14 / 10 s.
+    - **Mini tornado** (2 levels): every 18 / 12 s all rivals go the wrong way, then slow down.
+    - **Decoy dummy** (3 levels): 30% chance per level that CPU ice hits a decoy instead of you.
     - **Sticky trail** (2 levels): you leave seaweed goo that slows rivals who step in it.
   - **Deep freeze** (2 levels): your ice freezes 3 seconds longer per level.
   - **Mirror shield** (passive): ice your shield blocks bounces back at the thrower.
@@ -92,11 +98,11 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 ## Levels
 
-Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against CPUs, up to +60 from the gold you won, and +10 for a new best. Level n needs 100 + 40×(n−1) XP. Each level up pays 20 × level gold and adds +1% gold from every game. Some looks unlock by level instead of gold: Laurel wreath (5), Little comet pet (10), Star halo (15), Golden crab pet (20), Legend crown (25). The level and XP bar sit next to the gold purse; XP is saved as `xp` in the save data.
+Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against CPUs, up to +60 from the gold you won, and +10 for a new best. Level n needs 100 + 40×(n−1) XP. Each level up pays 20 × level gold and adds +1% gold from every game. Some looks unlock by level instead of gold: Laurel wreath (5), Little comet pet (10), Star halo (15), Golden crab pet (20), Legend crown (25), Cosmic helmet (30), Tiny UFO pet (35), Fire crown (40). The level and XP bar sit next to the gold purse; XP is saved as `xp` in the save data.
 
 ## Trophies
 
-47 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
+52 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
 
 ## Layout
 
