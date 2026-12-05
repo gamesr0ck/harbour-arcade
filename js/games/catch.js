@@ -7,7 +7,7 @@ function anchor(ctx,x,y,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.s
   ctx.beginPath();ctx.arc(0,-11,4,0,7);ctx.moveTo(0,-7);ctx.lineTo(0,11);ctx.moveTo(-7,-3);ctx.lineTo(7,-3);ctx.moveTo(-10,5);ctx.quadraticCurveTo(-8,13,0,12);ctx.quadraticCurveTo(8,13,10,5);ctx.stroke();
   ctx.strokeStyle='#9aa7b4';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-1,-6);ctx.lineTo(-1,9);ctx.stroke();ctx.restore()}
 function net(ctx,face){ctx.strokeStyle='#6b4a36';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(face*8,-12);ctx.lineTo(face*4,-40);ctx.stroke();
-  ctx.strokeStyle='#f4f1e8';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(face*2,-44,13,5,0,0,7);ctx.stroke();
+  ctx.strokeStyle='#f4f1e8';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(face*2,-44,13*(1+.35*(Arcade.S.upg.net||0)),5,0,0,7);ctx.stroke();
   ctx.strokeStyle='#f4f1e866';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(face*2-12,-44);ctx.lineTo(face*2,-34);ctx.lineTo(face*2+12,-44);ctx.stroke()}
 
 A.register({
@@ -55,7 +55,7 @@ A.register({
               it.dead=true;lives--;streak=0;P.hurt=1;shake=.35;A.puff(parts,it.x,it.y,14,'#9aa7b4',160);
               if(lives<=0){done=true;env.finish({score,big:score+(score===1?' star':' stars'),title:'Night over',lines:[`${caught} caught, best streak ${P.bs||0}`],gold:Math.floor(score/2),delay:1100})}
             }
-          }else if(Math.abs(it.x-hx)<17&&Math.abs(it.y-hy)<12){
+          }else if(Math.abs(it.x-hx)<17*(1+.35*st.net)&&Math.abs(it.y-hy)<12){
             it.dead=true;caught++;streak++;P.bs=Math.max(P.bs||0,streak);const v=it.type==='gold'?5:1;
             const bonus=streak>0&&streak%10===0?5:0;score+=v+bonus;
             pop.push({x:it.x,y:it.y,t:0,txt:'+'+(v+bonus)});A.puff(parts,it.x,it.y,8,it.type==='gold'?'#ffc93c':'#fff3b8',110)}

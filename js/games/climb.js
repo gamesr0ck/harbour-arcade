@@ -53,7 +53,7 @@ A.register({
       const k=c.ctl,dir=(k.right?1:0)-(k.left?1:0);
       if(dir){c.vx+=dir*(c.ground?2600:1600)*dt;c.face=dir}
       else{const f=(c.ground?2400:500)*dt;c.vx=Math.abs(c.vx)<=f?0:c.vx-Math.sign(c.vx)*f}
-      const mv=c.mv*(c.slow>0?.5:1);c.vx=A.clamp(c.vx,-mv,mv);
+      const mv=c.mv*(c.slow>0?.5:1)*(c.turbo>0?1.6:1);c.vx=A.clamp(c.vx,-mv,mv);
       if(c.ground)c.coyote=.1;else c.coyote-=dt;
       if(k.edge){c.buf=.13;k.edge=false}c.buf-=dt;
       if(c.buf>0&&c.coyote>0){c.vy=-c.jv;c.buf=0;c.coyote=0;c.ground=null;c.sq=-.25;if(c.isMe)A.puff(parts,c.x+c.w/2,c.y+c.h,4,'#ffffff66',60)}

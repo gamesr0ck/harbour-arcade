@@ -99,7 +99,9 @@ button:disabled{cursor:not-allowed}
 .pad button{flex:1;min-height:64px;background:#ffffff1c;color:#fff;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
 .pad button.on{background:#ffc93c;color:#0e2f3a}
 .pad .jump{flex:1.5}
-.pad .pw{background:#bfe9ee33;font-size:17px}
+.pad{flex-wrap:wrap}
+.pwrow{display:flex;gap:8px;width:100%}
+.pad .pw{background:#bfe9ee33;font-size:16px;min-height:42px}
 @media (hover:none),(pointer:coarse){.pad{display:flex}}
 @media(max-width:400px){.gtop h1{font-size:18px}.stat b{font-size:20px}.gcard{grid-template-columns:96px minmax(0,1fr)}.gcard canvas{width:96px;height:70px}}
 @media(prefers-reduced-motion:reduce){.purse.pop b{animation:none}.gcard{transition:none}}

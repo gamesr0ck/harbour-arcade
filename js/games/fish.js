@@ -15,7 +15,7 @@ function jelly(ctx,j,t){ctx.save();ctx.translate(j.x,j.y);const p=1+Math.sin(t*4
 A.register({
   id:'fish',name:'Dockside Fishing',tag:'Steer your hook, catch fish and reel them up to the boat. Dodge jellyfish.',
   blurb:'Steer your hook through the harbour. Touch a fish to hook it, then bring it up to the boat to bank it. Jellyfish sting!',
-  how:['Steer the hook with arrow keys or WASD','Carry up to 3 fish, bank them at the surface','Sprat 1, mackerel 3, deep bluefin 8 points','Jellyfish sting: lose your catch and a heart'],
+  how:['Steer the hook with arrow keys or WASD','Carry up to 3 fish (more with Big net), bank them at the surface','Sprat 1, mackerel 3, deep bluefin 8 points','Jellyfish sting: lose your catch and a heart'],
   pad:['left','up','down','right'],topdown:true,fmt:s=>s+' pts',
   thumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#2a8a96');g.addColorStop(1,'#0c2f3c');c.fillStyle=g;c.fillRect(0,0,w,h);
     c.fillStyle='#ffd9a0';c.fillRect(0,0,w,14);c.fillStyle='#8a6247';c.beginPath();c.moveTo(24,12);c.lineTo(66,12);c.lineTo(60,20);c.lineTo(30,20);c.fill();
@@ -23,7 +23,7 @@ A.register({
     c.strokeStyle='#fff';c.lineWidth=1;c.beginPath();c.moveTo(56,6);c.lineTo(70,50);c.stroke();
     fishDraw(c,{x:96,y:66,dir:-1,k:KINDS[2],ph:0},0);fishDraw(c,{x:30,y:44,dir:1,k:KINDS[1],ph:0},0);jelly(c,{x:84,y:34,ph:0},0)},
   create(env){
-    const st=env.stats,V=BASEV*st.speed;
+    const st=env.stats,V=BASEV*st.speed,CAP=3+st.net;
     let time=TIME,pre=1.2,done=false,score=0,hearts=3+st.hearts,parts=[],fish=[],jellies=[],carry=[],hurt=0,boatX=W/2,pops=[],t=0;
     const H={x:W/2,y:120};const surf=()=>64,floor=()=>env.viewH-20;
     function addFish(){const k=KINDS[Math.random()<.5?0:Math.random()<.65?1:2],dir=Math.random()<.5?1:-1,S=surf()+30,F=floor()-20;

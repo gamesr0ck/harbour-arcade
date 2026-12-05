@@ -39,7 +39,7 @@ A.register({
         if(pre>0){pre-=dt;env.pressed();return}
         PW.update(dt,true);
         const c=cur();rt-=dt;
-        if(env.pressed()&&me.frozen<=0){p+=POW*(me.slow>0?.5:1);me.sq=.18}
+        if(env.pressed()&&me.frozen<=0){p+=POW*PW.factor(me);me.sq=.18}
         const f=PW.factor(c);
         if(f>0){c.tapT-=dt*f;if(c.tapT<=0){const rate=c.rate*(1+.25*Math.sin(t*1.3+round))+round*.15*(rt<10?1:0);p-=STEP;c.sq=.18;c.tapT=A.rnd(.6,1.4)/rate}}
         if(p>=1){p=1;endRound(true)}else if(p<=-1){p=-1;endRound(false)}
