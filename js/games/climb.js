@@ -32,7 +32,7 @@ function climber(name,look,x){return{name,look,x,y:-26,w:22,h:26,vx:0,vy:0,groun
 A.register({
   id:'climb',name:'Clock Climb',tag:'Race three CPU climbers up the container stack before the clock runs out.',
   blurb:'Race three CPU climbers up a stack of containers. Nothing moves this time, but the clock is ticking. Highest climber when time runs out wins.',
-  how:['Move with arrow keys or A and D','Jump with Space, W or Up. Hold for a higher jump','Jump up through containers from below','60 seconds. Gold for height and your place'],
+  how:['Move with arrow keys or A and D','Jump with Space, W or Up. Hold for a higher jump','Jump up through containers from below. Air jump upgrade: press jump again mid-air','60 seconds. Gold for height and your place'],
   pad:['left','right','jump'],fmt:s=>s+' m',
   thumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#d9728a');g.addColorStop(1,'#ffe2b0');c.fillStyle=g;c.fillRect(0,0,w,h);
     [[10,62,40],[60,46,36],[24,30,30],[70,14,34]].forEach(([x,y,ww],i)=>A.drawCrate(c,{x,y,w:ww,h:12,c:A.CRATES[i+1]}));
@@ -43,7 +43,7 @@ A.register({
   create(env){
     const plats=level(),st=env.stats;
     const xs=[40,120,200,280].sort(()=>Math.random()-.5);
-    const me=climber('You',env.look,xs[0]);me.jv=BASEJ*Math.sqrt(st.jump);me.mv=BASEV*st.speed;me.isMe=true;
+    const me=climber('You',env.look,xs[0]);me.jv=BASEJ*Math.sqrt(st.jump);me.mv=BASEV*st.speed;me.isMe=true;me.airMax=st.air;
     const cpus=RIVALS.map((r,i)=>{const c=climber(r.name,r.look,xs[i+1]);c.ai=r;c.mv=BASEV*r.pace;c.wait=0;c.stuck=0;c.slop=0;c.hes=0;return c});
     const all=[...cpus,me];
     let time=TIME,pre=1.8,done=false,camY=60-env.viewH,parts=[],endT=0;
@@ -56,13 +56,14 @@ A.register({
       if(c.ground)c.coyote=.1;else c.coyote-=dt;
       if(k.edge){c.buf=.13;k.edge=false}c.buf-=dt;
       if(c.buf>0&&c.coyote>0){c.vy=-c.jv;c.buf=0;c.coyote=0;c.ground=null;c.sq=-.25;if(c.isMe)A.puff(parts,c.x+c.w/2,c.y+c.h,4,'#ffffff66',60)}
+      else if(c.buf>0&&c.airLeft>0&&!c.ground){c.vy=-c.jv*.85;c.buf=0;c.airLeft--;c.sq=-.2;A.puff(parts,c.x+c.w/2,c.y+c.h,8,'#bfe9ee',90)}
       if(!k.jump&&c.vy<-280)c.vy=-280;
       c.vy=Math.min(c.vy+G*dt,900);
       c.x+=c.vx*dt;if(c.x<0){c.x=0;c.vx=0}if(c.x+c.w>W){c.x=W-c.w;c.vx=0}
       const prevB=c.y+c.h;c.y+=c.vy*dt;c.ground=null;
       if(c.vy>=0){let hit=null;
         for(const p of plats){if(p.y<prevB-1)break;if(c.x+c.w>p.x+2&&c.x<p.x+p.w-2&&prevB<=p.y+.5&&c.y+c.h>=p.y&&(!hit||p.y<hit.y))hit=p}
-        if(hit){c.y=hit.y-c.h;if(c.vy>420){c.sq=.3;if(c.isMe)A.puff(parts,c.x+c.w/2,c.y+c.h,5,'#ffffff55',70)}c.vy=0;c.ground=hit}}
+        if(hit){c.y=hit.y-c.h;if(c.vy>420){c.sq=.3;if(c.isMe)A.puff(parts,c.x+c.w/2,c.y+c.h,5,'#ffffff55',70)}c.vy=0;c.ground=hit;c.airLeft=c.airMax||0}}
       c.sq*=Math.pow(.0001,dt);
       const h=-(c.y+c.h);if(h>c.maxH)c.maxH=h;
     }

@@ -13,7 +13,7 @@ function net(ctx,face){ctx.strokeStyle='#6b4a36';ctx.lineWidth=2;ctx.beginPath()
 A.register({
   id:'catch',name:'Starfall Pier',tag:'Catch falling stars in your net on the pier. Watch out for anchors.',
   blurb:'Stars are falling into the harbour tonight. Run along the pier and catch them in your net, but keep clear of the anchors.',
-  how:['Move with arrow keys or A and D','Jump with Space, W or Up to catch high','Star 1 point, gold star 5 points','3 anchor hits and the night is over'],
+  how:['Move with arrow keys or A and D','Jump with Space, W or Up to catch high','Star 1 point, gold star 5 points','3 anchor hits and the night is over (Extra heart adds more)'],
   pad:['left','right','jump'],fmt:s=>s+' stars',
   thumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0e1838');g.addColorStop(1,'#2b3f78');c.fillStyle=g;c.fillRect(0,0,w,h);
     c.fillStyle='#1f6f80';c.fillRect(0,h-14,w,14);c.fillStyle='#6b4a36';c.fillRect(0,h-22,w,6);
@@ -22,7 +22,7 @@ A.register({
   create(env){
     const st=env.stats,MV=BASEV*st.speed,JV=BASEJ*Math.sqrt(st.jump);
     const P={x:W/2-11,y:-26,w:22,h:26,vx:0,vy:0,ground:true,face:1,sq:0,hurt:0};
-    let items=[],parts=[],score=0,lives=3,t=0,spawnT=.6,done=false,shake=0,caught=0,streak=0,pop=[];
+    let items=[],parts=[],score=0,lives=3+st.hearts,airLeft=0,t=0,spawnT=.6,done=false,shake=0,caught=0,streak=0,pop=[];
     function spawn(){
       const bad=Math.min(.38,.14+t*.004),gold=.08,r=Math.random();
       const type=r<bad?'anchor':r<bad+gold?'gold':'star';
@@ -37,18 +37,19 @@ A.register({
           const dir=(k.right?1:0)-(k.left?1:0);
           if(dir){P.vx+=dir*3000*dt;P.face=dir}else{const f=2800*dt;P.vx=Math.abs(P.vx)<=f?0:P.vx-Math.sign(P.vx)*f}
           P.vx=A.clamp(P.vx,-MV,MV);
-          if(env.pressed()&&P.ground){P.vy=-JV;P.ground=false;P.sq=-.25}
+          if(env.pressed()){if(P.ground){P.vy=-JV;P.ground=false;P.sq=-.25}else if(airLeft>0){airLeft--;P.vy=-JV*.85;P.sq=-.2;A.puff(parts,P.x+P.w/2,env.viewH-70+P.y+P.h,8,'#bfe9ee',90)}}
           if(!k.jump&&P.vy<-260)P.vy=-260;
         }else env.pressed();
         P.vy+=G*dt;P.x+=P.vx*dt;P.y+=P.vy*dt;
         if(P.x<0){P.x=0;P.vx=0}if(P.x+P.w>W){P.x=W-P.w;P.vx=0}
-        if(P.y>=-P.h){if(P.vy>400)P.sq=.25;P.y=-P.h;P.vy=0;P.ground=true}
+        if(P.y>=-P.h){if(P.vy>400)P.sq=.25;P.y=-P.h;P.vy=0;P.ground=true;airLeft=st.air}
         P.sq*=Math.pow(.0001,dt);
         if(done){for(const it of items)it.y+=it.vy*dt;return}
         spawnT-=dt;if(spawnT<=0){spawn();spawnT=Math.max(.3,.95-t*.012)*A.rnd(.7,1.3)}
         const hx=P.x+P.w/2+P.face*2,hy=pier+P.y+P.h-44;
         for(const it of items){
           it.y+=it.vy*dt;it.rot+=it.vr*dt;it.x+=Math.sin(t*2+it.ph)*12*dt;
+          if(st.magnet&&it.type!=='anchor'&&Math.hypot(it.x-hx,it.y-hy)<st.magnet*.6+10)it.x+=Math.sign(hx-it.x)*Math.min(Math.abs(hx-it.x),150*dt);
           if(it.type==='anchor'){
             if(!P.hurt&&Math.abs(it.x-(P.x+P.w/2))<18&&it.y>pier+P.y-38&&it.y<pier+P.y+P.h+6){
               it.dead=true;lives--;streak=0;P.hurt=1;shake=.35;A.puff(parts,it.x,it.y,14,'#9aa7b4',160);

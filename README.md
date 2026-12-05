@@ -14,6 +14,9 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Rooftop Dash | Auto-runner across warehouse roofs. Jump gaps and chimneys, grab coins. | 1 per coin, plus 1 per 20 m |
 | Starfall Pier | Catch falling stars in your net, dodge anchors. 3 lives. | Half your star score |
 | Raft Rumble | Top-down bumper brawl on a shrinking raft against three CPUs. Last one dry wins. | 12 per knockout, plus 40 / 22 / 12 / 4 for 1st to 4th |
+| Shell Scramble | Top-down beach race against three CPUs to grab the most shells in 45 seconds. Crabs stun you and knock a shell loose. | 2 per shell, plus 30 / 18 / 10 / 3 for 1st to 4th |
+| Dockside Fishing | Steer a hook, catch up to 3 fish and bring them to the surface to bank them. Jellyfish cost a heart and your catch. | Half your points |
+| Lighthouse Keeper | Flash the sweeping beam when it lights a boat to guide it off the rocks. Earlier is worth more. | 1 per point |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
 ## Upgrades and avatar
@@ -21,7 +24,10 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 - **Spring boots**: higher jumps (and stronger raft dash), +7% per level.
 - **Quick laces**: faster movement, +7% per level.
 - **Lucky charm**: +15% gold per level.
-- Eight coat colours are free; hats cost 30 to 250 gold.
+- **Shell magnet** (3 levels): pulls coins, stars, shells and fish toward you.
+- **Extra heart** (2 levels): one more life in Starfall Pier, Dockside Fishing and Lighthouse Keeper.
+- **Air jump** (1 level): a second jump in mid-air in Clock Climb, Rooftop Dash and Starfall Pier.
+- Eight coat colours are free; striped, sunset and gold coats cost 120 to 450 gold. Twelve hats (30 to 320 gold) and six faces (glasses, shades, eye patch, moustache and more).
 
 ## Layout
 

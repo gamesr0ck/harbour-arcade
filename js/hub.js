@@ -30,9 +30,22 @@ function drawStage(now){
 }
 function stageLoop(now){drawStage(now);requestAnimationFrame(stageLoop)}
 
+const SWBG={stripes:c=>`repeating-linear-gradient(180deg,${c} 0 6px,#f4f1e8 6px 9px)`,fade:()=>'linear-gradient(#c46a8a,#ffc93c)',gold:()=>'radial-gradient(circle at 35% 30%,#fff3b8,#d9b23c 55%,#a8821f)'};
 function renderBodies(){
-  $('bodies').innerHTML=A.BODIES.map(([c,n])=>`<button style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="${S.look.body===c}" data-c="${c}"></button>`).join('');
-  for(const b of $('bodies').children)b.onclick=()=>{S.look.body=b.dataset.c;A.save();renderLocker()};
+  $('bodies').innerHTML=A.BODIES.map(([c,n,cost,pat],i)=>{const key='c:'+(pat||c),own=!cost||S.owned.includes(key),on=S.look.body===c&&(S.look.coat||'')===(pat||'');
+    return`<button style="background:${pat?SWBG[pat](c):c}" aria-label="${n}${own?'':', '+cost+' gold'}" title="${n}${own?'':' ('+cost+' gold)'}" aria-pressed="${on}" data-i="${i}" ${own?'':`data-cost="${cost}"`} ${!own&&S.gold<cost?'disabled':''}></button>`}).join('');
+  for(const b of $('bodies').children)b.onclick=()=>{const [c,,cost,pat]=A.BODIES[+b.dataset.i],key='c:'+(pat||c);
+    if(cost&&!S.owned.includes(key)){if(S.gold<cost)return;S.gold-=cost;S.owned.push(key)}
+    S.look.body=c;S.look.coat=pat||'';A.save();renderAll()};
+}
+function renderFaces(){
+  const box=$('faces');
+  box.innerHTML=A.FACES.map(f=>{const own=!f.cost||S.owned.includes('f:'+f.id),on=(S.look.face||'plain')===f.id;
+    return`<button data-f="${f.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${!own&&S.gold<f.cost?'disabled':''}><canvas></canvas>${f.name}<em>${on?'Wearing':own?'Owned':`Buy for ${f.cost} gold`}</em></button>`}).join('');
+  for(const b of box.children){const cv=b.querySelector('canvas'),d=fitCanvas(cv,60,46),c=cv.getContext('2d');
+    c.setTransform(d*2.2,0,0,d*2.2,0,0);c.translate(13.6,30);A.drawAvatar(c,{...S.look,face:b.dataset.f,hat:'none'},1,0,false);
+    b.onclick=()=>{const f=A.FACES.find(x=>x.id===b.dataset.f);if(f.cost&&!S.owned.includes('f:'+f.id)){if(S.gold<f.cost)return;S.gold-=f.cost;S.owned.push('f:'+f.id)}
+      S.look.face=f.id;A.save();renderAll()}}
 }
 function renderHats(){
   const box=$('hats');
@@ -41,13 +54,13 @@ function renderHats(){
     return`<button data-h="${h.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${!own&&!afford?'disabled':''}><canvas></canvas>${h.name}<em>${note}</em></button>`}).join('');
   for(const b of box.children){
     const cv=b.querySelector('canvas'),d=fitCanvas(cv,60,46),c=cv.getContext('2d');
-    c.setTransform(d*1.5,0,0,d*1.5,0,0);c.translate(20,30);A.drawAvatar(c,{body:S.look.body,hat:b.dataset.h},1,0,false);
+    c.setTransform(d*1.5,0,0,d*1.5,0,0);c.translate(20,30);A.drawAvatar(c,{...S.look,hat:b.dataset.h},1,0,false);
     b.onclick=()=>{const h=A.HATS.find(x=>x.id===b.dataset.h);
       if(!S.owned.includes(h.id)){if(S.gold<h.cost)return;S.gold-=h.cost;S.owned.push(h.id)}
       S.look.hat=h.id;A.save();renderAll()};
   }
 }
-function renderLocker(){renderBodies();renderHats();renderGames()}
+function renderLocker(){renderBodies();renderHats();renderFaces();renderGames()}
 function renderGames(){
   const list=A.games.map(g=>({id:g.id,name:g.name,tag:g.tag,best:S.best[g.id]?'Best: '+g.fmt(S.best[g.id]):'Not played yet',thumb:g.thumb}));
   list.push({id:'classic',name:'Tide Climb classic',tag:'The original: falling containers and a rising tide. No gold, just bragging rights.',best:'Original game',thumb:classicThumb});
@@ -61,11 +74,11 @@ function classicThumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorS
   c.fillStyle='#1f6f80d9';c.fillRect(0,64,w,30);c.strokeStyle='#d9f4f2';c.lineWidth=2;c.beginPath();for(let x=0;x<=w;x+=6)c.lineTo(x,64+Math.sin(x*.15)*2);c.stroke();
   c.save();c.translate(40,40);A.drawAvatar(c,{body:'#ffc93c',hat:'hood'},1,0,false);c.restore()}
 function renderUpg(){
-  $('upgs').innerHTML=A.UPG.map(u=>{const lv=S.upg[u.id],max=lv>=A.MAXLVL,cost=u.cost[lv];
-    return`<div class="urow"><div><b>${u.name}</b><p>${u.desc}</p><div class="pips" aria-label="Level ${lv} of ${A.MAXLVL}">${Array.from({length:A.MAXLVL},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div></div>
+  $('upgs').innerHTML=A.UPG.map(u=>{const lv=S.upg[u.id],n=u.cost.length,max=lv>=n,cost=u.cost[lv];
+    return`<div class="urow"><div><b>${u.name}</b><p>${u.desc}</p><div class="pips" aria-label="Level ${lv} of ${n}">${Array.from({length:n},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div></div>
       <button class="buyb" data-u="${u.id}" ${max||S.gold<cost?'disabled':''}>${max?'Maxed':`<i class="coin"></i>${cost}`}</button></div>`}).join('');
   for(const b of $('upgs').querySelectorAll('.buyb'))b.onclick=()=>{const u=A.UPG.find(x=>x.id===b.dataset.u),lv=S.upg[u.id],cost=u.cost[lv];
-    if(lv>=A.MAXLVL||S.gold<cost)return;S.gold-=cost;S.upg[u.id]++;A.save();renderAll()};
+    if(lv>=u.cost.length||S.gold<cost)return;S.gold-=cost;S.upg[u.id]++;A.save();renderAll()};
 }
 function renderGold(){$('goldv').textContent=S.gold;if(S.gold>shown){purse.classList.remove('pop');void purse.offsetWidth;purse.classList.add('pop')}shown=S.gold}
 function renderAll(){renderGold();renderLocker();renderUpg()}

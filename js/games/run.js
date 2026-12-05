@@ -15,7 +15,7 @@ A.register({
   create(env){
     const st=env.stats,JV=BASEJ*Math.sqrt(st.jump);
     const P={x:40,y:-26,w:20,h:26,vy:0,ground:null,coyote:0,buf:0,sq:0,run:0};
-    let speed=190,dist=0,coins=0,done=false,dead='',camX=0,parts=[],t=0;
+    let airLeft=0,speed=190,dist=0,coins=0,done=false,dead='',camX=0,parts=[],t=0;
     const roofs=[{x:-200,y:0,w:640,c:ROOF[0]}],chims=[],gold=[];
     function addRoof(){
       const L=roofs[roofs.length-1],s=Math.max(speed,200)+60,air=2*BASEJ/G;
@@ -41,14 +41,16 @@ A.register({
         if(P.ground)P.coyote=.1;else P.coyote-=dt;
         if(env.pressed())P.buf=.14;P.buf-=dt;
         if(P.buf>0&&P.coyote>0){P.vy=-JV;P.buf=0;P.coyote=0;P.ground=null;P.sq=-.25;A.puff(parts,P.x+P.w/2,P.y+P.h,4,'#ffffff66',50)}
+        else if(P.buf>0&&airLeft>0&&!P.ground){P.vy=-JV*.85;P.buf=0;airLeft--;P.sq=-.2;A.puff(parts,P.x+P.w/2,P.y+P.h,8,'#bfe9ee',90)}
         if(!env.keys.jump&&P.vy<-300)P.vy=-300;
         P.vy=Math.min(P.vy+G*dt,1000);
         const S=solids();
         for(const o of S){const oh=o.h||600;if(P.x+P.w>o.x&&P.x<o.x+o.w&&P.y+P.h>o.y+10&&P.y<o.y+oh){die('bonk');return}}
         const prevB=P.y+P.h;P.y+=P.vy*dt;P.ground=null;
-        if(P.vy>=0)for(const o of S){if(P.x+P.w>o.x+1&&P.x<o.x+o.w-1&&prevB<=o.y+.5&&P.y+P.h>=o.y){P.y=o.y-P.h;if(P.vy>500)P.sq=.25;P.vy=0;P.ground=o;break}}
+        if(P.vy>=0)for(const o of S){if(P.x+P.w>o.x+1&&P.x<o.x+o.w-1&&prevB<=o.y+.5&&P.y+P.h>=o.y){P.y=o.y-P.h;if(P.vy>500)P.sq=.25;P.vy=0;P.ground=o;airLeft=st.air;break}}
         P.sq*=Math.pow(.0001,dt);
         if(P.y>420){die('fall');return}
+        for(const g of gold){if(!g.got&&st.magnet){const dx=P.x+P.w/2-g.x,dy=P.y+P.h/2-g.y,d=Math.hypot(dx,dy);if(d<st.magnet&&d>1){g.x+=dx/d*420*dt;g.y+=dy/d*420*dt}}}
         for(const g of gold)if(!g.got&&Math.abs(g.x-(P.x+P.w/2))<18&&Math.abs(g.y-(P.y+P.h/2))<22){g.got=true;g.t=0;coins++;A.puff(parts,g.x,g.y,5,'#ffe48a',80)}
         camX+=(P.x-70-camX)*Math.min(1,dt*10);
         while(roofs[roofs.length-1].x<camX+W+400)addRoof();
