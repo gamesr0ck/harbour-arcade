@@ -34,11 +34,16 @@ A.UPG=[
   {id:'mega',power:true,name:'Mega freeze',desc:'Freeze every rival at once for 5 seconds. One per game per level (G key)',cost:[300,600]},
   {id:'ink',power:true,name:'Ink cloud',desc:'Squirt octopus ink: every rival gets confused and goes the wrong way for 4 seconds (V key)',cost:[180,380,600]},
   {id:'whirl',power:true,name:'Whirlpool',desc:'Spin every rival around for 3 seconds while you get a 3-second turbo. One per game per level (T key)',cost:[260,520]},
+  {id:'aura',power:true,auto:true,name:'Frost aura',desc:'Automatic: rivals near you are slowed to half speed. Bigger ring per level',cost:[180,360,560]},
+  {id:'thunder',power:true,auto:true,name:'Thunder charm',desc:'Automatic: lightning strikes a random rival every 11 seconds (8, then 5 at higher levels)',cost:[220,440,700]},
+  {id:'autoice',power:true,auto:true,name:'Auto-ice turret',desc:'Automatic: fires ice at the nearest rival every 17 seconds (12 at level 2), freezing them for 4 seconds',cost:[260,520]},
+  {id:'sticky',power:true,auto:true,name:'Sticky trail',desc:'Automatic: you leave a trail of seaweed goo that slows rivals who step in it',cost:[150,320]},
   {id:'deep',power:true,name:'Deep freeze',desc:'Your ice blast freezes rivals 3 seconds longer per level',cost:[150,300]},
   {id:'reflect',power:true,name:'Mirror shield',desc:'Ice your shield blocks bounces back and freezes the thrower',cost:[250]},
   {id:'shield',power:true,name:'Bubble shield',desc:'CPUs throw ice too! Each level blocks one hit per game',cost:[90,200,340]}
 ];
-A.stats=()=>({jump:1+S.upg.jump*.07,speed:1+S.upg.speed*.07,luck:1+S.upg.luck*.15,magnet:[0,40,65,90][S.upg.magnet]||0,hearts:S.upg.heart||0,air:S.upg.air||0,ice:S.upg.ice||0,storm:S.upg.storm||0,shield:S.upg.shield||0,turbo:S.upg.turbo||0,zap:S.upg.zap||0,net:S.upg.net||0,mega:S.upg.mega||0,reflect:S.upg.reflect||0,map:S.upg.map||0,ink:S.upg.ink||0,deep:S.upg.deep||0,start:S.upg.start||0,double:S.upg.double||0,whirl:S.upg.whirl||0,hunter:S.upg.hunter||0});
+for(const u of A.UPG)if(!(S.upg[u.id]>=0))S.upg[u.id]=0;
+A.stats=()=>({jump:1+S.upg.jump*.07,speed:1+S.upg.speed*.07,luck:1+S.upg.luck*.15,magnet:[0,40,65,90][S.upg.magnet]||0,hearts:S.upg.heart||0,air:S.upg.air||0,ice:S.upg.ice||0,storm:S.upg.storm||0,shield:S.upg.shield||0,turbo:S.upg.turbo||0,zap:S.upg.zap||0,net:S.upg.net||0,mega:S.upg.mega||0,reflect:S.upg.reflect||0,map:S.upg.map||0,ink:S.upg.ink||0,deep:S.upg.deep||0,start:S.upg.start||0,aura:S.upg.aura||0,thunder:S.upg.thunder||0,autoice:S.upg.autoice||0,sticky:S.upg.sticky||0,double:S.upg.double||0,whirl:S.upg.whirl||0,hunter:S.upg.hunter||0});
 
 A.BODIES=[['#ffc93c','Mustard'],['#e8602c','Tangerine'],['#2a9d8f','Sea green'],['#5b7fd1','Harbour blue'],['#c46a8a','Rose'],['#7b9e62','Kelp'],['#f4f1e8','Sail white'],['#4a4f73','Night'],['#2f5fa8','Sailor stripes',120,'stripes'],['#e8602c','Sunset fade',220,'fade'],['#d9b23c','Gold leaf',450,'gold'],['#2a9d8f','Polka dots',160,'dots'],['#c8553d','Rainbow',380,'rainbow'],['#2b2a5c','Galaxy',300,'galaxy'],['#7b9e62','Camo',140,'camo'],['#c8553d','Lava',320,'lava'],['#9ad0f0','Frost',240,'frost'],['#f4f1e8','Zebra',180,'zebra'],['#c8553d','Checker',200,'checker'],['#c46a8a','Hearts',170,'hearts'],['#f2a541','Leopard',230,'leopard'],['#2a9d8f','Scales',260,'scales'],['#14303a','Tuxedo',190,'tux']];
 A.HATS=[
@@ -58,7 +63,7 @@ A.register=g=>A.games.push(g);
 // Trophies: checked after every game in shell.js. ev = {game, place, score, cleared}
 if(!S.trophies||typeof S.trophies!=='object')S.trophies={};if(!S.stat||typeof S.stat!=='object')S.stat={};
 S.stat=Object.assign({plays:0,wins:0,played:[]},S.stat);
-const CPU=['climb','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey'];
+const CPU=['climb','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon'];
 A.TROPHIES=[
   {id:'first',name:'First splash',desc:'Finish any game',gold:25,test:e=>true},
   {id:'win1',name:'Beat the CPUs',desc:'Win any game against CPUs',gold:50,test:e=>CPU.includes(e.game)&&e.place===1},
@@ -88,6 +93,9 @@ A.TROPHIES=[
   {id:'strike',name:'Turkey',desc:'Score 100 points in Pier Bowling',gold:100,test:e=>e.game==='bowl'&&e.score>=100},
   {id:'seal100',name:'Show stopper',desc:'Get 100 bounces in Seal Show',gold:100,test:e=>e.game==='seal'&&e.score>=100},
   {id:'gold5k',name:'Dragon hoard',desc:'Have 5000 gold at once',gold:250,test:()=>S.gold>=5000},
+  {id:'cannon',name:'Admiral',desc:'Win Cannon Clash',gold:80,test:e=>e.game==='cannon'&&e.place===1},
+  {id:'pearl50',name:'Pearl hoarder',desc:'Collect 50 pearls in one dive',gold:100,test:e=>e.game==='pearl'&&e.score>=50},
+  {id:'autos',name:'Autopilot',desc:'Own all four automatic upgrades',gold:200,test:()=>['aura','thunder','autoice','sticky'].every(k=>S.upg[k]>0)},
   {id:'rich',name:'Treasure chest',desc:'Have 1000 gold at once',gold:100,test:()=>S.gold>=1000},
   {id:'shop',name:'Dressed up',desc:'Own 15 hats, faces, coats or pets',gold:120,test:()=>S.owned.length>=17},
   {id:'all',name:'Arcade regular',desc:'Play every game at least once',gold:250,test:()=>A.games.filter(g=>!g.hidden).every(g=>S.stat.played.includes(g.id))},
@@ -255,7 +263,7 @@ A.CRATES=['#c8553d','#f2a541','#2a7f8f','#33415c','#e9dcc0','#7b9e62'];
 // Entities get e.frozen and e.slow timers; games read A-side factor via P.factor(e).
 A.makePowers=(env,o)=>{
   const st=env.stats,me=o.me,rivals=o.rivals,pos=o.pos,FREEZE=10+3*st.deep,ME_FREEZE=3,SLOW=6;
-  const P={ice:st.ice,storm:st.storm,shield:st.shield,turbo:st.turbo,zap:st.zap,mega:st.mega,ink:st.ink,whirl:st.whirl,shots:[],fx:[],t:0,cpuIce:rivals.map(()=>o.cpuIce??1)};
+  const P={ice:st.ice,storm:st.storm,shield:st.shield,turbo:st.turbo,zap:st.zap,mega:st.mega,ink:st.ink,whirl:st.whirl,shots:[],goo:[],fx:[],t:0,cpuIce:rivals.map(()=>o.cpuIce??1)};
   const all=[me,...rivals];for(const e of all){e.frozen=0;e.slow=0;e.turbo=0;e.zap=false;e.ink=0}if(st.start&&o.headStart!==false)me.turbo=1.5*st.start;
   function fire(from,tgt){const p=pos(from);P.shots.push({x:p.x,y:p.y-14,from,tgt,t:0})}
   P.factor=e=>e.frozen>0?0:(e.slow>0?.5:1)*(e.turbo>0?1.6:1)*(e.ink>0?-.6:1);
@@ -273,17 +281,26 @@ A.makePowers=(env,o)=>{
       if(megaKey&&P.mega>0&&me.frozen<=0){P.mega--;for(const r of rivals)if(!r.out){r.zap=false;r.frozen=Math.max(r.frozen,5);P.fx.push({t:0,txt:'Frozen!',e:r})}}
       if(whirlKey&&P.whirl>0&&me.frozen<=0){P.whirl--;me.turbo=Math.max(me.turbo,3);P.fx.push({t:0,txt:'Whirlpool!',e:me});for(const r of rivals)if(!r.out){r.zap=false;r.frozen=Math.max(r.frozen,3);r.spin=3;P.fx.push({t:0,txt:'Spun!',e:r})}}
       if(inkKey&&P.ink>0&&me.frozen<=0){P.ink--;for(const r of rivals)if(!r.out){r.ink=4;P.fx.push({t:0,txt:'Inked!',e:r})}}
+      // automatic upgrades: no key needed
+      const mp=pos(me),live=rivals.filter(r=>!r.out),near=r=>{const rp=pos(r);return Math.hypot(rp.x-mp.x,rp.y-mp.y)};
+      if(st.aura){P.auraR=30+st.aura*20;for(const r of live)if(near(r)<P.auraR)r.slow=Math.max(r.slow,.3)}
+      if(st.thunder&&live.length){P.thT=(P.thT??(14-st.thunder*3))-dt;if(P.thT<=0){P.thT=14-st.thunder*3;const r=live[Math.random()*live.length|0];if(r.frozen<=0){r.frozen=1.5;r.zap=true;P.flash=.15;P.fx.push({t:0,txt:'Thunder!',e:r})}}}
+      if(st.autoice&&live.length){P.aiT=(P.aiT??(22-st.autoice*5))-dt;if(P.aiT<=0&&me.frozen<=0){P.aiT=22-st.autoice*5;let best=null,bd=1e9;for(const r of live){const d=near(r);if(r.frozen<=0&&d<bd){bd=d;best=r}}if(best){P.shots.push({x:mp.x,y:mp.y-14,from:me,tgt:best,t:0,auto:true});P.fx.push({t:0,txt:'Auto ice!',e:me})}}}
+      if(st.sticky){P.goT=(P.goT||0)-dt;if(P.goT<=0){P.goT=.25;P.goo.push({x:mp.x,y:mp.y,t:0})}
+        for(const g of P.goo)for(const r of live){const rp=pos(r);if(Math.hypot(rp.x-g.x,rp.y-g.y)<14+st.sticky*3)r.slow=Math.max(r.slow,1+st.sticky*.5)}}
       rivals.forEach((r,i)=>{if(P.cpuIce[i]>0&&!r.out&&r.frozen<=0&&me.frozen<=0&&P.t>6&&(!o.cpuWants||o.cpuWants(r))&&Math.random()<dt*.06){P.cpuIce[i]--;fire(r,me)}});
     }
     for(const s of P.shots){s.t+=dt;const tp=pos(s.tgt),dx=tp.x-s.x,dy=tp.y-14-s.y,d=Math.hypot(dx,dy),v=(s.from===me?460:300)*dt;
       if(d<=v+6||s.t>4){s.done=true;
         if(s.tgt===me&&P.shield>0){P.shield--;P.fx.push({t:0,txt:st.reflect?'Bounced back!':'Blocked!',e:me});if(st.reflect&&!s.from.out){const mp=pos(me);P.shots.push({x:mp.x,y:mp.y-14,from:me,tgt:s.from,t:0})}}
-        else if(!s.tgt.out){s.tgt.zap=false;s.tgt.frozen=s.tgt===me?ME_FREEZE:FREEZE;P.fx.push({t:0,txt:'Frozen!',e:s.tgt});o.onFreeze&&o.onFreeze(s.tgt)}}
+        else if(!s.tgt.out){s.tgt.zap=false;s.tgt.frozen=s.tgt===me?ME_FREEZE:s.auto?4:FREEZE;P.fx.push({t:0,txt:'Frozen!',e:s.tgt});o.onFreeze&&o.onFreeze(s.tgt)}}
       else{s.x+=dx/d*v;s.y+=dy/d*v}}
-    P.shots=P.shots.filter(s=>!s.done);
+    P.shots=P.shots.filter(s=>!s.done);P.goo=P.goo.filter(g=>(g.t+=dt)<3);
   };
   P.draw=ctx=>{
     const tt=performance.now()/1000;
+    for(const g of P.goo){ctx.fillStyle=`rgba(127,211,108,${.45*(1-g.t/3)})`;ctx.beginPath();ctx.ellipse(g.x,g.y,10,4,0,0,7);ctx.fill()}
+    if(P.auraR&&!me.out){const p=pos(me);ctx.strokeStyle=`rgba(191,233,238,${.35+.15*Math.sin(tt*3)})`;ctx.lineWidth=2;ctx.setLineDash([4,5]);ctx.beginPath();ctx.ellipse(p.x,p.y-8,P.auraR,P.auraR*.75,0,0,7);ctx.stroke();ctx.setLineDash([])}
     for(const e of all){if(e.out&&!e.frozen)continue;const p=pos(e);
       if(e.frozen>0&&e.zap){ctx.strokeStyle='#ffe48a';ctx.lineWidth=2;for(let i=0;i<3;i++){const a=tt*20+i*2.1;ctx.beginPath();ctx.moveTo(p.x+Math.cos(a)*14,p.y-40);ctx.lineTo(p.x+Math.cos(a)*6,p.y-28);ctx.lineTo(p.x+Math.cos(a+1)*12,p.y-24);ctx.lineTo(p.x+Math.cos(a+1)*4,p.y-10);ctx.stroke()}}
       else if(e.frozen>0){ctx.fillStyle='#bfe9eeaa';ctx.strokeStyle='#ffffffcc';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(p.x-15,p.y-34,30,36,5);ctx.fill();ctx.stroke();

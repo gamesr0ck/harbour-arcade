@@ -40,6 +40,8 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Lobster Hockey | Table hockey on ice, one on one vs a CPU. First to 5 goals (or most after 2 minutes). Each win brings a tougher rival (Pip, Marlo, then Juno). Power-ups work. | 12 per goal, plus 40 for a win |
 | Pier Bowling | 5 frames, 2 rolls each: lock your spot, lock your angle, roll a coconut at 10 bottle pins. Strike +10, spare +5. | Half your score |
 | Seal Show | Head beach balls to keep them in the air; a new ball joins every 12 s (up to 5). 3 splashes allowed. | 1 per 2.5 bounces |
+| Cannon Clash | Four ships vs three CPUs: sail left/right to dodge, Up switches target, Space fires. 4 hits sinks a ship (you get 5). Power-ups work. | 50 / 28 / 14 / 5 for 1st to 4th, plus 3 per hit landed |
+| Pearl Diver | Sink ever deeper; grab pearls (gold = 5) and air bubbles, dodge stinging jellyfish before your air runs out. | 1 per pearl, plus 1 per 10 m |
 | Lantern Pairs | Memory matching across three boards in 100 seconds. | 2 per pair, plus a time bonus |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
@@ -56,7 +58,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 - **Treasure map** (3 levels): +5 bonus gold after every game per level.
 - **Big net** (2 levels): wider star net in Starfall Pier and one more fish on the line in Dockside Fishing.
 - **Air jump** (1 level): a second jump in mid-air in Clock Climb, Rooftop Dash and Starfall Pier.
-- **Power-ups** (work in the CPU games: Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint, Snowball Showdown, Splash Dive, Cube Paint (both modes), Hot Puffer, Musical Crates, Kraken Showdown, King of the Pier, Lobster Hockey; shared code is `Arcade.makePowers` in `js/core.js`):
+- **Power-ups** (work in the CPU games: Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint, Snowball Showdown, Splash Dive, Cube Paint (both modes), Hot Puffer, Musical Crates, Kraken Showdown, King of the Pier, Lobster Hockey, Cannon Clash; shared code is `Arcade.makePowers` in `js/core.js`):
   - **Ice blast** (E or 1, up to 3 per game): homing ice that freezes the nearest rival for 10 seconds.
   - **Storm cloud** (Q or 2, up to 2 per game): every rival moves at half speed for 6 seconds.
   - **Turbo boost** (R or 3, up to 2 per game): you go 60% faster for 5 seconds.
@@ -64,6 +66,11 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
   - **Mega freeze** (G or 5, up to 2 per game): freezes every rival for 5 seconds.
   - **Ink cloud** (V or 6, up to 2 per game): every rival is confused and goes the wrong way for 4 seconds.
   - **Whirlpool** (T or 7, up to 2 per game): spins every rival for 3 seconds and gives you a 3-second turbo.
+  - **Automatic upgrades** (no button; work in every power-up game):
+    - **Frost aura** (3 levels): rivals inside a ring around you move at half speed.
+    - **Thunder charm** (3 levels): lightning stuns a random rival every 11 / 8 / 5 seconds.
+    - **Auto-ice turret** (2 levels): fires ice at the nearest rival every 17 / 12 seconds (4-second freeze).
+    - **Sticky trail** (2 levels): you leave seaweed goo that slows rivals who step in it.
   - **Deep freeze** (2 levels): your ice freezes 3 seconds longer per level.
   - **Mirror shield** (passive): ice your shield blocks bounces back at the thrower.
   - **Bubble shield** (up to 2): CPUs throw ice back at you (3-second freeze); each shield level blocks one.
@@ -71,7 +78,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 ## Trophies
 
-32 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
+35 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
 
 ## Layout
 
