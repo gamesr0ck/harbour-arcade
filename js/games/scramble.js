@@ -23,7 +23,7 @@ A.register({
   id:'scramble',name:'Shell Scramble',tag:'Race three CPUs to grab the most shells on the beach. Mind the crabs.',
   blurb:'The tide has left shells all over the beach. Grab more than Pip, Marlo and Juno before time runs out, and stay clear of the crabs.',
   how:['Move with arrow keys or WASD','Dash with Space or Shift','Shell 1, pearl 3. A crab pinch costs you a shell','45 seconds. Gold for shells and your place'],
-  pad:['left','up','down','right','jump'],jumpLabel:'Dash',topdown:true,fmt:s=>s+' shells',
+  pad:['left','up','down','right','jump'],jumpLabel:'Dash',topdown:true,powers:true,fmt:s=>s+(s===1?' shell':' shells'),
   thumb(c,w,h){c.fillStyle='#f2dcae';c.fillRect(0,0,w,h);c.fillStyle='#2a8a96';c.fillRect(0,0,w,14);c.fillStyle='#e9f6f4';c.fillRect(0,12,w,3);
     shell(c,24,40,false);shell(c,86,66,false);shell(c,60,30,true);crab(c,90,36,0);
     c.save();c.translate(40,72);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(70,52);c.scale(.85,.85);A.drawAvatar(c,RIVALS[0].look,-1,0,false);c.restore()},
@@ -33,6 +33,7 @@ A.register({
     const me=mk('You',env.look,W/2,0);me.isMe=true;me.acc=BASEACC*st.speed;me.dash=BASEDASH*Math.sqrt(st.jump);
     const cpus=RIVALS.map((r,i)=>{const b=mk(r.name,r.look,[60,W/2,W-60][i],0);b.ai=r;b.acc=BASEACC*r.pace;b.dash=BASEDASH;return b});
     const all=[me,...cpus];
+    const PW=A.makePowers(env,{me,rivals:cpus,pos:b=>({x:b.x,y:b.y}),cpuWants:()=>me.n>=Math.max(...cpus.map(c=>c.n))});
     let time=TIME,pre=1.6,done=false,parts=[],shells=[],crabs=[],spawnT=0,vh0=0,dirX=0,dirY=-1,pops=[];
     const top=()=>48,bot=()=>env.viewH-24;
     function place(){const vh=env.viewH;vh0=vh;me.y=vh*.55;cpus.forEach((b,i)=>b.y=vh*[.35,.75,.35][i]);
@@ -42,6 +43,7 @@ A.register({
     place();
     function dash(b,dx,dy){const l=Math.hypot(dx,dy)||1;b.vx+=dx/l*b.dash;b.vy+=dy/l*b.dash;b.cd=1.2;b.dashT=.2}
     function brain(b,dt){
+      if(b.frozen>0)return[0,0];
       b.rt-=dt;
       if(b.rt<=0||!b.tgt||b.tgt.gone){let best=null,bs=1e9;
         for(const s of shells){const d=Math.hypot(s.x-b.x,s.y-b.y)-(s.pearl?60:0);
@@ -65,12 +67,12 @@ A.register({
         for(const c of crabs){c.ph+=dt;if(pre>0)continue;c.x+=c.v*dt*(done?0:1);if(c.x<20||c.x>W-20){c.v=-c.v;c.x=A.clamp(c.x,20,W-20)}}
         if(pre>0){pre-=dt;env.pressed();return}
         if(done){env.pressed();return}
-        time-=dt;
+        time-=dt;PW.update(dt,true);
         const k=env.keys,ix=(k.right?1:0)-(k.left?1:0),iy=(k.down?1:0)-(k.up?1:0);if(ix||iy){dirX=ix;dirY=iy}
-        if(env.pressed()&&me.cd<=0&&me.stun<=0)dash(me,dirX,dirY);
+        if(env.pressed()&&me.cd<=0&&me.stun<=0&&me.frozen<=0)dash(me,dirX,dirY);
         for(const b of all){b.cd-=dt;b.dashT-=dt;
           if(b.stun>0){b.stun-=dt;b.vx*=Math.exp(-8*dt);b.vy*=Math.exp(-8*dt)}
-          else{let [mx,my]=b.isMe?[ix,iy]:brain(b,dt);const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}
+          else{let [mx,my]=b.isMe?[ix,iy]:brain(b,dt);const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}const f=PW.factor(b);mx*=f;my*=f;
             b.vx+=mx*b.acc*dt;b.vy+=my*b.acc*dt;if(Math.abs(mx)>.2)b.face=Math.sign(mx)}
           b.vx*=Math.exp(-4*dt);b.vy*=Math.exp(-4*dt);b.x+=b.vx*dt;b.y+=b.vy*dt;
           if(b.x<12){b.x=12;b.vx=0}if(b.x>W-12){b.x=W-12;b.vx=0}if(b.y<T+10){b.y=T+10;b.vy=0}if(b.y>B){b.y=B;b.vy=0}
@@ -81,7 +83,7 @@ A.register({
           if(d>0&&d<22){const o=(22-d)/2;a.x-=dx/d*o;a.y-=dy/d*o;b.x+=dx/d*o;b.y+=dy/d*o}}
         for(const s of shells){s.t+=dt;
           if(st.magnet){const dx=me.x-s.x,dy=me.y-8-s.y,d=Math.hypot(dx,dy);if(d<st.magnet&&d>1){s.x+=dx/d*200*dt;s.y+=dy/d*200*dt}}
-          for(const b of all)if(!s.gone&&b.stun<=0&&Math.hypot(s.x-b.x,s.y-(b.y-6))<18){s.gone=true;const v=s.pearl?3:1;b.n+=v;
+          for(const b of all)if(!s.gone&&b.stun<=0&&b.frozen<=0&&Math.hypot(s.x-b.x,s.y-(b.y-6))<18){s.gone=true;const v=s.pearl?3:1;b.n+=v;
             A.puff(parts,s.x,s.y,6,s.pearl?'#fff':'#ffd1b0',90);if(b.isMe)pops.push({x:s.x,y:s.y,t:0,txt:'+'+v})}}
         shells=shells.filter(s=>!s.gone);
         spawnT-=dt;if(spawnT<=0&&shells.length<10){addShell();spawnT=A.rnd(.35,.8)}
@@ -103,7 +105,7 @@ A.register({
           A.drawAvatar(ctx,b.look,b.face,0);ctx.restore();
           ctx.fillStyle=b.isMe?'#c8553d':'#0e2f3acc';ctx.fillText((b.isMe?'You':b.name)+' '+b.n,b.x,b.y-36-(['antenna','beanie'].includes(b.look.hat)?6:0));
           if(b.stun>0){ctx.fillStyle='#ffc93c';for(let i=0;i<3;i++){const a=tt*6+i*2.1;ctx.fillRect(b.x+Math.cos(a)*10-1.5,b.y-32+Math.sin(a)*3,3,3)}}}
-        A.drawParts(ctx,parts);
+        A.drawParts(ctx,parts);PW.draw(ctx);PW.drawBar(ctx,8,8);
         ctx.font='400 18px "Lilita One",sans-serif';for(const p of pops){ctx.globalAlpha=1-p.t/.8;ctx.fillStyle='#c8553d';ctx.fillText(p.txt,p.x,p.y-p.t*40)}ctx.globalAlpha=1;
         if(!done&&me.cd>0){ctx.fillStyle='#0e2f3a55';ctx.fillRect(me.x-12,me.y+5,24,3);ctx.fillStyle='#ffc93c';ctx.fillRect(me.x-12,me.y+5,24*A.clamp(1-me.cd/1.2,0,1),3)}
         const banner=(t,s)=>{ctx.font=`400 ${s}px "Lilita One",sans-serif`;ctx.lineWidth=6;ctx.strokeStyle='#0e2f3a';ctx.strokeText(t,W/2,vh*.3);ctx.fillStyle='#ffc93c';ctx.fillText(t,W/2,vh*.3)};

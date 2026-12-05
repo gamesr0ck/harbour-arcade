@@ -2,7 +2,7 @@
 (()=>{
 const A=window.Arcade={games:[],W:360};
 const KEY='harbour-arcade-v1';
-const DEF=()=>({gold:0,upg:{jump:0,speed:0,luck:0,magnet:0,heart:0,air:0},look:{body:'#ffc93c',hat:'hood',face:'plain'},owned:['none','hood'],best:{}});
+const DEF=()=>({gold:0,upg:{jump:0,speed:0,luck:0,magnet:0,heart:0,air:0,ice:0,storm:0,shield:0},look:{body:'#ffc93c',hat:'hood',face:'plain'},owned:['none','hood'],best:{}});
 let S=DEF();
 try{
   const d=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -21,9 +21,12 @@ A.UPG=[
   {id:'luck',name:'Lucky charm',desc:'Earn 15% more gold per level',cost:[60,120,200,300,420]},
   {id:'magnet',name:'Shell magnet',desc:'Pulls coins, stars, shells and fish toward you',cost:[80,170,280]},
   {id:'heart',name:'Extra heart',desc:'One more life in Starfall Pier, Dockside Fishing and Lighthouse Keeper',cost:[150,300]},
-  {id:'air',name:'Air jump',desc:'Jump once more in mid-air in the climbing, running and star games',cost:[350]}
+  {id:'air',name:'Air jump',desc:'Jump once more in mid-air in the climbing, running and star games',cost:[350]},
+  {id:'ice',power:true,name:'Ice blast',desc:'Shoot ice at the nearest rival and freeze them for 10 seconds. One shot per game per level (E key)',cost:[100,220,380]},
+  {id:'storm',power:true,name:'Storm cloud',desc:'Rain on every rival at once: they move at half speed for 6 seconds. One per game per level (Q key)',cost:[160,340]},
+  {id:'shield',power:true,name:'Bubble shield',desc:'CPUs throw ice too! Each level blocks one hit per game',cost:[90,200]}
 ];
-A.stats=()=>({jump:1+S.upg.jump*.07,speed:1+S.upg.speed*.07,luck:1+S.upg.luck*.15,magnet:[0,40,65,90][S.upg.magnet]||0,hearts:S.upg.heart||0,air:S.upg.air||0});
+A.stats=()=>({jump:1+S.upg.jump*.07,speed:1+S.upg.speed*.07,luck:1+S.upg.luck*.15,magnet:[0,40,65,90][S.upg.magnet]||0,hearts:S.upg.heart||0,air:S.upg.air||0,ice:S.upg.ice||0,storm:S.upg.storm||0,shield:S.upg.shield||0});
 
 A.BODIES=[['#ffc93c','Mustard'],['#e8602c','Tangerine'],['#2a9d8f','Sea green'],['#5b7fd1','Harbour blue'],['#c46a8a','Rose'],['#7b9e62','Kelp'],['#f4f1e8','Sail white'],['#4a4f73','Night'],['#2f5fa8','Sailor stripes',120,'stripes'],['#e8602c','Sunset fade',220,'fade'],['#d9b23c','Gold leaf',450,'gold']];
 A.HATS=[
@@ -113,4 +116,52 @@ A.drawCrate=(ctx,b)=>{
   ctx.strokeStyle='#0000004d';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
 };
 A.CRATES=['#c8553d','#f2a541','#2a7f8f','#33415c','#e9dcc0','#7b9e62'];
+
+// Power-ups used against CPU rivals. pos(e) gives an entity's feet in the game's drawing space.
+// Entities get e.frozen and e.slow timers; games read A-side factor via P.factor(e).
+A.makePowers=(env,o)=>{
+  const st=env.stats,me=o.me,rivals=o.rivals,pos=o.pos,FREEZE=10,ME_FREEZE=3,SLOW=6;
+  const P={ice:st.ice,storm:st.storm,shield:st.shield,shots:[],fx:[],t:0,cpuIce:rivals.map(()=>o.cpuIce??1)};
+  const all=[me,...rivals];for(const e of all){e.frozen=0;e.slow=0}
+  function fire(from,tgt){const p=pos(from);P.shots.push({x:p.x,y:p.y-14,from,tgt,t:0})}
+  P.factor=e=>e.frozen>0?0:e.slow>0?.5:1;
+  P.update=(dt,active)=>{
+    P.t+=dt;for(const e of all){e.frozen=Math.max(0,e.frozen-dt);e.slow=Math.max(0,e.slow-dt)}
+    P.fx=P.fx.filter(f=>(f.t+=dt)<1.2);
+    const iceKey=env.used('ice'),stormKey=env.used('storm');
+    if(active){
+      if(iceKey&&P.ice>0&&me.frozen<=0){const mp=pos(me);let best=null,bd=1e9;
+        for(const r of rivals){if(r.out||r.frozen>0)continue;const rp=pos(r),d=Math.hypot(rp.x-mp.x,rp.y-mp.y);if(d<bd){bd=d;best=r}}
+        if(best){P.ice--;fire(me,best)}}
+      if(stormKey&&P.storm>0&&me.frozen<=0){P.storm--;for(const r of rivals)if(!r.out)r.slow=SLOW;P.fx.push({t:0,txt:'Storm!',e:me})}
+      rivals.forEach((r,i)=>{if(P.cpuIce[i]>0&&!r.out&&r.frozen<=0&&me.frozen<=0&&P.t>6&&(!o.cpuWants||o.cpuWants(r))&&Math.random()<dt*.06){P.cpuIce[i]--;fire(r,me)}});
+    }
+    for(const s of P.shots){s.t+=dt;const tp=pos(s.tgt),dx=tp.x-s.x,dy=tp.y-14-s.y,d=Math.hypot(dx,dy),v=(s.from===me?460:300)*dt;
+      if(d<=v+6||s.t>4){s.done=true;
+        if(s.tgt===me&&P.shield>0){P.shield--;P.fx.push({t:0,txt:'Blocked!',e:me})}
+        else if(!s.tgt.out){s.tgt.frozen=s.tgt===me?ME_FREEZE:FREEZE;P.fx.push({t:0,txt:'Frozen!',e:s.tgt});o.onFreeze&&o.onFreeze(s.tgt)}}
+      else{s.x+=dx/d*v;s.y+=dy/d*v}}
+    P.shots=P.shots.filter(s=>!s.done);
+  };
+  P.draw=ctx=>{
+    const tt=performance.now()/1000;
+    for(const e of all){if(e.out&&!e.frozen)continue;const p=pos(e);
+      if(e.frozen>0){ctx.fillStyle='#bfe9eeaa';ctx.strokeStyle='#ffffffcc';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(p.x-15,p.y-34,30,36,5);ctx.fill();ctx.stroke();
+        ctx.fillStyle='#ffffff99';ctx.fillRect(p.x-11,p.y-30,4,12);ctx.fillRect(p.x-5,p.y-30,2,6);
+        ctx.fillStyle='#0e2f3a';ctx.font='800 10px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText(Math.ceil(e.frozen)+'s',p.x,p.y-38)}
+      if(e.slow>0){const cy=p.y-50;ctx.fillStyle='#5a6478';for(const [dx,r] of [[-7,6],[0,8],[8,6]]){ctx.beginPath();ctx.arc(p.x+dx,cy,r,0,7);ctx.fill()}
+        ctx.fillStyle='#9ad0f0';for(let i=0;i<4;i++){const yy=(tt*60+i*9)%20;ctx.fillRect(p.x-9+i*6,cy+6+yy,1.5,4)}}
+      if(e===me&&P.shield>0&&e.frozen<=0){ctx.strokeStyle=`rgba(154,208,240,${.35+.15*Math.sin(tt*4)})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y-13,17,20,0,0,7);ctx.stroke()}}
+    for(const s of P.shots){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.t*12);ctx.fillStyle=s.from===me?'#bfe9ee':'#9ad0f0';
+      ctx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3,r=i%2?3:7;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();ctx.restore()}
+    ctx.font='400 16px "Lilita One",sans-serif';ctx.textAlign='center';
+    for(const f of P.fx){const p=pos(f.e);ctx.globalAlpha=1-f.t/1.2;ctx.lineWidth=4;ctx.strokeStyle='#0e2f3a';ctx.strokeText(f.txt,p.x,p.y-56-f.t*20);ctx.fillStyle='#bfe9ee';ctx.fillText(f.txt,p.x,p.y-56-f.t*20)}ctx.globalAlpha=1;
+  };
+  // Small screen-space bar listing charges left; call outside the world transform.
+  P.drawBar=(ctx,x,y)=>{const items=[['Ice',P.ice,'#bfe9ee'],['Storm',P.storm,'#9aa8bd'],['Shield',P.shield,'#9ad0f0']].filter(i=>st[i[0].toLowerCase()]>0);
+    if(!items.length)return;ctx.font='800 11px Nunito,sans-serif';ctx.textAlign='left';let xx=x;
+    for(const [n,c,col] of items){const txt=n+' '+c,w=ctx.measureText(txt).width+14;ctx.fillStyle='#0e2f3aa8';ctx.beginPath();ctx.roundRect(xx,y,w,18,9);ctx.fill();
+      ctx.fillStyle=c>0?col:'#ffffff55';ctx.fillText(txt,xx+7,y+13);xx+=w+4}};
+  return P;
+};
 })();

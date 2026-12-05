@@ -10,7 +10,7 @@ A.register({
   id:'raft',name:'Raft Rumble',tag:'Bump three CPUs off a shrinking raft. Last one dry wins.',
   blurb:'Four climbers, one round raft, and it gets smaller every second. Bump and dash the others into the harbour. Last one dry wins.',
   how:['Move with arrow keys or WASD','Dash with Space or Shift','Push rivals off the edge for knockouts','Gold for each knockout and your place'],
-  pad:['left','up','down','right','jump'],jumpLabel:'Dash',topdown:true,fmt:s=>['','4th','3rd','2nd','1st'][s]||'',
+  pad:['left','up','down','right','jump'],jumpLabel:'Dash',topdown:true,powers:true,fmt:s=>['','4th','3rd','2nd','1st'][s]||'',
   thumb(c,w,h){c.fillStyle='#1f6f80';c.fillRect(0,0,w,h);c.strokeStyle='#bfe9ee55';c.lineWidth=1.5;c.beginPath();c.ellipse(w/2,h/2+6,52,24,0,0,7);c.stroke();
     c.fillStyle='#8a6247';c.beginPath();c.ellipse(w/2,h/2+6,40,18,0,0,7);c.fill();c.strokeStyle='#e9dcc0';c.lineWidth=2;c.stroke();
     c.save();c.translate(w/2-14,h/2+12);A.drawAvatar(c,A.S.look,1,0,false);c.restore();
@@ -23,12 +23,14 @@ A.register({
     const me=body('You',env.look,a0);me.isMe=true;me.acc=BASEACC*st.speed;me.dash=BASEDASH*Math.sqrt(st.jump);
     const cpus=RIVALS.map((r,i)=>{const b=body(r.name,r.look,a0+(i+1)*Math.PI/2);b.ai=r;b.acc=BASEACC*r.pace;b.dash=BASEDASH;b.tgt=null;b.rt=0;b.lean=A.rnd(-.6,.6);return b});
     const all=[me,...cpus];
+    const PW=A.makePowers(env,{me,rivals:cpus,pos:b=>({x:b.x,y:b.y*.72})});
     let R=R0,t=0,pre=1.6,done=false,parts=[],ripples=[],dirX=1,dirY=0;
     const alive=()=>all.filter(b=>!b.out);
 
     function dash(b,dx,dy){const l=Math.hypot(dx,dy)||1;b.vx+=dx/l*b.dash;b.vy+=dy/l*b.dash;b.cd=1.1;b.dashT=.25;
       if(Math.abs(dx)>.1)b.face=Math.sign(dx);for(let i=0;i<5;i++)parts.push({x:b.x,y:b.y,vx:-dx/l*A.rnd(40,120)+A.rnd(-30,30),vy:-dy/l*A.rnd(40,120)+A.rnd(-30,30),life:.4,c:'#ffffffaa'})}
     function brain(b,dt){
+      if(b.frozen>0)return[0,0];
       b.rt-=dt;if(b.rt<=0||!b.tgt||b.tgt.out){const others=alive().filter(o=>o!==b);
         others.sort((p,q)=>Math.hypot(p.x-b.x,p.y-b.y)-(q.isMe?40:0)-(Math.hypot(q.x-b.x,q.y-b.y)-(p.isMe?40:0)));b.tgt=others[0];b.rt=A.rnd(.8,1.8)}
       const T=b.tgt;if(!T)return[0,0];
@@ -50,12 +52,13 @@ A.register({
         for(const b of all)if(b.out)b.fall+=dt;
         if(pre>0){pre-=dt;env.pressed();return}
         if(done){env.pressed();for(const b of all){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.exp(-3*dt);b.vy*=Math.exp(-3*dt)}return}
+        PW.update(dt,true);
         t+=dt;if(t>12)R=Math.max(62,R-4*dt);
         const k=env.keys;let ix=(k.right?1:0)-(k.left?1:0),iy=(k.down?1:0)-(k.up?1:0);
         if(ix||iy){dirX=ix;dirY=iy}
-        if(env.pressed()&&!me.out&&me.cd<=0)dash(me,dirX,dirY);
+        if(env.pressed()&&!me.out&&me.cd<=0&&me.frozen<=0)dash(me,dirX,dirY);
         for(const b of all){if(b.out)continue;
-          let [mx,my]=b.isMe?[ix,iy]:brain(b,dt);const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}
+          let [mx,my]=b.isMe?[ix,iy]:brain(b,dt);const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}const f=PW.factor(b);mx*=f;my*=f;
           b.vx+=mx*b.acc*dt;b.vy+=my*b.acc*dt;if(Math.abs(mx)>.2)b.face=Math.sign(mx);
           b.vx*=Math.exp(-3*dt);b.vy*=Math.exp(-3*dt);b.cd-=dt;b.dashT-=dt;b.byT-=dt}
         for(const b of all){b.x+=b.vx*dt;b.y+=b.vy*dt}
@@ -93,7 +96,8 @@ A.register({
           if(!b.out){ctx.fillStyle=b.isMe?'#ffc93c':'#ffffffcc';ctx.fillText(b.isMe?'You':b.name,0,-44-(b.look.hat==='antenna'?4:0))}
           ctx.restore()}
         ctx.globalAlpha=1;for(const p of parts){ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.c;ctx.fillRect(p.x-2,p.y*sy-12,4,4)}ctx.globalAlpha=1;
-        ctx.restore();
+        PW.draw(ctx);
+        ctx.restore();PW.drawBar(ctx,10,26);
         if(!me.out&&!done){ctx.fillStyle='#0e2f3aa8';ctx.beginPath();ctx.roundRect(10,10,70,10,5);ctx.fill();ctx.fillStyle=me.cd<=0?'#ffc93c':'#bfe9ee';
           ctx.beginPath();ctx.roundRect(10,10,70*A.clamp(1-me.cd/1.1,0,1),10,5);ctx.fill();ctx.font='800 10px Nunito,sans-serif';ctx.textAlign='left';ctx.fillStyle='#fff';ctx.fillText(me.cd<=0?'dash ready':'dash',86,19)}
         if(pre>0){ctx.textAlign='center';ctx.font='400 48px "Lilita One",sans-serif';ctx.lineWidth=6;ctx.strokeStyle='#0e2f3a';const s=pre>.5?'Ready...':'Rumble!';ctx.strokeText(s,W/2,vh*.2);ctx.fillStyle='#ffc93c';ctx.fillText(s,W/2,vh*.2)}

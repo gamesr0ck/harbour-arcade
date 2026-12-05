@@ -33,7 +33,7 @@ A.register({
   id:'climb',name:'Clock Climb',tag:'Race three CPU climbers up the container stack before the clock runs out.',
   blurb:'Race three CPU climbers up a stack of containers. Nothing moves this time, but the clock is ticking. Highest climber when time runs out wins.',
   how:['Move with arrow keys or A and D','Jump with Space, W or Up. Hold for a higher jump','Jump up through containers from below. Air jump upgrade: press jump again mid-air','60 seconds. Gold for height and your place'],
-  pad:['left','right','jump'],fmt:s=>s+' m',
+  pad:['left','right','jump'],powers:true,fmt:s=>s+' m',
   thumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#d9728a');g.addColorStop(1,'#ffe2b0');c.fillStyle=g;c.fillRect(0,0,w,h);
     [[10,62,40],[60,46,36],[24,30,30],[70,14,34]].forEach(([x,y,ww],i)=>A.drawCrate(c,{x,y,w:ww,h:12,c:A.CRATES[i+1]}));
     c.fillStyle='#6b4a36';c.fillRect(0,h-8,w,8);
@@ -46,13 +46,14 @@ A.register({
     const me=climber('You',env.look,xs[0]);me.jv=BASEJ*Math.sqrt(st.jump);me.mv=BASEV*st.speed;me.isMe=true;me.airMax=st.air;
     const cpus=RIVALS.map((r,i)=>{const c=climber(r.name,r.look,xs[i+1]);c.ai=r;c.mv=BASEV*r.pace;c.wait=0;c.stuck=0;c.slop=0;c.hes=0;return c});
     const all=[...cpus,me];
+    const PW=A.makePowers(env,{me,rivals:cpus,pos:c=>({x:c.x+c.w/2,y:c.y+c.h}),cpuWants:()=>me.maxH>=Math.max(...cpus.map(c=>c.maxH))});
     let time=TIME,pre=1.8,done=false,camY=60-env.viewH,parts=[],endT=0;
 
     function stepC(c,dt){
       const k=c.ctl,dir=(k.right?1:0)-(k.left?1:0);
       if(dir){c.vx+=dir*(c.ground?2600:1600)*dt;c.face=dir}
       else{const f=(c.ground?2400:500)*dt;c.vx=Math.abs(c.vx)<=f?0:c.vx-Math.sign(c.vx)*f}
-      c.vx=A.clamp(c.vx,-c.mv,c.mv);
+      const mv=c.mv*(c.slow>0?.5:1);c.vx=A.clamp(c.vx,-mv,mv);
       if(c.ground)c.coyote=.1;else c.coyote-=dt;
       if(k.edge){c.buf=.13;k.edge=false}c.buf-=dt;
       if(c.buf>0&&c.coyote>0){c.vy=-c.jv;c.buf=0;c.coyote=0;c.ground=null;c.sq=-.25;if(c.isMe)A.puff(parts,c.x+c.w/2,c.y+c.h,4,'#ffffff66',60)}
@@ -110,7 +111,7 @@ A.register({
         if(pre>0){pre-=dt;env.pressed()}
         else if(!done){
           time-=dt;const k=env.keys;me.ctl.left=k.left;me.ctl.right=k.right;me.ctl.jump=k.jump;if(env.pressed())me.ctl.edge=true;
-          for(const c of cpus)think(c,dt);for(const c of all)stepC(c,dt);
+          PW.update(dt,true);for(const c of cpus)if(c.frozen<=0)think(c,dt);for(const c of all)if(c.frozen<=0)stepC(c,dt);
           if(time<=0){time=0;finishRace()}
         }else{endT+=dt;env.pressed()}
         parts=A.stepParts(parts,dt);
@@ -138,8 +139,8 @@ A.register({
         ctx.textAlign='center';ctx.font='800 10px Nunito,sans-serif';
         for(const c of all){ctx.save();ctx.translate(c.x+c.w/2,c.y+c.h);A.drawAvatar(ctx,c.look,c.face,c.sq);ctx.restore();
           if(!c.isMe){ctx.fillStyle='#0e2f3a99';ctx.fillText(c.name,c.x+c.w/2,c.y-16+(['antenna','beanie'].includes(c.look.hat)?-10:c.look.hat==='none'?0:-6))}}
-        A.drawParts(ctx,parts);
-        ctx.restore();
+        A.drawParts(ctx,parts);PW.draw(ctx);
+        ctx.restore();PW.drawBar(ctx,8,8);
         // rivals off screen
         ctx.font='800 11px Nunito,sans-serif';
         for(const c of cpus){const sy=c.y-camY;if(sy>-20&&sy<vh)continue;const up=sy<=-20,yy=up?14:vh-14,xx=A.clamp(c.x+c.w/2,20,W-20);

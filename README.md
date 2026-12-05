@@ -17,6 +17,8 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Shell Scramble | Top-down beach race against three CPUs to grab the most shells in 45 seconds. Crabs stun you and knock a shell loose. | 2 per shell, plus 30 / 18 / 10 / 3 for 1st to 4th |
 | Dockside Fishing | Steer a hook, catch up to 3 fish and bring them to the surface to bank them. Jellyfish cost a heart and your catch. | Half your points |
 | Lighthouse Keeper | Flash the sweeping beam when it lights a boat to guide it off the rocks. Earlier is worth more. | 1 per point |
+| Harbour Regatta | Top-down boat race up the channel against three CPU boats. Dodge buoys and rocks, hit boost pads. | 45 / 28 / 16 / 6 for 1st to 4th |
+| Pier Tug-of-War | Tap as fast as you can in three rounds against Pip, Marlo and Juno. | 15 per round won, plus 20 for all three |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
 ## Upgrades and avatar
@@ -27,6 +29,10 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 - **Shell magnet** (3 levels): pulls coins, stars, shells and fish toward you.
 - **Extra heart** (2 levels): one more life in Starfall Pier, Dockside Fishing and Lighthouse Keeper.
 - **Air jump** (1 level): a second jump in mid-air in Clock Climb, Rooftop Dash and Starfall Pier.
+- **Power-ups** (work in the CPU games: Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War; shared code is `Arcade.makePowers` in `js/core.js`):
+  - **Ice blast** (E or 1, up to 3 per game): homing ice that freezes the nearest rival for 10 seconds.
+  - **Storm cloud** (Q or 2, up to 2 per game): every rival moves at half speed for 6 seconds.
+  - **Bubble shield** (up to 2): CPUs throw ice back at you (3-second freeze); each shield level blocks one.
 - Eight coat colours are free; striped, sunset and gold coats cost 120 to 450 gold. Twelve hats (30 to 320 gold) and six faces (glasses, shades, eye patch, moustache and more).
 
 ## Layout

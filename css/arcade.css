@@ -65,6 +65,7 @@ button:disabled{cursor:not-allowed}
 .buyb .coin{width:18px;height:18px}
 .buyb:disabled{background:var(--chip);color:var(--muted);box-shadow:none}
 .buyb:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 #b8861a}
+.uhead{font:400 22px/1.1 "Lilita One",sans-serif;margin:18px 0 4px}
 .foot{max-width:1000px;margin:18px auto 0;font-size:13px;color:var(--muted)}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.games{order:-1}.locker{grid-template-columns:minmax(0,1fr)}.stage{min-height:240px}}
 
@@ -98,6 +99,7 @@ button:disabled{cursor:not-allowed}
 .pad button{flex:1;min-height:64px;background:#ffffff1c;color:#fff;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
 .pad button.on{background:#ffc93c;color:#0e2f3a}
 .pad .jump{flex:1.5}
+.pad .pw{background:#bfe9ee33;font-size:17px}
 @media (hover:none),(pointer:coarse){.pad{display:flex}}
 @media(max-width:400px){.gtop h1{font-size:18px}.stat b{font-size:20px}.gcard{grid-template-columns:96px minmax(0,1fr)}.gcard canvas{width:96px;height:70px}}
 @media(prefers-reduced-motion:reduce){.purse.pop b{animation:none}.gcard{transition:none}}
