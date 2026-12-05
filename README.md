@@ -45,6 +45,9 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Crab Soccer | One-on-one beach football vs a CPU for 90 s; dribble by running into the ball, Space kicks. Each win brings a tougher rival. Power-ups work. | 10 per goal, plus 40 for a win (15 for a draw) |
 | Kite Flyer | Hold to lift your kite, let go to dip. Catch stars, dodge gulls and storm clouds. 3 tangles. | 0.8 per point, plus 1 per 40 m |
 | Wave Rider | Three-lane surfing: Up/Down switch lanes, Space hops rocks, ramps launch you to high coins. Gets faster. | 1 per 50 m, plus half your coins |
+| Treasure Hunt | One chest at a time pops up on the beach (an X marks the next spot); race three CPUs to grab it. Gold chests are worth 3. Power-ups work. | 3 per point, plus 35 / 20 / 10 / 3 for 1st to 4th |
+| Shell Shuffle | Follow the pearl while the shells shuffle, then pick. Faster each round; 4 then 5 shells. 3 wrong picks. | 4 per round |
+| Firework Show | Burst rockets from three launchers inside their glowing rings (Left / Space / Right, or tap). 45 s. | 1 per 120 points |
 | Lantern Pairs | Memory matching across three boards in 100 seconds. | 2 per pair, plus a time bonus |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
@@ -61,7 +64,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 - **Treasure map** (3 levels): +5 bonus gold after every game per level.
 - **Big net** (2 levels): wider star net in Starfall Pier and one more fish on the line in Dockside Fishing.
 - **Air jump** (1 level): a second jump in mid-air in Clock Climb, Rooftop Dash and Starfall Pier.
-- **Power-ups** (work in the CPU games: Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint, Snowball Showdown, Splash Dive, Cube Paint (both modes), Hot Puffer, Musical Crates, Kraken Showdown, King of the Pier, Lobster Hockey, Cannon Clash, Crab Soccer; shared code is `Arcade.makePowers` in `js/core.js`):
+- **Power-ups** (work in the CPU games: Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint, Snowball Showdown, Splash Dive, Cube Paint (both modes), Hot Puffer, Musical Crates, Kraken Showdown, King of the Pier, Lobster Hockey, Cannon Clash, Crab Soccer, Treasure Hunt; shared code is `Arcade.makePowers` in `js/core.js`):
   - **Ice blast** (E or 1, up to 3 per game): homing ice that freezes the nearest rival for 10 seconds.
   - **Storm cloud** (Q or 2, up to 2 per game): every rival moves at half speed for 6 seconds.
   - **Turbo boost** (R or 3, up to 2 per game): you go 60% faster for 5 seconds.
@@ -75,6 +78,12 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
     - **Auto-ice turret** (2 levels): fires ice at the nearest rival every 17 / 12 seconds (4-second freeze).
     - **Tide wave** (2 levels): every 14 / 10 seconds a wave sends every rival the wrong way briefly and slows them.
     - **Gull guard** (2 levels): a gull brings you a new bubble shield every 18 / 11 seconds (up to 3).
+    - **Snow globe** (2 levels): every 20 / 14 seconds every rival freezes for 2 seconds.
+    - **Rain cloud** (2 levels): slows a random rival for 4 seconds every 10 / 7 seconds.
+    - **Hypno shell** (2 levels): the nearest rival goes the wrong way for 3 seconds every 15 / 10 seconds.
+    - **Banana peels** (3 levels): you drop peels; rivals who step on one slip and stop.
+    - **Shock boots** (2 levels): rivals who get too close get a 1-second shock.
+    - **Revenge ice** (2 levels): 50% chance per level to fire ice straight back when a CPU freezes you.
     - **Sticky trail** (2 levels): you leave seaweed goo that slows rivals who step in it.
   - **Deep freeze** (2 levels): your ice freezes 3 seconds longer per level.
   - **Mirror shield** (passive): ice your shield blocks bounces back at the thrower.
@@ -83,7 +92,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 ## Trophies
 
-39 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
+44 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
 
 ## Layout
 
