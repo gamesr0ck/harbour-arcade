@@ -30,7 +30,7 @@ A.register({
       A.puff(parts,d.x,geo(env.viewH).water,flop?30:12,'#e9f6f4',flop?220:120)}
     function next(){turn++;if(turn>=order.length){turn=0;round++}
       if(round>=ROUNDS){done=true;const rank=[...order].sort((a,b)=>b.total-a.total),place=rank.indexOf(me)+1;
-        env.finish({score:5-place,big:['1st','2nd','3rd','4th'][place-1],title:place===1?'Gold medal dive!':'Contest over',
+        env.finish({place,score:5-place,big:['1st','2nd','3rd','4th'][place-1],title:place===1?'Gold medal dive!':'Contest over',
           extra:`<ol class="stand">${rank.map((c,i)=>`<li class="${c===me?'me':''}"><span>${i+1}. ${c.name}</span><span>${c.total} (${c.scores.join(', ')})</span></li>`).join('')}</ol>`,
           gold:[40,25,15,5][place-1]+Math.floor(me.total/2),delay:300});return}
       d=null;wait=1}

@@ -56,7 +56,7 @@ A.register({
       return[dx,dy];
     }
     function finishRace(){done=true;const order=[...all].sort((a,b)=>b.n-a.n),place=order.indexOf(me)+1;
-      env.finish({score:me.n,big:me.n+(me.n===1?' shell':' shells'),title:place===1?'Beach champ!':['1st','2nd','3rd','4th'][place-1]+' place',
+      env.finish({place,score:me.n,big:me.n+(me.n===1?' shell':' shells'),title:place===1?'Beach champ!':['1st','2nd','3rd','4th'][place-1]+' place',
         extra:`<ol class="stand">${order.map((c,i)=>`<li class="${c===me?'me':''}"><span>${i+1}. ${c.name}</span><span>${c.n}</span></li>`).join('')}</ol>`,
         gold:me.n*2+[30,18,10,3][place-1],delay:1200})}
     return{

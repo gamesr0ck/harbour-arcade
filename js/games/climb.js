@@ -101,7 +101,7 @@ A.register({
     function finishRace(){
       done=true;const order=[...all].sort((a,b)=>b.maxH-a.maxH),place=order.indexOf(me)+1,m=Math.floor(me.maxH/PX);
       const ord=['1st','2nd','3rd','4th'][place-1];
-      env.finish({score:m,big:m+' m',title:place===1?'You win!':ord+' place',
+      env.finish({place,score:m,big:m+' m',title:place===1?'You win!':ord+' place',
         extra:`<ol class="stand">${order.map((c,i)=>`<li class="${c===me?'me':''}"><span>${i+1}. ${c.name}</span><span>${Math.floor(c.maxH/PX)} m</span></li>`).join('')}</ol>`,
         gold:Math.floor(m/2)+[40,25,15,5][place-1],delay:1300});
     }

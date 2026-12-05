@@ -28,6 +28,9 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Buoy Bounce | Auto-bouncing climb up floating buoys; springs, moving buoys and rotten planks; screen wraps. | 1 per 5 m, plus coins |
 | Bubble Pop | Tap rising bubbles; touching same-colour bubbles pop together (chain² points). Avoid urchins. | 1 per 6 points |
 | Splash Dive | Diving contest vs three CPUs: flip in the air, finish before the water. 3 dives each. | 40 / 25 / 15 / 5 for 1st to 4th, plus half your total |
+| Cube Paint | Walk over a floor of cubes to paint them your colour, against three CPUs. Paint bombs colour a whole patch. Most cubes after 60 s wins. | 1 per 3 cubes, plus 35 / 20 / 10 / 3 for 1st to 4th |
+| Hot Puffer | Hot-potato tag with a pufferfish about to pop, against three CPUs. Last one standing wins. | 45 / 25 / 12 / 4 for 1st to 4th |
+| Lantern Pairs | Memory matching across three boards in 100 seconds. | 2 per pair, plus a time bonus |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
 ## Upgrades and avatar
@@ -47,9 +50,14 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
   - **Lightning zap** (F or 4, up to 2 per game): stuns every rival for 2 seconds.
   - **Mega freeze** (G or 5, up to 2 per game): freezes every rival for 5 seconds.
   - **Ink cloud** (V or 6, up to 2 per game): every rival is confused and goes the wrong way for 4 seconds.
+  - **Deep freeze** (2 levels): your ice freezes 3 seconds longer per level.
   - **Mirror shield** (passive): ice your shield blocks bounces back at the thrower.
   - **Bubble shield** (up to 2): CPUs throw ice back at you (3-second freeze); each shield level blocks one.
 - Eight coat colours are free; five special coats (stripes, sunset, polka dots, rainbow, gold) cost 120 to 450 gold. Sixteen hats (30 to 320 gold) eight faces (glasses, shades, star eyes, hero mask and more), and nine pets that follow you in every game (crab, seagull, turtle, dock cat, puffin, sea dragon, octopus, fog ghost). Plus wizard, cowboy and winter hats, galaxy and camo coats.
+
+## Trophies
+
+17 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade.
 
 ## Layout
 

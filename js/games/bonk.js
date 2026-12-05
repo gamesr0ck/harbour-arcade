@@ -12,7 +12,7 @@ A.register({
   id:'bonk',name:'Crab Bonk',tag:'Bonk the crabs as they pop out of the sand. Leave the turtles alone!',
   blurb:'Cheeky crabs keep popping out of the sand. Bonk each one before it ducks back down. Gold crabs are worth more. Never bonk a turtle!',
   how:['Tap or click a hole to bonk it','Keyboard: Q W E / A S D / Z X C match the holes','Crab 1, gold crab 5, turtle costs a heart','45 seconds. Extra hearts help here too'],
-  pad:[],grid:true,fmt:s=>s+' pts',
+  pad:[],grid:true,gridKeys:true,fmt:s=>s+' pts',
   thumb(c,w,h){c.fillStyle='#f2dcae';c.fillRect(0,0,w,h);for(let i=0;i<3;i++){c.fillStyle='#c9a46c';c.beginPath();c.ellipse(22+i*38,62,14,5,0,0,7);c.fill()}
     c.save();c.translate(22,62);c.scale(.7,.7);crabUp(c,0,0,1,false);c.restore();c.save();c.translate(98,62);c.scale(.7,.7);turtleUp(c,0,0,1);c.restore();
     c.fillStyle='#8a6247';c.save();c.translate(64,30);c.rotate(-.6);c.fillRect(-3,0,6,26);c.fillStyle='#c8553d';c.fillRect(-10,-8,20,10);c.restore()},

@@ -66,6 +66,17 @@ button:disabled{cursor:not-allowed}
 .buyb:disabled{background:var(--chip);color:var(--muted);box-shadow:none}
 .buyb:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 #b8861a}
 .uhead{font:400 22px/1.1 "Lilita One",sans-serif;margin:18px 0 4px}
+.trophies{grid-column:1/-1;padding:18px 20px 20px}
+.trophies h2 small{font:800 15px Nunito,sans-serif;color:var(--muted);margin-left:6px}
+.tlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tr{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--chip)}
+.tr i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:400 16px/1 "Lilita One",sans-serif;font-style:normal;background:var(--line);color:var(--muted)}
+.tr.got i{background:radial-gradient(circle at 35% 35%,#fff0b8,#ffc93c 50%,#d39a17);color:#7a5410}
+.tr b{display:block;font:400 17px/1.1 "Lilita One",sans-serif}
+.tr span{font-size:13px;color:var(--muted);line-height:1.3;display:block}
+.tr:not(.got){opacity:.75}
+.troph{background:#ffc93c33;border-radius:10px;padding:6px 8px;font-size:15px}
+.troph b{color:#c8553d}
 .foot{max-width:1000px;margin:18px auto 0;font-size:13px;color:var(--muted)}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.games{order:-1}.locker{grid-template-columns:minmax(0,1fr)}.stage{min-height:240px}}
 

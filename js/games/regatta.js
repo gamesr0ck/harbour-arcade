@@ -49,7 +49,7 @@ A.register({
     }
     function finish(){done=true;const place=finished.indexOf(me)+1||finished.length+1;
       const order=[...finished,...all.filter(b=>!finished.includes(b)).sort((a,b)=>a.y-b.y)];
-      env.finish({score:5-place,big:['1st','2nd','3rd','4th'][place-1],title:place===1?'Regatta winner!':'Race over',
+      env.finish({place,score:5-place,big:['1st','2nd','3rd','4th'][place-1],title:place===1?'Regatta winner!':'Race over',
         extra:`<ol class="stand">${order.map((c,i)=>`<li class="${c===me?'me':''}"><span>${i+1}. ${c.name}</span><span>${c.fin?c.fin.toFixed(1)+'s':Math.round(-c.y/L*100)+'%'}</span></li>`).join('')}</ol>`,
         gold:[45,28,16,6][place-1],delay:1100})}
     return{

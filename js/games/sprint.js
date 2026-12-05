@@ -26,7 +26,7 @@ A.register({
     const PW=A.makePowers(env,{me,rivals:cpus,pos:b=>({x:b.x-camX+40,y:laneY(env.viewH,b.lane)-b.z}),cpuWants:()=>me.x>=Math.max(...cpus.map(c=>c.x))});
     function step(b,mult){if(b.stumble>0)return;b.v+=IMP*mult;b.run+=1}
     function finish(){done=true;const place=finished.indexOf(me)+1;
-      env.finish({score:5-place,big:['1st','2nd','3rd','4th'][place-1],title:place===1?'Fastest on the dock!':'Race over',
+      env.finish({place,score:5-place,big:['1st','2nd','3rd','4th'][place-1],title:place===1?'Fastest on the dock!':'Race over',
         extra:`<ol class="stand">${[...finished,...all.filter(b=>!b.fin).sort((a,b)=>b.x-a.x)].map((c,i)=>`<li class="${c===me?'me':''}"><span>${i+1}. ${c.name}</span><span>${c.fin?c.fin.toFixed(2)+'s':Math.round(c.x/PX)+' m'}</span></li>`).join('')}</ol>`,
         gold:[45,28,16,6][place-1],delay:1000})}
     return{

@@ -43,7 +43,7 @@ A.register({
     }
     function end(place){if(done)return;done=true;
       const order=[...all].sort((p,q)=>(p.out?p.outT:1e9)-(q.out?q.outT:1e9)).reverse();
-      env.finish({score:5-place,big:['1st','2nd','3rd','4th'][place-1],title:place===1?'Last one dry!':'Splash!',
+      env.finish({place,score:5-place,big:['1st','2nd','3rd','4th'][place-1],title:place===1?'Last one dry!':'Splash!',
         lines:[`${me.kos} knockout${me.kos===1?'':'s'}`],gold:me.kos*12+[40,22,12,4][place-1],delay:1200,
         extra:`<ol class="stand">${order.map((c,i)=>`<li class="${c===me?'me':''}"><span>${c.name}</span><span>${c.out?'In the water':'Still dry'}</span></li>`).join('')}</ol>`})}
     return{

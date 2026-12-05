@@ -46,11 +46,11 @@ $('back').onclick=close;
 function finish(r){
   if(state!=='play')return;state='over';
   const gold=Math.max(0,Math.round((r.gold+5*A.stats().map)*A.stats().luck));A.S.gold+=gold;
-  const prev=A.S.best[def.id]||0,nb=r.score>prev;if(nb)A.S.best[def.id]=r.score;A.save();A.lastGain=(A.lastGain||0)+gold;
+  const prev=A.S.best[def.id]||0,nb=r.score>prev;if(nb)A.S.best[def.id]=r.score;const troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared});A.save();A.lastGain=(A.lastGain||0)+gold;
   renderHud(true);
   setTimeout(()=>{if(state!=='over')return;
     card.innerHTML=`<h2>${r.title}</h2><div class="big">${r.big}</div>${r.extra||''}${(r.lines||[]).map(l=>`<p>${l}</p>`).join('')}
-      <p class="earn"><i class="coin"></i>+${gold} gold</p>
+      <p class="earn"><i class="coin"></i>+${gold} gold</p>${troph.map(t=>`<p class="troph"><b>Trophy!</b> ${t.name} (+${t.gold} gold)</p>`).join('')}
       <p class="hint">${nb&&prev>0?'New best!':'Best: '+def.fmt(Math.max(prev,r.score))} &middot; You have ${A.S.gold} gold</p>
       <div class="row"><button class="go" id="again">Play again</button><button class="alt" id="tohub">Arcade</button></div>`;
     ov.hidden=false;$('again').onclick=start;$('tohub').onclick=close;$('again').focus()},r.delay??900);
@@ -75,7 +75,7 @@ addEventListener('keydown',e=>{
   if((e.code==='Space'||e.code==='Enter')&&!onBtn&&(state==='menu'||state==='over'&&!ov.hidden)){e.preventDefault();start();return}
   if(e.code==='KeyP'||e.code==='Escape'){state==='paused'?resume():pause();return}
   if(state!=='play')return;
-  if(def.grid){const gi=['KeyQ','KeyW','KeyE','KeyA','KeyS','KeyD','KeyZ','KeyX','KeyC'].indexOf(e.code);const ni=['Numpad7','Numpad8','Numpad9','Numpad4','Numpad5','Numpad6','Numpad1','Numpad2','Numpad3'].indexOf(e.code);const c=gi>=0?gi:ni;if(c>=0){e.preventDefault();if(!e.repeat)env.taps.push({cell:c});return}}
+  if(def.gridKeys){const gi=['KeyQ','KeyW','KeyE','KeyA','KeyS','KeyD','KeyZ','KeyX','KeyC'].indexOf(e.code);const ni=['Numpad7','Numpad8','Numpad9','Numpad4','Numpad5','Numpad6','Numpad1','Numpad2','Numpad3'].indexOf(e.code);const c=gi>=0?gi:ni;if(c>=0){e.preventDefault();if(!e.repeat)env.taps.push({cell:c});return}}
   const pk={KeyE:'ice',Digit1:'ice',KeyQ:'storm',Digit2:'storm',KeyR:'turbo',Digit3:'turbo',KeyF:'zap',Digit4:'zap',KeyG:'mega',Digit5:'mega',KeyV:'ink',Digit6:'ink'}[e.code];if(pk){e.preventDefault();if(!e.repeat)pedge[pk]=true;return}
   const td=def.topdown;
   const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump'}[e.code];

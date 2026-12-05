@@ -28,7 +28,7 @@ A.register({
       splash={who:won?cur():me,t:0};A.puff(parts,won?g.cx+20:g.cx-20,g.deck+20,20,'#e9f6f4',160);
       gap=2;}
     function next(){cur().out=true;round++;if(round>=3){done=true;
-        env.finish({score:wins,big:wins+'/3',title:wins===3?'Tug champion!':wins?'Good pulling!':'Soaked!',lines:[results.map((w,i)=>`${RIVALS[i].name}: ${w?'won':'lost'}`).join(' · ')],gold:wins*15+(wins===3?20:0),delay:400});return}
+        env.finish({place:wins===3?1:4,score:wins,big:wins+'/3',title:wins===3?'Tug champion!':wins?'Good pulling!':'Soaked!',lines:[results.map((w,i)=>`${RIVALS[i].name}: ${w?'won':'lost'}`).join(' · ')],gold:wins*15+(wins===3?20:0),delay:400});return}
       cur().out=false;cur().frozen=0;cur().slow=0;p=0;rt=ROUND;pre=1.4;splash=null}
     return{
       update(dt){

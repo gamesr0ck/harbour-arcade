@@ -36,7 +36,7 @@ A.register({
       return[dx,dy];
     }
     function finish(){done=true;const order=[...all].sort((a,b)=>b.hits-a.hits),place=order.indexOf(me)+1;
-      env.finish({score:me.hits,big:me.hits+(me.hits===1?' hit':' hits'),title:place===1?'Snow champion!':['1st','2nd','3rd','4th'][place-1]+' place',
+      env.finish({place,score:me.hits,big:me.hits+(me.hits===1?' hit':' hits'),title:place===1?'Snow champion!':['1st','2nd','3rd','4th'][place-1]+' place',
         extra:`<ol class="stand">${order.map((c,i)=>`<li class="${c===me?'me':''}"><span>${i+1}. ${c.name}</span><span>${c.hits}</span></li>`).join('')}</ol>`,
         gold:me.hits*2+[35,20,10,3][place-1],delay:1100})}
     return{
