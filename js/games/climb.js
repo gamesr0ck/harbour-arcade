@@ -111,7 +111,7 @@ A.register({
         if(pre>0){pre-=dt;env.pressed()}
         else if(!done){
           time-=dt;const k=env.keys;me.ctl.left=k.left;me.ctl.right=k.right;me.ctl.jump=k.jump;if(env.pressed())me.ctl.edge=true;
-          PW.update(dt,true);for(const c of cpus)if(c.frozen<=0)think(c,dt);for(const c of all)if(c.frozen<=0)stepC(c,dt);
+          PW.update(dt,true);for(const c of cpus)if(c.frozen<=0){think(c,dt);if(c.ink>0){const l=c.ctl.left;c.ctl.left=c.ctl.right;c.ctl.right=l}}for(const c of all)if(c.frozen<=0)stepC(c,dt);
           if(time<=0){time=0;finishRace()}
         }else{endT+=dt;env.pressed()}
         parts=A.stepParts(parts,dt);

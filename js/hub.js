@@ -30,7 +30,7 @@ function drawStage(now){
 }
 function stageLoop(now){drawStage(now);requestAnimationFrame(stageLoop)}
 
-const SWBG={stripes:c=>`repeating-linear-gradient(180deg,${c} 0 6px,#f4f1e8 6px 9px)`,fade:()=>'linear-gradient(#c46a8a,#ffc93c)',gold:()=>'radial-gradient(circle at 35% 30%,#fff3b8,#d9b23c 55%,#a8821f)',dots:c=>`radial-gradient(#f4f1e8 2.5px,transparent 3px) 0 0/11px 11px,${c}`,rainbow:()=>'linear-gradient(#e8602c,#ffc93c,#7b9e62,#5b7fd1,#c46a8a)'};
+const SWBG={stripes:c=>`repeating-linear-gradient(180deg,${c} 0 6px,#f4f1e8 6px 9px)`,fade:()=>'linear-gradient(#c46a8a,#ffc93c)',gold:()=>'radial-gradient(circle at 35% 30%,#fff3b8,#d9b23c 55%,#a8821f)',dots:c=>`radial-gradient(#f4f1e8 2.5px,transparent 3px) 0 0/11px 11px,${c}`,rainbow:()=>'linear-gradient(#e8602c,#ffc93c,#7b9e62,#5b7fd1,#c46a8a)',galaxy:()=>'radial-gradient(#fff 1px,transparent 1.5px) 0 0/9px 9px,radial-gradient(circle at 60% 60%,#c46a8a,#2b2a5c 60%)',camo:()=>'radial-gradient(circle at 30% 30%,#4f6b3e 6px,transparent 7px),radial-gradient(circle at 70% 60%,#a3b07a 5px,transparent 6px),#7b9e62'};
 function renderBodies(){
   $('bodies').innerHTML=A.BODIES.map(([c,n,cost,pat],i)=>{const key='c:'+(pat||c),own=!cost||S.owned.includes(key),on=S.look.body===c&&(S.look.coat||'')===(pat||'');
     return`<button style="background:${pat?SWBG[pat](c):c}" aria-label="${n}${own?'':', '+cost+' gold'}" title="${n}${own?'':' ('+cost+' gold)'}" aria-pressed="${on}" data-i="${i}" ${own?'':`data-cost="${cost}"`} ${!own&&S.gold<cost?'disabled':''}></button>`}).join('');
@@ -65,7 +65,7 @@ function renderPets(){
   box.innerHTML=A.PETS.map(f=>{const own=!f.cost||S.owned.includes('p:'+f.id),on=(S.look.pet||'none')===f.id;
     return`<button data-p="${f.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${!own&&S.gold<f.cost?'disabled':''}><canvas></canvas>${f.name}<em>${on?'With you':own?'Owned':`Buy for ${f.cost} gold`}</em></button>`}).join('');
   for(const b of box.children){const cv=b.querySelector('canvas'),d=fitCanvas(cv,60,46),c=cv.getContext('2d');
-    c.setTransform(d*2,0,0,d*2,0,0);c.translate(15,['gull','dragon'].includes(b.dataset.p)?36:20);A.drawPet(c,b.dataset.p,1);
+    c.setTransform(d*2,0,0,d*2,0,0);c.translate(15,['gull','dragon','ghost'].includes(b.dataset.p)?36:20);A.drawPet(c,b.dataset.p,1);
     b.onclick=()=>{const f=A.PETS.find(x=>x.id===b.dataset.p);if(f.cost&&!S.owned.includes('p:'+f.id)){if(S.gold<f.cost)return;S.gold-=f.cost;S.owned.push('p:'+f.id)}
       S.look.pet=f.id;A.save();renderAll()}}
 }
@@ -84,7 +84,7 @@ function classicThumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorS
   c.save();c.translate(40,40);A.drawAvatar(c,{body:'#ffc93c',hat:'hood'},1,0,false);c.restore()}
 function renderUpg(){
   $('upgs').innerHTML=A.UPG.map((u,ui)=>{const lv=S.upg[u.id],n=u.cost.length,max=lv>=n,cost=u.cost[lv];
-    return(u.power&&!A.UPG[ui-1].power?`<h3 class="uhead">Power-ups against CPUs</h3><p class="sub">Work in Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint and Snowball Showdown.</p>`:'')+`<div class="urow"><div><b>${u.name}</b><p>${u.desc}</p><div class="pips" aria-label="Level ${lv} of ${n}">${Array.from({length:n},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div></div>
+    return(u.power&&!A.UPG[ui-1].power?`<h3 class="uhead">Power-ups against CPUs</h3><p class="sub">Work in Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint, Snowball Showdown and Splash Dive.</p>`:'')+`<div class="urow"><div><b>${u.name}</b><p>${u.desc}</p><div class="pips" aria-label="Level ${lv} of ${n}">${Array.from({length:n},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div></div>
       <button class="buyb" data-u="${u.id}" ${max||S.gold<cost?'disabled':''}>${max?'Maxed':`<i class="coin"></i>${cost}`}</button></div>`}).join('');
   for(const b of $('upgs').querySelectorAll('.buyb'))b.onclick=()=>{const u=A.UPG.find(x=>x.id===b.dataset.u),lv=S.upg[u.id],cost=u.cost[lv];
     if(lv>=u.cost.length||S.gold<cost)return;S.gold-=cost;S.upg[u.id]++;A.save();renderAll()};
