@@ -49,24 +49,24 @@ function renderFaces(){
 }
 function renderHats(){
   const box=$('hats');
-  box.innerHTML=A.HATS.map(h=>{const own=S.owned.includes(h.id),on=S.look.hat===h.id,afford=S.gold>=h.cost;
-    const note=on?'Wearing':own?'Owned':`Buy for ${h.cost} gold`;
+  box.innerHTML=A.HATS.map(h=>{const lock=h.lv&&A.level()<h.lv,own=S.owned.includes(h.id)||(h.lv&&!lock),on=S.look.hat===h.id,afford=S.gold>=h.cost&&!lock;
+    const note=on?'Wearing':own?'Owned':lock?`Reach level ${h.lv}`:`Buy for ${h.cost} gold`;
     return`<button data-h="${h.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${!own&&!afford?'disabled':''}><canvas></canvas>${h.name}<em>${note}</em></button>`}).join('');
   for(const b of box.children){
     const cv=b.querySelector('canvas'),d=fitCanvas(cv,60,46),c=cv.getContext('2d');
     c.setTransform(d*1.5,0,0,d*1.5,0,0);c.translate(20,30);A.drawAvatar(c,{...S.look,hat:b.dataset.h,pet:'none'},1,0,false);
     b.onclick=()=>{const h=A.HATS.find(x=>x.id===b.dataset.h);
-      if(!S.owned.includes(h.id)){if(S.gold<h.cost)return;S.gold-=h.cost;S.owned.push(h.id)}
+      if(h.lv){if(A.level()<h.lv)return}else if(!S.owned.includes(h.id)){if(S.gold<h.cost)return;S.gold-=h.cost;S.owned.push(h.id)}
       S.look.hat=h.id;A.save();renderAll()};
   }
 }
 function renderPets(){
   const box=$('pets');
-  box.innerHTML=A.PETS.map(f=>{const own=!f.cost||S.owned.includes('p:'+f.id),on=(S.look.pet||'none')===f.id;
-    return`<button data-p="${f.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${!own&&S.gold<f.cost?'disabled':''}><canvas></canvas>${f.name}<em>${on?'With you':own?'Owned':`Buy for ${f.cost} gold`}</em></button>`}).join('');
+  box.innerHTML=A.PETS.map(f=>{const lock=f.lv&&A.level()<f.lv,own=!lock&&(!f.cost||S.owned.includes('p:'+f.id)),on=(S.look.pet||'none')===f.id;
+    return`<button data-p="${f.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${lock||(!own&&S.gold<f.cost)?'disabled':''}><canvas></canvas>${f.name}<em>${on?'With you':own?'Owned':lock?`Reach level ${f.lv}`:`Buy for ${f.cost} gold`}</em></button>`}).join('');
   for(const b of box.children){const cv=b.querySelector('canvas'),d=fitCanvas(cv,60,46),c=cv.getContext('2d');
-    c.setTransform(d*2,0,0,d*2,0,0);c.translate(15,['gull','dragon','ghost'].includes(b.dataset.p)?36:20);A.drawPet(c,b.dataset.p,1);
-    b.onclick=()=>{const f=A.PETS.find(x=>x.id===b.dataset.p);if(f.cost&&!S.owned.includes('p:'+f.id)){if(S.gold<f.cost)return;S.gold-=f.cost;S.owned.push('p:'+f.id)}
+    c.setTransform(d*2,0,0,d*2,0,0);c.translate(15,['gull','dragon','ghost','jelly','bee','owl','phoenix','comet'].includes(b.dataset.p)?36:20);A.drawPet(c,b.dataset.p,1);
+    b.onclick=()=>{const f=A.PETS.find(x=>x.id===b.dataset.p);if(f.lv&&A.level()<f.lv)return;if(f.cost&&!S.owned.includes('p:'+f.id)){if(S.gold<f.cost)return;S.gold-=f.cost;S.owned.push('p:'+f.id)}
       S.look.pet=f.id;A.save();renderAll()}}
 }
 function renderLocker(){renderBodies();renderHats();renderFaces();renderPets();renderGames()}
@@ -92,7 +92,8 @@ function renderUpg(){
 function renderGold(){$('goldv').textContent=S.gold;if(S.gold>shown){purse.classList.remove('pop');void purse.offsetWidth;purse.classList.add('pop')}shown=S.gold}
 function renderTrophies(){const T=A.TROPHIES,n=T.filter(t=>S.trophies[t.id]).length;$('tcount').textContent=n+' of '+T.length;
   $('tlist').innerHTML=T.map(t=>{const got=!!S.trophies[t.id];return`<div class="tr ${got?'got':''}"><i>${got?'\u2713':'?'}</i><div><b>${t.name}</b><span>${t.desc} \u00b7 ${t.gold} gold</span></div></div>`}).join('')}
-function renderAll(){renderGold();renderLocker();renderUpg();renderTrophies()}
+function renderLevel(){const li=A.levelOf(S.xp);$('lvv').textContent='Lv '+li.lv;$('xpf').style.width=Math.round(li.into/li.need*100)+'%';$('xpt').textContent=li.into+' / '+li.need+' XP'}
+function renderAll(){renderLevel();renderGold();renderLocker();renderUpg();renderTrophies()}
 A.refreshHub=renderAll;
 
 function openClassic(){$('hub').hidden=true;$('classic').hidden=false;$('cframe').src='classic/index.html';setTimeout(()=>$('cframe').focus(),300)}

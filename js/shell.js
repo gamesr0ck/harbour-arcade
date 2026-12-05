@@ -48,11 +48,12 @@ $('back').onclick=close;
 function finish(r){
   if(state!=='play')return;state='over';
   const lucky=A.stats().double>0&&Math.random()<.08*A.stats().double,gold=Math.max(0,Math.round((r.gold+5*A.stats().map)*A.stats().luck))*(lucky?2:1);A.S.gold+=gold;
-  const prev=A.S.best[def.id]||0,nb=r.score>prev;if(nb)A.S.best[def.id]=r.score;const troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared});A.save();A.lastGain=(A.lastGain||0)+gold;
+  const prev=A.S.best[def.id]||0,nb=r.score>prev;if(nb)A.S.best[def.id]=r.score;
+  const lvl=A.gainXP(20+([0,30,15,5][r.place]||0)+Math.min(60,Math.round(gold/2))+(nb?10:0)),li=A.levelOf(A.S.xp);const troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared});A.save();A.lastGain=(A.lastGain||0)+gold;
   renderHud(true);
   setTimeout(()=>{if(state!=='over')return;
     card.innerHTML=`<h2>${r.title}</h2><div class="big">${r.big}</div>${r.extra||''}${(r.lines||[]).map(l=>`<p>${l}</p>`).join('')}
-      <p class="earn"><i class="coin"></i>+${gold} gold${lucky?' (Golden touch \u00d72!)':''}</p>${troph.map(t=>`<p class="troph"><b>Trophy!</b> ${t.name} (+${Math.round(t.gold*(1+.25*(A.S.upg.hunter||0)))} gold)</p>`).join('')}
+      <p class="earn"><i class="coin"></i>+${gold} gold${lucky?' (Golden touch \u00d72!)':''}</p><p class="xpline">+${lvl.xp} XP &middot; Level ${li.lv} <span class="xpmini"><i style="width:${Math.round(li.into/li.need*100)}%"></i></span> ${li.into}/${li.need}</p>${lvl.to>lvl.from?`<p class="lvup"><b>Level up!</b> You are now level ${lvl.to} (+${lvl.gold} gold, +${lvl.to-lvl.from}% gold from games)</p>`:''}${troph.map(t=>`<p class="troph"><b>Trophy!</b> ${t.name} (+${Math.round(t.gold*(1+.25*(A.S.upg.hunter||0)))} gold)</p>`).join('')}
       <p class="hint">${nb&&prev>0?'New best!':'Best: '+def.fmt(Math.max(prev,r.score))} &middot; You have ${A.S.gold} gold</p>
       <div class="row"><button class="go" id="again">Play again</button><button class="alt" id="tohub">Arcade</button></div>`;
     ov.hidden=false;$('again').onclick=start;$('tohub').onclick=close;$('again').focus()},r.delay??900);

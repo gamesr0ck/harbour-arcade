@@ -90,9 +90,13 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
   - **Bubble shield** (up to 2): CPUs throw ice back at you (3-second freeze); each shield level blocks one.
 - Eight coat colours are free; five special coats (stripes, sunset, polka dots, rainbow, gold) cost 120 to 450 gold. Sixteen hats (30 to 320 gold) eight faces (glasses, shades, star eyes, hero mask and more), and nine pets that follow you in every game (crab, seagull, turtle, dock cat, puffin, sea dragon, octopus, fog ghost). Plus wizard, cowboy, winter, ninja band, jester and painter beret hats; galaxy, camo, lava, frost, zebra and checker coats; a monocle; sombrero, graduation cap and shell crown hats; hearts and leopard coats; wink and rosy-cheek faces; and jellyfish, robo-crab, rubber duck bumblebee, baby seal and frog pets; viking, tiara and sailor hats; scales and tuxedo coats; swim goggles and a sea beard. Storm, Turbo, Zap, Ink and Bubble shield now go to 3 levels.
 
+## Levels
+
+Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against CPUs, up to +60 from the gold you won, and +10 for a new best. Level n needs 100 + 40×(n−1) XP. Each level up pays 20 × level gold and adds +1% gold from every game. Some looks unlock by level instead of gold: Laurel wreath (5), Little comet pet (10), Star halo (15), Golden crab pet (20), Legend crown (25). The level and XP bar sit next to the gold purse; XP is saved as `xp` in the save data.
+
 ## Trophies
 
-44 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
+47 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
 
 ## Layout
 

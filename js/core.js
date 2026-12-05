@@ -2,14 +2,14 @@
 (()=>{
 const A=window.Arcade={games:[],W:360};
 const KEY='harbour-arcade-v1';
-const DEF=()=>({gold:0,upg:{jump:0,speed:0,luck:0,magnet:0,heart:0,air:0,ice:0,storm:0,shield:0,turbo:0,zap:0,net:0,mega:0,reflect:0,map:0,ink:0,deep:0},look:{body:'#ffc93c',hat:'hood',face:'plain'},owned:['none','hood'],best:{}});
+const DEF=()=>({gold:0,xp:0,upg:{jump:0,speed:0,luck:0,magnet:0,heart:0,air:0,ice:0,storm:0,shield:0,turbo:0,zap:0,net:0,mega:0,reflect:0,map:0,ink:0,deep:0},look:{body:'#ffc93c',hat:'hood',face:'plain'},owned:['none','hood'],best:{}});
 let S=DEF();
 try{
   const d=JSON.parse(localStorage.getItem(KEY)||'null');
   if(d&&typeof d==='object'){
     S=Object.assign(DEF(),d);S.upg=Object.assign(DEF().upg,d.upg);S.look=Object.assign(DEF().look,d.look);
     if(!Array.isArray(S.owned))S.owned=DEF().owned;if(!S.best||typeof S.best!=='object')S.best={};
-    S.gold=Math.max(0,+S.gold||0);
+    S.gold=Math.max(0,+S.gold||0);S.xp=Math.max(0,+S.xp||0);
   }
 }catch(e){}
 A.S=S;
@@ -51,7 +51,11 @@ A.UPG=[
   {id:'shield',power:true,name:'Bubble shield',desc:'CPUs throw ice too! Each level blocks one hit per game',cost:[90,200,340]}
 ];
 for(const u of A.UPG)if(!(S.upg[u.id]>=0))S.upg[u.id]=0;
-A.stats=()=>({jump:1+S.upg.jump*.07,speed:1+S.upg.speed*.07,luck:1+S.upg.luck*.15,magnet:[0,40,65,90][S.upg.magnet]||0,hearts:S.upg.heart||0,air:S.upg.air||0,ice:S.upg.ice||0,storm:S.upg.storm||0,shield:S.upg.shield||0,turbo:S.upg.turbo||0,zap:S.upg.zap||0,net:S.upg.net||0,mega:S.upg.mega||0,reflect:S.upg.reflect||0,map:S.upg.map||0,ink:S.upg.ink||0,deep:S.upg.deep||0,start:S.upg.start||0,aura:S.upg.aura||0,thunder:S.upg.thunder||0,autoice:S.upg.autoice||0,sticky:S.upg.sticky||0,wave:S.upg.wave||0,gull:S.upg.gull||0,globe:S.upg.globe||0,rain:S.upg.rain||0,hypno:S.upg.hypno||0,peel:S.upg.peel||0,shock:S.upg.shock||0,revenge:S.upg.revenge||0,double:S.upg.double||0,whirl:S.upg.whirl||0,hunter:S.upg.hunter||0});
+// Player levels: XP from every game. Level n needs 100 + 40*(n-1) XP. Each level: +1% gold, a gold reward, and some level-locked looks.
+A.levelOf=xp=>{let lv=1,need=100;while(xp>=need){xp-=need;lv++;need=100+40*(lv-1)}return{lv,into:xp,need}};
+A.level=()=>A.levelOf(S.xp).lv;
+A.gainXP=n=>{const from=A.level();S.xp+=n;const to=A.level();let gold=0;for(let l=from+1;l<=to;l++)gold+=20*l;S.gold+=gold;return{xp:n,from,to,gold}};
+A.stats=()=>({jump:1+S.upg.jump*.07,speed:1+S.upg.speed*.07,luck:1+S.upg.luck*.15+(A.level()-1)*.01,magnet:[0,40,65,90][S.upg.magnet]||0,hearts:S.upg.heart||0,air:S.upg.air||0,ice:S.upg.ice||0,storm:S.upg.storm||0,shield:S.upg.shield||0,turbo:S.upg.turbo||0,zap:S.upg.zap||0,net:S.upg.net||0,mega:S.upg.mega||0,reflect:S.upg.reflect||0,map:S.upg.map||0,ink:S.upg.ink||0,deep:S.upg.deep||0,start:S.upg.start||0,aura:S.upg.aura||0,thunder:S.upg.thunder||0,autoice:S.upg.autoice||0,sticky:S.upg.sticky||0,wave:S.upg.wave||0,gull:S.upg.gull||0,globe:S.upg.globe||0,rain:S.upg.rain||0,hypno:S.upg.hypno||0,peel:S.upg.peel||0,shock:S.upg.shock||0,revenge:S.upg.revenge||0,double:S.upg.double||0,whirl:S.upg.whirl||0,hunter:S.upg.hunter||0});
 
 A.BODIES=[['#ffc93c','Mustard'],['#e8602c','Tangerine'],['#2a9d8f','Sea green'],['#5b7fd1','Harbour blue'],['#c46a8a','Rose'],['#7b9e62','Kelp'],['#f4f1e8','Sail white'],['#4a4f73','Night'],['#2f5fa8','Sailor stripes',120,'stripes'],['#e8602c','Sunset fade',220,'fade'],['#d9b23c','Gold leaf',450,'gold'],['#2a9d8f','Polka dots',160,'dots'],['#c8553d','Rainbow',380,'rainbow'],['#2b2a5c','Galaxy',300,'galaxy'],['#7b9e62','Camo',140,'camo'],['#c8553d','Lava',320,'lava'],['#9ad0f0','Frost',240,'frost'],['#f4f1e8','Zebra',180,'zebra'],['#c8553d','Checker',200,'checker'],['#c46a8a','Hearts',170,'hearts'],['#f2a541','Leopard',230,'leopard'],['#2a9d8f','Scales',260,'scales'],['#14303a','Tuxedo',190,'tux'],['#2b2a5c','Starry night',280,'stars'],['#2a8a96','Ocean waves',210,'waves'],['#e8466a','Candy stripe',190,'candy'],['#9aa7b4','Robot plates',270,'robot'],['#7b9e62','Flower power',150,'flowers']];
 A.HATS=[
@@ -65,9 +69,10 @@ A.HATS=[
   {id:'sombrero',name:'Sombrero',cost:170},{id:'grad',name:'Graduation cap',cost:210},{id:'shellcrown',name:'Shell crown',cost:280},
   {id:'viking',name:'Viking helmet',cost:240},{id:'tiara',name:'Tiara',cost:300},{id:'sailor',name:'Sailor cap',cost:70},
   {id:'witch',name:'Witch hat',cost:190},{id:'bow',name:'Big bow',cost:60},{id:'lamp',name:'Head lamp',cost:120},
-  {id:'unicorn',name:'Unicorn horn',cost:260},{id:'cat',name:'Cat ears',cost:80},{id:'mohawk',name:'Mohawk',cost:140},{id:'rbcap',name:'Rainbow cap',cost:170}
+  {id:'unicorn',name:'Unicorn horn',cost:260},{id:'cat',name:'Cat ears',cost:80},{id:'mohawk',name:'Mohawk',cost:140},{id:'rbcap',name:'Rainbow cap',cost:170},
+  {id:'laurel',name:'Laurel wreath',cost:0,lv:5},{id:'starhalo',name:'Star halo',cost:0,lv:15},{id:'legend',name:'Legend crown',cost:0,lv:25}
 ];
-A.PETS=[{id:'none',name:'No pet',cost:0},{id:'crab',name:'Crab',cost:60},{id:'gull',name:'Seagull',cost:80},{id:'turtle',name:'Turtle',cost:100},{id:'cat',name:'Dock cat',cost:120},{id:'puffin',name:'Puffin',cost:200},{id:'dragon',name:'Sea dragon',cost:500},{id:'octopus',name:'Octopus',cost:180},{id:'ghost',name:'Fog ghost',cost:260},{id:'penguin',name:'Penguin',cost:150},{id:'starfish',name:'Starfish',cost:70},{id:'jelly',name:'Jellyfish',cost:140},{id:'robo',name:'Robo-crab',cost:350},{id:'duck',name:'Rubber duck',cost:90},{id:'bee',name:'Bumblebee',cost:160},{id:'seal',name:'Baby seal',cost:220},{id:'frog',name:'Frog',cost:90},{id:'hermit',name:'Hermit crab',cost:130},{id:'owl',name:'Owl',cost:240},{id:'shark',name:'Baby shark',cost:280},{id:'snail',name:'Snail',cost:60},{id:'phoenix',name:'Phoenix',cost:600}];
+A.PETS=[{id:'none',name:'No pet',cost:0},{id:'crab',name:'Crab',cost:60},{id:'gull',name:'Seagull',cost:80},{id:'turtle',name:'Turtle',cost:100},{id:'cat',name:'Dock cat',cost:120},{id:'puffin',name:'Puffin',cost:200},{id:'dragon',name:'Sea dragon',cost:500},{id:'octopus',name:'Octopus',cost:180},{id:'ghost',name:'Fog ghost',cost:260},{id:'penguin',name:'Penguin',cost:150},{id:'starfish',name:'Starfish',cost:70},{id:'jelly',name:'Jellyfish',cost:140},{id:'robo',name:'Robo-crab',cost:350},{id:'duck',name:'Rubber duck',cost:90},{id:'bee',name:'Bumblebee',cost:160},{id:'seal',name:'Baby seal',cost:220},{id:'frog',name:'Frog',cost:90},{id:'hermit',name:'Hermit crab',cost:130},{id:'owl',name:'Owl',cost:240},{id:'shark',name:'Baby shark',cost:280},{id:'snail',name:'Snail',cost:60},{id:'phoenix',name:'Phoenix',cost:600},{id:'comet',name:'Little comet',cost:0,lv:10},{id:'goldcrab',name:'Golden crab',cost:0,lv:20}];
 A.FACES=[{id:'plain',name:'Plain',cost:0},{id:'smile',name:'Smile',cost:0},{id:'glasses',name:'Round specs',cost:40},{id:'patch',name:'Eye patch',cost:60},{id:'stache',name:'Moustache',cost:90},{id:'shades',name:'Shades',cost:130},{id:'stars',name:'Star eyes',cost:110},{id:'mask',name:'Hero mask',cost:170},{id:'sleepy',name:'Sleepy',cost:50},{id:'freckles',name:'Freckles',cost:40},{id:'fangs',name:'Fangs',cost:80},{id:'monocle',name:'Monocle',cost:120},{id:'wink',name:'Wink',cost:60},{id:'blush',name:'Rosy cheeks',cost:50},{id:'goggles',name:'Swim goggles',cost:110},{id:'beard',name:'Sea beard',cost:150},{id:'hearteyes',name:'Heart eyes',cost:100},{id:'visor',name:'Robot visor',cost:200},{id:'tongue',name:'Silly tongue',cost:70},{id:'teary',name:'Happy tears',cost:90},{id:'cool',name:'Cool brows',cost:60}];
 A.register=g=>A.games.push(g);
 // Trophies: checked after every game in shell.js. ev = {game, place, score, cleared}
@@ -114,6 +119,9 @@ A.TROPHIES=[
   {id:'hunt',name:'X marks the spot',desc:'Win Treasure Hunt',gold:70,test:e=>e.game==='hunt'&&e.place===1},
   {id:'shuffle10',name:'Eagle eyes',desc:'Reach round 10 in Shell Shuffle',gold:100,test:e=>e.game==='shuffle'&&e.score>=10},
   {id:'fire3k',name:'Grand finale',desc:'Score 4000 in Firework Show',gold:100,test:e=>e.game==='fireworks'&&e.score>=4000},
+  {id:'lv5',name:'Rising star',desc:'Reach level 5',gold:100,test:()=>A.level()>=5},
+  {id:'lv10',name:'Seasoned sailor',desc:'Reach level 10',gold:200,test:()=>A.level()>=10},
+  {id:'lv25',name:'Harbour legend',desc:'Reach level 25',gold:500,test:()=>A.level()>=25},
   {id:'rich',name:'Treasure chest',desc:'Have 1000 gold at once',gold:100,test:()=>S.gold>=1000},
   {id:'shop',name:'Dressed up',desc:'Own 15 hats, faces, coats or pets',gold:120,test:()=>S.owned.length>=17},
   {id:'all',name:'Arcade regular',desc:'Play every game at least once',gold:250,test:()=>A.games.filter(g=>!g.hidden).every(g=>S.stat.played.includes(g.id))},
@@ -202,6 +210,8 @@ A.drawPet=(ctx,id,face)=>{
   else if(id==='shark'){const fy=-6+Math.sin(t*3)*1;ctx.fillStyle='#7f9db4';ctx.beginPath();ctx.ellipse(0,fy,9,4.5,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(-2,fy-4);ctx.lineTo(1,fy-10);ctx.lineTo(3,fy-4);ctx.fill();ctx.beginPath();ctx.moveTo(-8,fy);ctx.lineTo(-13,fy-5+Math.sin(t*8)*1.5);ctx.lineTo(-13,fy+4);ctx.fill();ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.ellipse(2,fy+2,6,2,0,0,Math.PI);ctx.fill();eye(5,fy-2)}
   else if(id==='snail'){ctx.fillStyle='#c9b48a';ctx.fillRect(-7,-3,14,3);ctx.beginPath();ctx.arc(7,-4,2.5,0,7);ctx.fill();ctx.fillRect(7,-9,1,4);ctx.fillRect(9,-9,1,4);ctx.fillStyle='#c46a4a';ctx.beginPath();ctx.arc(-1,-7,5,0,7);ctx.fill();ctx.strokeStyle='#8a4a3a';ctx.lineWidth=1;ctx.beginPath();ctx.arc(-1,-7,2.6,0,5.5);ctx.stroke()}
   else if(id==='phoenix'){const fy=-30+Math.sin(t*2.5)*3,w=Math.sin(t*10)*5;ctx.fillStyle='#e8602c';ctx.beginPath();ctx.moveTo(0,fy);ctx.lineTo(-12,fy-6-w);ctx.lineTo(-6,fy+2);ctx.moveTo(0,fy);ctx.lineTo(12,fy-6-w);ctx.lineTo(6,fy+2);ctx.fill();ctx.fillStyle='#ffc93c';ctx.beginPath();ctx.ellipse(0,fy,4,5,0,0,7);ctx.fill();ctx.fillStyle='#ffe48a';ctx.beginPath();ctx.moveTo(-2,fy+4);ctx.lineTo(0,fy+12+Math.sin(t*9)*2);ctx.lineTo(2,fy+4);ctx.fill();ctx.fillStyle='#e8602c';ctx.beginPath();ctx.arc(2,fy-5,2.5,0,7);ctx.fill();eye(3,fy-6)}
+  else if(id==='comet'){const fy=-30+Math.sin(t*3)*3;const g=ctx.createLinearGradient(-16,fy,4,fy);g.addColorStop(0,'#7fd3c600');g.addColorStop(1,'#7fd3c6');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-16,fy-2);ctx.lineTo(2,fy-4);ctx.lineTo(2,fy+4);ctx.lineTo(-16,fy+2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(3,fy,4.5,0,7);ctx.fill();eye(2,fy-1);eye(4.5,fy-1)}
+  else if(id==='goldcrab'){ctx.fillStyle='#ffc93c';ctx.beginPath();ctx.ellipse(0,-4-b*.5,6,4,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(-7,-7,2.2,0,7);ctx.arc(7,-7,2.2,0,7);ctx.fill();ctx.fillStyle='#fff6';ctx.fillRect(-3,-7-b*.5,2,1.5);eye(-2,-8);eye(1,-8)}
   else if(id==='dragon'){const fy=-24+Math.sin(t*2.5)*3;ctx.strokeStyle='#2a9d8f';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-10,fy+4);ctx.quadraticCurveTo(-4,fy+10+Math.sin(t*4)*3,2,fy+2);ctx.stroke();
     ctx.fillStyle='#2a9d8f';ctx.beginPath();ctx.arc(4,fy,4.5,0,7);ctx.fill();ctx.fillStyle='#7fd3c6';ctx.beginPath();ctx.moveTo(-2,fy-2);ctx.lineTo(-6,fy-9+Math.sin(t*10)*2);ctx.lineTo(1,fy-3);ctx.fill();
     ctx.fillStyle='#ffc93c';ctx.fillRect(3,fy-6,1.5,3);ctx.fillRect(6,fy-6,1.5,3);eye(6,fy-1)}
@@ -284,6 +294,9 @@ A.drawHat=(ctx,hat,dk,face)=>{
     case 'cat':for(const sx of[-1,1]){poly([[sx*4,-24],[sx*11,-24],[sx*9,-34]],dk);poly([[sx*6,-25],[sx*9.5,-25],[sx*8.7,-30]],'#ffb3c7')}break;
     case 'mohawk':for(let i=0;i<5;i++){poly([[-6+i*3,-25],[-3+i*3,-25],[-4.5+i*3,-34-(i===2?3:i%2*2)]],['#e8466a','#ffc93c','#7fd3c6','#ffc93c','#e8466a'][i])}break;
     case 'rbcap':{const cols=['#e8602c','#ffc93c','#7b9e62','#5b7fd1'];cols.forEach((c2,i)=>{ctx.fillStyle=c2;ctx.beginPath();ctx.moveTo(0,-25);ctx.arc(0,-25,10,Math.PI+i*Math.PI/4,Math.PI+(i+1)*Math.PI/4);ctx.fill()});ctx.fillStyle='#14303a';ctx.fillRect(face>0?2:-16,-26,14,2.5);ctx.fillStyle='#c8553d';ctx.beginPath();ctx.arc(0,-35,2,0,7);ctx.fill();break}
+    case 'laurel':ctx.fillStyle='#7b9e62';for(let i=0;i<5;i++)for(const s of[-1,1]){const a=Math.PI*(.15+i*.14);ctx.beginPath();ctx.ellipse(s*Math.cos(a)*11,-20-Math.sin(a)*8,3,1.6,s*a,0,7);ctx.fill()}break;
+    case 'starhalo':{const tt=performance.now()/1000;for(let i=0;i<5;i++){const a=tt*1.5+i*1.2566,x=Math.cos(a)*11,y=-34+Math.sin(a)*3;ctx.fillStyle='#ffe48a';ctx.beginPath();for(let j=0;j<10;j++){const b=j*Math.PI/5-Math.PI/2,r=j%2?1:2.6;ctx.lineTo(x+Math.cos(b)*r,y+Math.sin(b)*r)}ctx.fill()}break}
+    case 'legend':poly([[-11,-25],[-11,-37],[-6,-31],[0,-40],[6,-31],[11,-37],[11,-25]],'#ffc93c');ctx.fillStyle='#e8466a';ctx.beginPath();ctx.arc(0,-31,2.2,0,7);ctx.fill();ctx.fillStyle='#7fd3c6';ctx.beginPath();ctx.arc(-6,-28,1.6,0,7);ctx.arc(6,-28,1.6,0,7);ctx.fill();ctx.strokeStyle='#ffe48a88';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-14,-44);ctx.lineTo(-11,-41);ctx.moveTo(14,-44);ctx.lineTo(11,-41);ctx.moveTo(0,-48);ctx.lineTo(0,-44);ctx.stroke();break;
     case 'halo':ctx.strokeStyle='#ffe48a';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(0,-34,9,3,0,0,7);ctx.stroke();
       ctx.strokeStyle='#ffe48a44';ctx.lineWidth=6;ctx.stroke();break;
   }
