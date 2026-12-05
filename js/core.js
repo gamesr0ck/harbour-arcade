@@ -2,7 +2,7 @@
 (()=>{
 const A=window.Arcade={games:[],W:360};
 const KEY='harbour-arcade-v1';
-const DEF=()=>({gold:0,upg:{jump:0,speed:0,luck:0,magnet:0,heart:0,air:0,ice:0,storm:0,shield:0,turbo:0,zap:0,net:0},look:{body:'#ffc93c',hat:'hood',face:'plain'},owned:['none','hood'],best:{}});
+const DEF=()=>({gold:0,upg:{jump:0,speed:0,luck:0,magnet:0,heart:0,air:0,ice:0,storm:0,shield:0,turbo:0,zap:0,net:0,mega:0,reflect:0,map:0},look:{body:'#ffc93c',hat:'hood',face:'plain'},owned:['none','hood'],best:{}});
 let S=DEF();
 try{
   const d=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -21,15 +21,18 @@ A.UPG=[
   {id:'luck',name:'Lucky charm',desc:'Earn 15% more gold per level',cost:[60,120,200,300,420]},
   {id:'magnet',name:'Shell magnet',desc:'Pulls coins, stars, shells and fish toward you',cost:[80,170,280]},
   {id:'heart',name:'Extra heart',desc:'One more life in Starfall Pier, Dockside Fishing and Lighthouse Keeper',cost:[150,300]},
+  {id:'map',name:'Treasure map',desc:'+5 bonus gold after every game, per level',cost:[100,220,360]},
   {id:'net',name:'Big net',desc:'Wider star net in Starfall Pier, and carry one more fish per level',cost:[90,200]},
   {id:'air',name:'Air jump',desc:'Jump once more in mid-air in the climbing, running and star games',cost:[350]},
   {id:'ice',power:true,name:'Ice blast',desc:'Shoot ice at the nearest rival and freeze them for 10 seconds. One shot per game per level (E key)',cost:[100,220,380]},
   {id:'storm',power:true,name:'Storm cloud',desc:'Rain on every rival at once: they move at half speed for 6 seconds. One per game per level (Q key)',cost:[160,340]},
   {id:'turbo',power:true,name:'Turbo boost',desc:'Go 60% faster for 5 seconds. One per game per level (R key)',cost:[120,260]},
   {id:'zap',power:true,name:'Lightning zap',desc:'Zap every rival at once and stun them for 2 seconds. One per game per level (F key)',cost:[200,420]},
+  {id:'mega',power:true,name:'Mega freeze',desc:'Freeze every rival at once for 5 seconds. One per game per level (G key)',cost:[300,600]},
+  {id:'reflect',power:true,name:'Mirror shield',desc:'Ice your shield blocks bounces back and freezes the thrower',cost:[250]},
   {id:'shield',power:true,name:'Bubble shield',desc:'CPUs throw ice too! Each level blocks one hit per game',cost:[90,200]}
 ];
-A.stats=()=>({jump:1+S.upg.jump*.07,speed:1+S.upg.speed*.07,luck:1+S.upg.luck*.15,magnet:[0,40,65,90][S.upg.magnet]||0,hearts:S.upg.heart||0,air:S.upg.air||0,ice:S.upg.ice||0,storm:S.upg.storm||0,shield:S.upg.shield||0,turbo:S.upg.turbo||0,zap:S.upg.zap||0,net:S.upg.net||0});
+A.stats=()=>({jump:1+S.upg.jump*.07,speed:1+S.upg.speed*.07,luck:1+S.upg.luck*.15,magnet:[0,40,65,90][S.upg.magnet]||0,hearts:S.upg.heart||0,air:S.upg.air||0,ice:S.upg.ice||0,storm:S.upg.storm||0,shield:S.upg.shield||0,turbo:S.upg.turbo||0,zap:S.upg.zap||0,net:S.upg.net||0,mega:S.upg.mega||0,reflect:S.upg.reflect||0,map:S.upg.map||0});
 
 A.BODIES=[['#ffc93c','Mustard'],['#e8602c','Tangerine'],['#2a9d8f','Sea green'],['#5b7fd1','Harbour blue'],['#c46a8a','Rose'],['#7b9e62','Kelp'],['#f4f1e8','Sail white'],['#4a4f73','Night'],['#2f5fa8','Sailor stripes',120,'stripes'],['#e8602c','Sunset fade',220,'fade'],['#d9b23c','Gold leaf',450,'gold'],['#2a9d8f','Polka dots',160,'dots'],['#c8553d','Rainbow',380,'rainbow']];
 A.HATS=[
@@ -38,6 +41,7 @@ A.HATS=[
   {id:'flower',name:'Sea flower',cost:45},{id:'phones',name:'Headphones',cost:75},{id:'chef',name:'Galley chef',cost:110},{id:'horns',name:'Horn helmet',cost:180},{id:'halo',name:'Halo',cost:320},
   {id:'bandana',name:'Pirate bandana',cost:70},{id:'propeller',name:'Propeller cap',cost:130},{id:'tophat',name:'Top hat',cost:200},{id:'bunny',name:'Bunny ears',cost:150}
 ];
+A.PETS=[{id:'none',name:'No pet',cost:0},{id:'crab',name:'Crab',cost:60},{id:'gull',name:'Seagull',cost:80},{id:'turtle',name:'Turtle',cost:100},{id:'cat',name:'Dock cat',cost:120},{id:'puffin',name:'Puffin',cost:200},{id:'dragon',name:'Sea dragon',cost:500}];
 A.FACES=[{id:'plain',name:'Plain',cost:0},{id:'smile',name:'Smile',cost:0},{id:'glasses',name:'Round specs',cost:40},{id:'patch',name:'Eye patch',cost:60},{id:'stache',name:'Moustache',cost:90},{id:'shades',name:'Shades',cost:130},{id:'stars',name:'Star eyes',cost:110},{id:'mask',name:'Hero mask',cost:170}];
 A.register=g=>A.games.push(g);
 
@@ -58,6 +62,7 @@ A.drawParts=(ctx,arr)=>{for(const p of arr){ctx.globalAlpha=Math.max(0,Math.min(
 A.drawAvatar=(ctx,look,face=1,sq=0,shadow=true)=>{
   const c=look.body||'#ffc93c',dk=A.shade(c,-.25);
   ctx.save();ctx.scale(1+sq*.6,1-sq);
+  if(look.pet&&look.pet!=='none'){ctx.save();ctx.translate(-face*20,0);A.drawPet(ctx,look.pet,face);ctx.restore()}
   if(shadow){ctx.fillStyle='#00000030';ctx.beginPath();ctx.ellipse(0,0,12,3,0,0,7);ctx.fill()}
   const pat=look.coat;
   if(pat==='fade'){const g=ctx.createLinearGradient(0,-26,0,-2);g.addColorStop(0,'#c46a8a');g.addColorStop(1,'#ffc93c');ctx.fillStyle=g}else ctx.fillStyle=c;
@@ -72,6 +77,23 @@ A.drawAvatar=(ctx,look,face=1,sq=0,shadow=true)=>{
   A.drawFace(ctx,look.face,face);
   ctx.fillStyle='#14303a';ctx.fillRect(-8,-2,6,3);ctx.fillRect(2,-2,6,3);
   A.drawHat(ctx,look.hat,dk,face);
+  ctx.restore();
+};
+A.drawPet=(ctx,id,face)=>{
+  const t=performance.now()/1000,b=Math.abs(Math.sin(t*5))*1.5;ctx.save();ctx.scale(face,1);
+  const eye=(x,y)=>{ctx.fillStyle='#14303a';ctx.fillRect(x,y,1.6,1.6)};
+  if(id==='crab'){ctx.fillStyle='#d9563c';ctx.beginPath();ctx.ellipse(0,-4-b*.5,6,4,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(-7,-7,2.2,0,7);ctx.arc(7,-7,2.2,0,7);ctx.fill();eye(-2,-8);eye(1,-8)}
+  else if(id==='gull'){const fy=-30+Math.sin(t*3)*3,w=Math.sin(t*12)*4;ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.ellipse(0,fy,6,3.5,0,0,7);ctx.fill();
+    ctx.strokeStyle='#9aa7b4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-6,fy-w);ctx.lineTo(0,fy);ctx.lineTo(6,fy-w);ctx.stroke();ctx.fillStyle='#ffc93c';ctx.fillRect(5,fy-1,3,1.5);eye(3,fy-2)}
+  else if(id==='turtle'){ctx.fillStyle='#7b9e62';ctx.beginPath();ctx.arc(0,-2,6,Math.PI,0);ctx.fill();ctx.fillStyle='#a3c47f';ctx.beginPath();ctx.arc(7,-3-b*.5,2.5,0,7);ctx.fill();ctx.fillRect(-5,-2,3,2);ctx.fillRect(2,-2,3,2);eye(7.5,-4)}
+  else if(id==='cat'){ctx.fillStyle='#f2a541';ctx.beginPath();ctx.ellipse(0,-4,6,4,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(5,-9-b,3.5,0,7);ctx.fill();
+    ctx.beginPath();ctx.moveTo(3,-12-b);ctx.lineTo(4,-15-b);ctx.lineTo(6,-12-b);ctx.moveTo(6,-12-b);ctx.lineTo(8,-15-b);ctx.lineTo(8.5,-11-b);ctx.fill();
+    ctx.strokeStyle='#f2a541';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-6,-4);ctx.quadraticCurveTo(-11,-6,-9,-12+Math.sin(t*3)*2);ctx.stroke();eye(5,-10-b);eye(7,-10-b)}
+  else if(id==='puffin'){ctx.fillStyle='#14303a';ctx.beginPath();ctx.ellipse(0,-7-b,5,7,0,0,7);ctx.fill();ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.ellipse(1.5,-6-b,3,5,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(1,-12-b,3,0,7);ctx.fill();ctx.fillStyle='#e8602c';ctx.beginPath();ctx.moveTo(3,-13-b);ctx.lineTo(7,-11.5-b);ctx.lineTo(3,-10-b);ctx.fill();eye(1.5,-13-b)}
+  else if(id==='dragon'){const fy=-24+Math.sin(t*2.5)*3;ctx.strokeStyle='#2a9d8f';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-10,fy+4);ctx.quadraticCurveTo(-4,fy+10+Math.sin(t*4)*3,2,fy+2);ctx.stroke();
+    ctx.fillStyle='#2a9d8f';ctx.beginPath();ctx.arc(4,fy,4.5,0,7);ctx.fill();ctx.fillStyle='#7fd3c6';ctx.beginPath();ctx.moveTo(-2,fy-2);ctx.lineTo(-6,fy-9+Math.sin(t*10)*2);ctx.lineTo(1,fy-3);ctx.fill();
+    ctx.fillStyle='#ffc93c';ctx.fillRect(3,fy-6,1.5,3);ctx.fillRect(6,fy-6,1.5,3);eye(6,fy-1)}
   ctx.restore();
 };
 A.drawFace=(ctx,f,face)=>{
@@ -135,14 +157,14 @@ A.CRATES=['#c8553d','#f2a541','#2a7f8f','#33415c','#e9dcc0','#7b9e62'];
 // Entities get e.frozen and e.slow timers; games read A-side factor via P.factor(e).
 A.makePowers=(env,o)=>{
   const st=env.stats,me=o.me,rivals=o.rivals,pos=o.pos,FREEZE=10,ME_FREEZE=3,SLOW=6;
-  const P={ice:st.ice,storm:st.storm,shield:st.shield,turbo:st.turbo,zap:st.zap,shots:[],fx:[],t:0,cpuIce:rivals.map(()=>o.cpuIce??1)};
+  const P={ice:st.ice,storm:st.storm,shield:st.shield,turbo:st.turbo,zap:st.zap,mega:st.mega,shots:[],fx:[],t:0,cpuIce:rivals.map(()=>o.cpuIce??1)};
   const all=[me,...rivals];for(const e of all){e.frozen=0;e.slow=0;e.turbo=0;e.zap=false}
   function fire(from,tgt){const p=pos(from);P.shots.push({x:p.x,y:p.y-14,from,tgt,t:0})}
   P.factor=e=>e.frozen>0?0:(e.slow>0?.5:1)*(e.turbo>0?1.6:1);
   P.update=(dt,active)=>{
     P.t+=dt;for(const e of all){e.frozen=Math.max(0,e.frozen-dt);e.slow=Math.max(0,e.slow-dt);e.turbo=Math.max(0,e.turbo-dt)}
     P.fx=P.fx.filter(f=>(f.t+=dt)<1.2);
-    const iceKey=env.used('ice'),stormKey=env.used('storm'),turboKey=env.used('turbo'),zapKey=env.used('zap');
+    const iceKey=env.used('ice'),stormKey=env.used('storm'),turboKey=env.used('turbo'),zapKey=env.used('zap'),megaKey=env.used('mega');
     if(active){
       if(iceKey&&P.ice>0&&me.frozen<=0){const mp=pos(me);let best=null,bd=1e9;
         for(const r of rivals){if(r.out||r.frozen>0)continue;const rp=pos(r),d=Math.hypot(rp.x-mp.x,rp.y-mp.y);if(d<bd){bd=d;best=r}}
@@ -150,11 +172,12 @@ A.makePowers=(env,o)=>{
       if(stormKey&&P.storm>0&&me.frozen<=0){P.storm--;for(const r of rivals)if(!r.out)r.slow=SLOW;P.fx.push({t:0,txt:'Storm!',e:me})}
       if(turboKey&&P.turbo>0&&me.frozen<=0){P.turbo--;me.turbo=5;P.fx.push({t:0,txt:'Turbo!',e:me})}
       if(zapKey&&P.zap>0&&me.frozen<=0){P.zap--;P.flash=.25;for(const r of rivals)if(!r.out&&r.frozen<=0){r.frozen=2;r.zap=true;P.fx.push({t:0,txt:'Zap!',e:r})}}
+      if(megaKey&&P.mega>0&&me.frozen<=0){P.mega--;for(const r of rivals)if(!r.out){r.zap=false;r.frozen=Math.max(r.frozen,5);P.fx.push({t:0,txt:'Frozen!',e:r})}}
       rivals.forEach((r,i)=>{if(P.cpuIce[i]>0&&!r.out&&r.frozen<=0&&me.frozen<=0&&P.t>6&&(!o.cpuWants||o.cpuWants(r))&&Math.random()<dt*.06){P.cpuIce[i]--;fire(r,me)}});
     }
     for(const s of P.shots){s.t+=dt;const tp=pos(s.tgt),dx=tp.x-s.x,dy=tp.y-14-s.y,d=Math.hypot(dx,dy),v=(s.from===me?460:300)*dt;
       if(d<=v+6||s.t>4){s.done=true;
-        if(s.tgt===me&&P.shield>0){P.shield--;P.fx.push({t:0,txt:'Blocked!',e:me})}
+        if(s.tgt===me&&P.shield>0){P.shield--;P.fx.push({t:0,txt:st.reflect?'Bounced back!':'Blocked!',e:me});if(st.reflect&&!s.from.out){const mp=pos(me);P.shots.push({x:mp.x,y:mp.y-14,from:me,tgt:s.from,t:0})}}
         else if(!s.tgt.out){s.tgt.zap=false;s.tgt.frozen=s.tgt===me?ME_FREEZE:FREEZE;P.fx.push({t:0,txt:'Frozen!',e:s.tgt});o.onFreeze&&o.onFreeze(s.tgt)}}
       else{s.x+=dx/d*v;s.y+=dy/d*v}}
     P.shots=P.shots.filter(s=>!s.done);
@@ -177,7 +200,7 @@ A.makePowers=(env,o)=>{
   };
   // Small screen-space bar listing charges left; call outside the world transform.
   P.drawBar=(ctx,x,y)=>{if(P.flash>0){P.flash-=1/60;ctx.fillStyle='#fff6d055';ctx.fillRect(0,0,A.W,4000)}
-    const items=[['Ice',P.ice,'#bfe9ee'],['Storm',P.storm,'#9aa8bd'],['Turbo',P.turbo,'#ffc93c'],['Zap',P.zap,'#ffe48a'],['Shield',P.shield,'#9ad0f0']].filter(i=>st[i[0].toLowerCase()]>0);
+    const items=[['Ice',P.ice,'#bfe9ee'],['Storm',P.storm,'#9aa8bd'],['Turbo',P.turbo,'#ffc93c'],['Zap',P.zap,'#ffe48a'],['Mega',P.mega,'#bfe9ee'],['Shield',P.shield,'#9ad0f0']].filter(i=>st[i[0].toLowerCase()]>0);
     if(!items.length)return;ctx.font='800 11px Nunito,sans-serif';ctx.textAlign='left';let xx=x;
     for(const [n,c,col] of items){const txt=n+' '+c,w=ctx.measureText(txt).width+14;ctx.fillStyle='#0e2f3aa8';ctx.beginPath();ctx.roundRect(xx,y,w,18,9);ctx.fill();
       ctx.fillStyle=c>0?col:'#ffffff55';ctx.fillText(txt,xx+7,y+13);xx+=w+4}};

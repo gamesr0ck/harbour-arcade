@@ -22,6 +22,9 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Dock Sprint | 100 m dash against three CPUs: alternate left and right to run, jump the crates. | 45 / 28 / 16 / 6 for 1st to 4th |
 | Crane Drop | Drop swinging containers onto a stack; overhangs are cut off. | 1 per floor, plus 2 per perfect drop |
 | Signal Flags | Watch the flag sequence, then repeat it with the arrows. | 3 per round |
+| Snowball Showdown | Snowball fight against three CPUs on a frozen dock; throws auto-aim at the nearest rival. | 2 per hit, plus 35 / 20 / 10 / 3 for 1st to 4th |
+| Crab Bonk | Whack-the-crab on a 3×3 grid of sand holes (tap, or Q W E / A S D / Z X C). Don't bonk the turtles. | Half your points |
+| Ring Toss | Lock the aim, set the power, land rings on bobbing buoys. 10 rings. | 1 per point |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
 ## Upgrades and avatar
@@ -31,15 +34,18 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 - **Lucky charm**: +15% gold per level.
 - **Shell magnet** (3 levels): pulls coins, stars, shells and fish toward you.
 - **Extra heart** (2 levels): one more life in Starfall Pier, Dockside Fishing and Lighthouse Keeper.
+- **Treasure map** (3 levels): +5 bonus gold after every game per level.
 - **Big net** (2 levels): wider star net in Starfall Pier and one more fish on the line in Dockside Fishing.
 - **Air jump** (1 level): a second jump in mid-air in Clock Climb, Rooftop Dash and Starfall Pier.
-- **Power-ups** (work in the CPU games: Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint; shared code is `Arcade.makePowers` in `js/core.js`):
+- **Power-ups** (work in the CPU games: Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint, Snowball Showdown; shared code is `Arcade.makePowers` in `js/core.js`):
   - **Ice blast** (E or 1, up to 3 per game): homing ice that freezes the nearest rival for 10 seconds.
   - **Storm cloud** (Q or 2, up to 2 per game): every rival moves at half speed for 6 seconds.
   - **Turbo boost** (R or 3, up to 2 per game): you go 60% faster for 5 seconds.
   - **Lightning zap** (F or 4, up to 2 per game): stuns every rival for 2 seconds.
+  - **Mega freeze** (G or 5, up to 2 per game): freezes every rival for 5 seconds.
+  - **Mirror shield** (passive): ice your shield blocks bounces back at the thrower.
   - **Bubble shield** (up to 2): CPUs throw ice back at you (3-second freeze); each shield level blocks one.
-- Eight coat colours are free; five special coats (stripes, sunset, polka dots, rainbow, gold) cost 120 to 450 gold. Sixteen hats (30 to 320 gold) and eight faces (glasses, shades, star eyes, hero mask and more).
+- Eight coat colours are free; five special coats (stripes, sunset, polka dots, rainbow, gold) cost 120 to 450 gold. Sixteen hats (30 to 320 gold) eight faces (glasses, shades, star eyes, hero mask and more), and seven pets that follow you in every game (crab, seagull, turtle, dock cat, puffin, sea dragon).
 
 ## Layout
 

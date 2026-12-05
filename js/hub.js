@@ -43,7 +43,7 @@ function renderFaces(){
   box.innerHTML=A.FACES.map(f=>{const own=!f.cost||S.owned.includes('f:'+f.id),on=(S.look.face||'plain')===f.id;
     return`<button data-f="${f.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${!own&&S.gold<f.cost?'disabled':''}><canvas></canvas>${f.name}<em>${on?'Wearing':own?'Owned':`Buy for ${f.cost} gold`}</em></button>`}).join('');
   for(const b of box.children){const cv=b.querySelector('canvas'),d=fitCanvas(cv,60,46),c=cv.getContext('2d');
-    c.setTransform(d*2.2,0,0,d*2.2,0,0);c.translate(13.6,30);A.drawAvatar(c,{...S.look,face:b.dataset.f,hat:'none'},1,0,false);
+    c.setTransform(d*2.2,0,0,d*2.2,0,0);c.translate(13.6,30);A.drawAvatar(c,{...S.look,face:b.dataset.f,hat:'none',pet:'none'},1,0,false);
     b.onclick=()=>{const f=A.FACES.find(x=>x.id===b.dataset.f);if(f.cost&&!S.owned.includes('f:'+f.id)){if(S.gold<f.cost)return;S.gold-=f.cost;S.owned.push('f:'+f.id)}
       S.look.face=f.id;A.save();renderAll()}}
 }
@@ -54,13 +54,22 @@ function renderHats(){
     return`<button data-h="${h.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${!own&&!afford?'disabled':''}><canvas></canvas>${h.name}<em>${note}</em></button>`}).join('');
   for(const b of box.children){
     const cv=b.querySelector('canvas'),d=fitCanvas(cv,60,46),c=cv.getContext('2d');
-    c.setTransform(d*1.5,0,0,d*1.5,0,0);c.translate(20,30);A.drawAvatar(c,{...S.look,hat:b.dataset.h},1,0,false);
+    c.setTransform(d*1.5,0,0,d*1.5,0,0);c.translate(20,30);A.drawAvatar(c,{...S.look,hat:b.dataset.h,pet:'none'},1,0,false);
     b.onclick=()=>{const h=A.HATS.find(x=>x.id===b.dataset.h);
       if(!S.owned.includes(h.id)){if(S.gold<h.cost)return;S.gold-=h.cost;S.owned.push(h.id)}
       S.look.hat=h.id;A.save();renderAll()};
   }
 }
-function renderLocker(){renderBodies();renderHats();renderFaces();renderGames()}
+function renderPets(){
+  const box=$('pets');
+  box.innerHTML=A.PETS.map(f=>{const own=!f.cost||S.owned.includes('p:'+f.id),on=(S.look.pet||'none')===f.id;
+    return`<button data-p="${f.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${!own&&S.gold<f.cost?'disabled':''}><canvas></canvas>${f.name}<em>${on?'With you':own?'Owned':`Buy for ${f.cost} gold`}</em></button>`}).join('');
+  for(const b of box.children){const cv=b.querySelector('canvas'),d=fitCanvas(cv,60,46),c=cv.getContext('2d');
+    c.setTransform(d*2,0,0,d*2,0,0);c.translate(15,['gull','dragon'].includes(b.dataset.p)?36:20);A.drawPet(c,b.dataset.p,1);
+    b.onclick=()=>{const f=A.PETS.find(x=>x.id===b.dataset.p);if(f.cost&&!S.owned.includes('p:'+f.id)){if(S.gold<f.cost)return;S.gold-=f.cost;S.owned.push('p:'+f.id)}
+      S.look.pet=f.id;A.save();renderAll()}}
+}
+function renderLocker(){renderBodies();renderHats();renderFaces();renderPets();renderGames()}
 function renderGames(){
   const list=A.games.map(g=>({id:g.id,name:g.name,tag:g.tag,best:S.best[g.id]?'Best: '+g.fmt(S.best[g.id]):'Not played yet',thumb:g.thumb}));
   list.push({id:'classic',name:'Tide Climb classic',tag:'The original: falling containers and a rising tide. No gold, just bragging rights.',best:'Original game',thumb:classicThumb});
@@ -75,7 +84,7 @@ function classicThumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorS
   c.save();c.translate(40,40);A.drawAvatar(c,{body:'#ffc93c',hat:'hood'},1,0,false);c.restore()}
 function renderUpg(){
   $('upgs').innerHTML=A.UPG.map((u,ui)=>{const lv=S.upg[u.id],n=u.cost.length,max=lv>=n,cost=u.cost[lv];
-    return(u.power&&!A.UPG[ui-1].power?`<h3 class="uhead">Power-ups against CPUs</h3><p class="sub">Work in Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War and Dock Sprint.</p>`:'')+`<div class="urow"><div><b>${u.name}</b><p>${u.desc}</p><div class="pips" aria-label="Level ${lv} of ${n}">${Array.from({length:n},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div></div>
+    return(u.power&&!A.UPG[ui-1].power?`<h3 class="uhead">Power-ups against CPUs</h3><p class="sub">Work in Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint and Snowball Showdown.</p>`:'')+`<div class="urow"><div><b>${u.name}</b><p>${u.desc}</p><div class="pips" aria-label="Level ${lv} of ${n}">${Array.from({length:n},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div></div>
       <button class="buyb" data-u="${u.id}" ${max||S.gold<cost?'disabled':''}>${max?'Maxed':`<i class="coin"></i>${cost}`}</button></div>`}).join('');
   for(const b of $('upgs').querySelectorAll('.buyb'))b.onclick=()=>{const u=A.UPG.find(x=>x.id===b.dataset.u),lv=S.upg[u.id],cost=u.cost[lv];
     if(lv>=u.cost.length||S.gold<cost)return;S.gold-=cost;S.upg[u.id]++;A.save();renderAll()};

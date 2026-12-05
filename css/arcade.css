@@ -100,6 +100,7 @@ button:disabled{cursor:not-allowed}
 .pad button.on{background:#ffc93c;color:#0e2f3a}
 .pad .jump{flex:1.5}
 .pad{flex-wrap:wrap}
+.pad:empty{display:none!important}
 .pwrow{display:flex;gap:8px;width:100%}
 .pad .pw{background:#bfe9ee33;font-size:16px;min-height:42px}
 @media (hover:none),(pointer:coarse){.pad{display:flex}}

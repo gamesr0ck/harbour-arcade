@@ -3,9 +3,9 @@
 const A=Arcade,W=A.W,$=id=>document.getElementById(id);
 const hub=$('hub'),play=$('play'),fig=$('fig'),cv=$('cv'),ctx=cv.getContext('2d'),ov=$('ov'),card=$('card'),pad=$('pad'),statsEl=$('stats');
 let def=null,inst=null,state='idle',acc=0,last=0,dpr=1,scale=1,viewH=600,edge=false,hudKey='';
-const pedge={ice:false,storm:false,turbo:false,zap:false};
+const pedge={ice:false,storm:false,turbo:false,zap:false,mega:false};
 const keys={left:false,right:false,up:false,down:false,jump:false};
-const env={keys,W,get viewH(){return viewH},pressed(){const e=edge;edge=false;return e},used(k){const e=pedge[k];pedge[k]=false;return e},finish,get stats(){return A.stats()},get look(){return A.S.look},get best(){return A.S.best[def.id]||0}};
+const env={taps:[],keys,W,get viewH(){return viewH},pressed(){const e=edge;edge=false;return e},used(k){const e=pedge[k];pedge[k]=false;return e},finish,get stats(){return A.stats()},get look(){return A.S.look},get best(){return A.S.best[def.id]||0}};
 
 function resize(){const r=fig.getBoundingClientRect();if(!r.width)return;dpr=Math.min(devicePixelRatio||1,2);
   cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);scale=cv.width/W;viewH=cv.height/scale}
@@ -13,7 +13,7 @@ const ro=new ResizeObserver(()=>{resize();draw()});ro.observe(fig);
 
 const LABEL={left:['◀','Move left'],right:['▶','Move right'],up:['▲','Move up'],down:['▼','Move down']};
 function buildPad(){
-  const st=A.stats(),pw=def.powers?['ice','storm','turbo','zap'].filter(k=>st[k]>0):[],PN={ice:'Ice',storm:'Storm',turbo:'Turbo',zap:'Zap'};
+  const st=A.stats(),pw=def.powers?['ice','storm','turbo','zap','mega'].filter(k=>st[k]>0):[],PN={ice:'Ice',storm:'Storm',turbo:'Turbo',zap:'Zap',mega:'Mega'};
   pad.innerHTML=(pw.length?`<div class="pwrow">${pw.map(k=>`<button data-p="${k}" class="pw">${PN[k]}</button>`).join('')}</div>`:'')+def.pad.map(k=>k==='jump'?`<button data-k="jump" class="jump">${def.jumpLabel||'Jump'}</button>`:`<button data-k="${k}" aria-label="${LABEL[k][1]}">${LABEL[k][0]}</button>`).join('');
   for(const btn of pad.querySelectorAll('button[data-p]'))btn.addEventListener('pointerdown',e=>{e.preventDefault();pedge[btn.dataset.p]=true});
   for(const btn of pad.querySelectorAll('button[data-k]')){const k=btn.dataset.k;
@@ -22,10 +22,11 @@ function buildPad(){
     btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointercancel',off);
     btn.addEventListener('lostpointercapture',off);btn.addEventListener('contextmenu',e=>e.preventDefault())}
 }
-cv.addEventListener('pointerdown',e=>{if(def&&def.tapJump&&state==='play'){e.preventDefault();edge=true;keys.jump=true}});
+cv.addEventListener('pointerdown',e=>{if(def&&def.grid&&state==='play'){const r=cv.getBoundingClientRect(),k=W/r.width;env.taps.push({x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k});e.preventDefault();return}
+  if(def&&def.tapJump&&state==='play'){e.preventDefault();edge=true;keys.jump=true}});
 addEventListener('pointerup',()=>{if(def&&def.tapJump)keys.jump=false});
 
-function clearKeys(){for(const k in keys)keys[k]=false;edge=false;pedge.ice=pedge.storm=pedge.turbo=pedge.zap=false;for(const b of pad.querySelectorAll('.on'))b.classList.remove('on')}
+function clearKeys(){for(const k in keys)keys[k]=false;edge=false;pedge.ice=pedge.storm=pedge.turbo=pedge.zap=pedge.mega=false;env.taps.length=0;for(const b of pad.querySelectorAll('.on'))b.classList.remove('on')}
 function renderHud(force){if(!inst)return;const h=inst.hud();const k=JSON.stringify(h);if(!force&&k===hudKey)return;hudKey=k;
   statsEl.innerHTML=h.map(([l,v])=>`<div class="stat"><b>${A.esc(v)}</b><span>${A.esc(l)}</span></div>`).join('')}
 
@@ -36,7 +37,7 @@ A.open=id=>{
   card.innerHTML=`<h2>${def.name}</h2><p>${def.blurb}</p><ul>${def.how.map(h=>`<li>${h}</li>`).join('')}${def.powers?powerLine():''}</ul><button class="go" id="go">Play</button><div class="hint">P or Esc pauses</div>`;
   ov.hidden=false;$('go').onclick=start;$('go').focus();
 };
-function powerLine(){const st=A.stats(),p=[];if(st.ice)p.push(`E: ice blast \u00d7${st.ice}`);if(st.storm)p.push(`Q: storm cloud \u00d7${st.storm}`);if(st.turbo)p.push(`R: turbo \u00d7${st.turbo}`);if(st.zap)p.push(`F: lightning \u00d7${st.zap}`);if(st.shield)p.push(`shield blocks ${st.shield}`);
+function powerLine(){const st=A.stats(),p=[];if(st.ice)p.push(`E: ice blast \u00d7${st.ice}`);if(st.storm)p.push(`Q: storm cloud \u00d7${st.storm}`);if(st.turbo)p.push(`R: turbo \u00d7${st.turbo}`);if(st.zap)p.push(`F: lightning \u00d7${st.zap}`);if(st.mega)p.push(`G: mega freeze \u00d7${st.mega}`);if(st.shield)p.push(`shield blocks ${st.shield}`);
   return`<li>${p.length?'Power-ups: '+p.join(', '):'Buy power-ups in the arcade to freeze your rivals'}</li>`}
 function start(){resize();clearKeys();inst=def.create(env);ov.hidden=true;state='play';acc=0;last=performance.now();renderHud(true);cv.focus&&cv.focus()}
 function close(){state='idle';inst=null;def=null;clearKeys();play.hidden=true;hub.hidden=false;A.refreshHub&&A.refreshHub()}
@@ -44,7 +45,7 @@ $('back').onclick=close;
 
 function finish(r){
   if(state!=='play')return;state='over';
-  const gold=Math.max(0,Math.round(r.gold*A.stats().luck));A.S.gold+=gold;
+  const gold=Math.max(0,Math.round((r.gold+5*A.stats().map)*A.stats().luck));A.S.gold+=gold;
   const prev=A.S.best[def.id]||0,nb=r.score>prev;if(nb)A.S.best[def.id]=r.score;A.save();A.lastGain=(A.lastGain||0)+gold;
   renderHud(true);
   setTimeout(()=>{if(state!=='over')return;
@@ -74,7 +75,8 @@ addEventListener('keydown',e=>{
   if((e.code==='Space'||e.code==='Enter')&&!onBtn&&(state==='menu'||state==='over'&&!ov.hidden)){e.preventDefault();start();return}
   if(e.code==='KeyP'||e.code==='Escape'){state==='paused'?resume():pause();return}
   if(state!=='play')return;
-  const pk={KeyE:'ice',Digit1:'ice',KeyQ:'storm',Digit2:'storm',KeyR:'turbo',Digit3:'turbo',KeyF:'zap',Digit4:'zap'}[e.code];if(pk){e.preventDefault();if(!e.repeat)pedge[pk]=true;return}
+  if(def.grid){const gi=['KeyQ','KeyW','KeyE','KeyA','KeyS','KeyD','KeyZ','KeyX','KeyC'].indexOf(e.code);const ni=['Numpad7','Numpad8','Numpad9','Numpad4','Numpad5','Numpad6','Numpad1','Numpad2','Numpad3'].indexOf(e.code);const c=gi>=0?gi:ni;if(c>=0){e.preventDefault();if(!e.repeat)env.taps.push({cell:c});return}}
+  const pk={KeyE:'ice',Digit1:'ice',KeyQ:'storm',Digit2:'storm',KeyR:'turbo',Digit3:'turbo',KeyF:'zap',Digit4:'zap',KeyG:'mega',Digit5:'mega'}[e.code];if(pk){e.preventDefault();if(!e.repeat)pedge[pk]=true;return}
   const td=def.topdown;
   const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump'}[e.code];
   if(!k)return;e.preventDefault();if(k==='jump'&&!keys.jump)edge=true;keys[k]=true});
