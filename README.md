@@ -54,6 +54,9 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Beach Volley | 1v1 volleyball against a CPU; first to 7. Power-ups work. | 6 per point, +40 for a win |
 | Crab Maze | Collect every pearl, then reach the exit; each maze adds 10 s. | 8 per maze plus 1 per pearl |
 | Pinball Pier | Flippers on left/right; bumpers, slingshots and 4 buoy targets that raise the multiplier. 3 balls plus Extra hearts; Shell magnet saves the first drain. | 1 per 250 points |
+| Pelican Gobble | Four pelicans round a tide pool; slide along your side and snap fish. Golden fish 3, pufferfish sting. Vs 3 CPUs, power-ups work. | 1.2 per fish plus place bonus |
+| Gull Patrol | Squirt a swaying gull flock with a water cannon before it reaches the chip stall; dodge splats. Waves speed up. | 1 per 40 points |
+| Harbour Hop | Hop across quay lanes of fish carts, then over the water on floating crates and logs. Busier every 3 crossings. | 7 per crossing plus points/20 |
 | Lantern Pairs | Memory matching across three boards in 100 seconds. | 2 per pair, plus a time bonus |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
@@ -97,6 +100,10 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
     - **Black cat jinx** (2 levels): a random rival freezes for a moment every 9 s (6 s).
     - **Warm scarf** (3 levels): 30% chance per level that CPU ice melts before it reaches you.
     - **Lucky clover** (3 levels): 25% chance per level to break free at once when a CPU freezes you.
+    - **Fog bank** (2 levels): fog mixes up the two nearest rivals' controls every 16 s (11 s).
+    - **Anchor drop** (2 levels): a random rival is stuck under an anchor for 2.5 s every 15 s (10 s).
+    - **Bee swarm** (2 levels): bees chase a rival and slow them every 14 s (10 s).
+    - **Frostbite** (3 levels): your ice keeps rivals frozen 25% longer per level.
     - **Sticky trail** (2 levels): you leave seaweed goo that slows rivals who step in it.
   - **Deep freeze** (2 levels): your ice freezes 3 seconds longer per level.
   - **Mirror shield** (passive): ice your shield blocks bounces back at the thrower.
@@ -105,11 +112,11 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 ## Levels
 
-Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against CPUs, up to +60 from the gold you won, and +10 for a new best. Level n needs 100 + 40×(n−1) XP. Each level up pays 20 × level gold and adds +1% gold from every game. Some looks unlock by level instead of gold: Laurel wreath (5), Little comet pet (10), Star halo (15), Golden crab pet (20), Legend crown (25), Cosmic helmet (30), Tiny UFO pet (35), Fire crown (40), Mini kraken pet (45), Tide crown (50). The level and XP bar sit next to the gold purse; XP is saved as `xp` in the save data.
+Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against CPUs, up to +60 from the gold you won, and +10 for a new best. Level n needs 100 + 40×(n−1) XP. Each level up pays 20 × level gold and adds +1% gold from every game. Some looks unlock by level instead of gold: Laurel wreath (5), Little comet pet (10), Star halo (15), Golden crab pet (20), Legend crown (25), Cosmic helmet (30), Tiny UFO pet (35), Fire crown (40), Mini kraken pet (45), Tide crown (50), Sea king trident (55), Star whale pet (60). The level and XP bar sit next to the gold purse; XP is saved as `xp` in the save data.
 
 ## Trophies
 
-56 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
+61 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
 
 ## Layout
 
