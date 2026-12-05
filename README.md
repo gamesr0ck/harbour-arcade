@@ -28,8 +28,12 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Buoy Bounce | Auto-bouncing climb up floating buoys; springs, moving buoys and rotten planks; screen wraps. | 1 per 5 m, plus coins |
 | Bubble Pop | Tap rising bubbles; touching same-colour bubbles pop together (chain² points). Avoid urchins. | 1 per 6 points |
 | Splash Dive | Diving contest vs three CPUs: flip in the air, finish before the water. 3 dives each. | 40 / 25 / 15 / 5 for 1st to 4th, plus half your total |
-| Cube Paint | Walk over a floor of cubes to paint them your colour, against three CPUs. Paint bombs colour a whole patch. Most cubes after 60 s wins. | 1 per 3 cubes, plus 35 / 20 / 10 / 3 for 1st to 4th |
+| Cube Paint | Paint cubes your colour against three CPUs. Two modes, picked on the start card: **Floor grid** (walk over a top-down floor) or **Jump board** (side-on rows of floating cubes; land on a cube to paint it, jump up through cubes, Down to drop). Paint bombs colour a whole patch. Most cubes after 60 s wins. | Floor: 1 per 3 cubes; board: 1 per 2 cubes; plus 35 / 20 / 10 / 3 for 1st to 4th |
 | Hot Puffer | Hot-potato tag with a pufferfish about to pop, against three CPUs. Last one standing wins. | 45 / 25 / 12 / 4 for 1st to 4th |
+| Kraken Showdown | Boss fight: throw harpoons at the Kraken's eye (30 HP), dodge warned tentacle slams and falling ink. Power-ups work on the Kraken. | Win: 80 + 10 per heart left + time bonus; lose: 2 per hit |
+| Musical Crates | Musical chairs vs three CPUs: when the music stops, grab one of the crates; whoever misses out is out. | 45 / 25 / 12 / 4 for 1st to 4th |
+| Eel Eats | Steer a growing eel on a grid, eat fish (golden ones are worth 3), don't hit walls or your tail. | 1.5 per fish |
+| Dock Drums | Rhythm game: hit notes in three lanes (Left, Jump, Right, or tap) during a 45 s song. Combos of 10+ double points, 25+ triple. | 1 per 600 points |
 | Lantern Pairs | Memory matching across three boards in 100 seconds. | 2 per pair, plus a time bonus |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
@@ -37,13 +41,14 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 - **Spring boots** (8 levels): higher jumps (and stronger raft dash), +7% per level.
 - **Quick laces** (8 levels): faster movement, +7% per level.
-- **Lucky charm**: +15% gold per level.
+- **Lucky charm** (8 levels): +15% gold per level.
+- **Head start** (3 levels): every game with power-ups starts with a 1.5-second turbo per level.
 - **Shell magnet** (3 levels): pulls coins, stars, shells and fish toward you.
 - **Extra heart** (2 levels): one more life in Starfall Pier, Dockside Fishing and Lighthouse Keeper.
 - **Treasure map** (3 levels): +5 bonus gold after every game per level.
 - **Big net** (2 levels): wider star net in Starfall Pier and one more fish on the line in Dockside Fishing.
 - **Air jump** (1 level): a second jump in mid-air in Clock Climb, Rooftop Dash and Starfall Pier.
-- **Power-ups** (work in the CPU games: Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint, Snowball Showdown, Splash Dive; shared code is `Arcade.makePowers` in `js/core.js`):
+- **Power-ups** (work in the CPU games: Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint, Snowball Showdown, Splash Dive, Cube Paint (both modes), Hot Puffer, Musical Crates, Kraken Showdown; shared code is `Arcade.makePowers` in `js/core.js`):
   - **Ice blast** (E or 1, up to 3 per game): homing ice that freezes the nearest rival for 10 seconds.
   - **Storm cloud** (Q or 2, up to 2 per game): every rival moves at half speed for 6 seconds.
   - **Turbo boost** (R or 3, up to 2 per game): you go 60% faster for 5 seconds.
@@ -53,11 +58,11 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
   - **Deep freeze** (2 levels): your ice freezes 3 seconds longer per level.
   - **Mirror shield** (passive): ice your shield blocks bounces back at the thrower.
   - **Bubble shield** (up to 2): CPUs throw ice back at you (3-second freeze); each shield level blocks one.
-- Eight coat colours are free; five special coats (stripes, sunset, polka dots, rainbow, gold) cost 120 to 450 gold. Sixteen hats (30 to 320 gold) eight faces (glasses, shades, star eyes, hero mask and more), and nine pets that follow you in every game (crab, seagull, turtle, dock cat, puffin, sea dragon, octopus, fog ghost). Plus wizard, cowboy and winter hats, galaxy and camo coats.
+- Eight coat colours are free; five special coats (stripes, sunset, polka dots, rainbow, gold) cost 120 to 450 gold. Sixteen hats (30 to 320 gold) eight faces (glasses, shades, star eyes, hero mask and more), and nine pets that follow you in every game (crab, seagull, turtle, dock cat, puffin, sea dragon, octopus, fog ghost). Plus wizard, cowboy, winter, ninja band, jester and painter beret hats; galaxy, camo, lava, frost, zebra and checker coats; a monocle; and jellyfish and robo-crab pets.
 
 ## Trophies
 
-17 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade.
+23 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
 
 ## Layout
 

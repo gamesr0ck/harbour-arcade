@@ -10,8 +10,8 @@ const ALT=['#c46a8a','#33415c','#2a9d8f','#f2a541','#9a6fd1','#e8602c','#5b7fd1'
 const hex=c=>{const n=parseInt(c.slice(1),16);return[n>>16,n>>8&255,n&255]};
 const close=(a,b)=>{const x=hex(a),y=hex(b);return Math.abs(x[0]-y[0])+Math.abs(x[1]-y[1])+Math.abs(x[2]-y[2])<120};
 A.register({
-  id:'paint',name:'Cube Paint',tag:'Walk over the cubes to paint them your colour. Paint the most to win!',
-  blurb:'Every cube you step on turns your colour, even ones the CPUs already painted. Grab paint bombs to colour a whole patch at once. Most cubes after 60 seconds wins.',
+  id:'paint',modes:[['paint','Floor grid'],['paintjump','Jump board']],name:'Cube Paint',tag:'Two modes: walk a floor grid or jump between floating cubes. Paint the most to win!',
+  blurb:'Pick a mode below: walk around a floor grid, or jump between floating cubes. Every cube you step on turns your colour, even ones the CPUs already painted. Grab paint bombs to colour a whole patch at once. Most cubes after 60 seconds wins.',
   how:['Move with arrow keys or WASD','Dash with Space or Shift','Paint bombs colour every cube around you','Power-ups work here: freeze a rival to stop their painting'],
   pad:['left','up','down','right','jump'],jumpLabel:'Dash',topdown:true,powers:true,fmt:s=>s+(s===1?' cube':' cubes'),
   thumb(c,w,h){const cols=['#ffc93c','#e8602c','#5b7fd1','#7b9e62','#e9dcc0'];for(let y=0;y<5;y++)for(let x=0;x<7;x++){const col=cols[(x*3+y*5+(x*y))%5];c.fillStyle=A.shade(col,-.25);c.fillRect(x*17,y*17+6,17,17);c.fillStyle=col;c.fillRect(x*17,y*17,16,15)}

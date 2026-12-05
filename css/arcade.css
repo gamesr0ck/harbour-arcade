@@ -117,3 +117,4 @@ button:disabled{cursor:not-allowed}
 @media (hover:none),(pointer:coarse){.pad{display:flex}}
 @media(max-width:400px){.gtop h1{font-size:18px}.stat b{font-size:20px}.gcard{grid-template-columns:96px minmax(0,1fr)}.gcard canvas{width:96px;height:70px}}
 @media(prefers-reduced-motion:reduce){.purse.pop b{animation:none}.gcard{transition:none}}
+.modes{display:flex;gap:8px;justify-content:center;margin:4px 0 14px}.modes button{padding:8px 14px;border-radius:999px;background:#0e2f3a1a;color:inherit;font-weight:800;min-height:40px;box-shadow:none}.modes button[aria-pressed="true"]{background:#2a9d8f;color:#fff}

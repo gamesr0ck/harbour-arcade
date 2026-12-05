@@ -30,12 +30,14 @@ function clearKeys(){for(const k in keys)keys[k]=false;edge=false;pedge.ice=pedg
 function renderHud(force){if(!inst)return;const h=inst.hud();const k=JSON.stringify(h);if(!force&&k===hudKey)return;hudKey=k;
   statsEl.innerHTML=h.map(([l,v])=>`<div class="stat"><b>${A.esc(v)}</b><span>${A.esc(l)}</span></div>`).join('')}
 
-A.open=id=>{
+A.open=(id,picked)=>{
+  const lm=A.S.mode&&A.S.mode[id];if(!picked&&lm&&A.games.some(g=>g.id===lm))id=lm;
   def=A.games.find(g=>g.id===id);if(!def)return;
   hub.hidden=true;play.hidden=false;$('gname').textContent=def.name;buildPad();resize();clearKeys();
   inst=def.create(env);state='menu';renderHud(true);
-  card.innerHTML=`<h2>${def.name}</h2><p>${def.blurb}</p><ul>${def.how.map(h=>`<li>${h}</li>`).join('')}${def.powers?powerLine():''}</ul><button class="go" id="go">Play</button><div class="hint">P or Esc pauses</div>`;
+  card.innerHTML=`<h2>${def.name}</h2><p>${def.blurb}</p><ul>${def.how.map(h=>`<li>${h}</li>`).join('')}${def.powers?powerLine():''}</ul>${def.modes?`<div class="modes">${def.modes.map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===def.id}">${l}</button>`).join('')}</div>`:''}<button class="go" id="go">Play</button><div class="hint">P or Esc pauses</div>`;
   ov.hidden=false;$('go').onclick=start;$('go').focus();
+  for(const b of card.querySelectorAll('[data-m]'))b.onclick=()=>{if(b.dataset.m===def.id)return;const g=def.modes[0][0];A.S.mode=A.S.mode||{};A.S.mode[g]=b.dataset.m;A.save();A.open(b.dataset.m,true)};
 };
 function powerLine(){const st=A.stats(),p=[];if(st.ice)p.push(`E: ice blast \u00d7${st.ice}`);if(st.storm)p.push(`Q: storm cloud \u00d7${st.storm}`);if(st.turbo)p.push(`R: turbo \u00d7${st.turbo}`);if(st.zap)p.push(`F: lightning \u00d7${st.zap}`);if(st.mega)p.push(`G: mega freeze \u00d7${st.mega}`);if(st.ink)p.push(`V: ink \u00d7${st.ink}`);if(st.shield)p.push(`shield blocks ${st.shield}`);
   return`<li>${p.length?'Power-ups: '+p.join(', '):'Buy power-ups in the arcade to freeze your rivals'}</li>`}
