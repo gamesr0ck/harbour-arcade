@@ -47,12 +47,12 @@ $('back').onclick=close;
 
 function finish(r){
   if(state!=='play')return;state='over';
-  const gold=Math.max(0,Math.round((r.gold+5*A.stats().map)*A.stats().luck));A.S.gold+=gold;
+  const lucky=A.stats().double>0&&Math.random()<.08*A.stats().double,gold=Math.max(0,Math.round((r.gold+5*A.stats().map)*A.stats().luck))*(lucky?2:1);A.S.gold+=gold;
   const prev=A.S.best[def.id]||0,nb=r.score>prev;if(nb)A.S.best[def.id]=r.score;const troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared});A.save();A.lastGain=(A.lastGain||0)+gold;
   renderHud(true);
   setTimeout(()=>{if(state!=='over')return;
     card.innerHTML=`<h2>${r.title}</h2><div class="big">${r.big}</div>${r.extra||''}${(r.lines||[]).map(l=>`<p>${l}</p>`).join('')}
-      <p class="earn"><i class="coin"></i>+${gold} gold</p>${troph.map(t=>`<p class="troph"><b>Trophy!</b> ${t.name} (+${t.gold} gold)</p>`).join('')}
+      <p class="earn"><i class="coin"></i>+${gold} gold${lucky?' (Golden touch \u00d72!)':''}</p>${troph.map(t=>`<p class="troph"><b>Trophy!</b> ${t.name} (+${t.gold} gold)</p>`).join('')}
       <p class="hint">${nb&&prev>0?'New best!':'Best: '+def.fmt(Math.max(prev,r.score))} &middot; You have ${A.S.gold} gold</p>
       <div class="row"><button class="go" id="again">Play again</button><button class="alt" id="tohub">Arcade</button></div>`;
     ov.hidden=false;$('again').onclick=start;$('tohub').onclick=close;$('again').focus()},r.delay??900);
