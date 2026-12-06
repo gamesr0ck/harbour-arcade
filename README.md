@@ -57,6 +57,9 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Pelican Gobble | Four pelicans round a tide pool; slide along your side and snap fish. Golden fish 3, pufferfish sting. Vs 3 CPUs, power-ups work. | 1.2 per fish plus place bonus |
 | Gull Patrol | Squirt a swaying gull flock with a water cannon before it reaches the chip stall; dodge splats. Waves speed up. | 1 per 40 points |
 | Harbour Hop | Hop across quay lanes of fish carts, then over the water on floating crates and logs. Busier every 3 crossings. | 7 per crossing plus points/20 |
+| Eel Trails | Four eels leave trails; touch one or the wall and you're out. 3 rounds vs 3 CPUs, points for surviving. Power-ups work. | 6 per point plus place bonus |
+| Barnacle Breaker | Bounce a pearl off your surfboard to knock barnacles off the hull. Wide board, triple pearl and extra-life drops. | 1 per 30 points |
+| Shell Swap | Swap neighbouring shells to make lines of 3+; combos multiply, lines of 4+ add 2 s. 60 s. Tap or keyboard cursor. | 1 per 40 points |
 | Lantern Pairs | Memory matching across three boards in 100 seconds. | 2 per pair, plus a time bonus |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
@@ -104,6 +107,10 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
     - **Anchor drop** (2 levels): a random rival is stuck under an anchor for 2.5 s every 15 s (10 s).
     - **Bee swarm** (2 levels): bees chase a rival and slow them every 14 s (10 s).
     - **Frostbite** (3 levels): your ice keeps rivals frozen 25% longer per level.
+    - **Chain lightning** (2 levels): zaps every rival for 1 s every 17 s (10 s).
+    - **Mud puddles** (2 levels): you leave mud behind you that slows rivals.
+    - **Siren song** (2 levels): confuses and slows the rival furthest from you every 15 s (10 s).
+    - **Quick thaw** (3 levels): you thaw 20% faster per level when a CPU freezes you.
     - **Sticky trail** (2 levels): you leave seaweed goo that slows rivals who step in it.
   - **Deep freeze** (2 levels): your ice freezes 3 seconds longer per level.
   - **Mirror shield** (passive): ice your shield blocks bounces back at the thrower.
@@ -112,11 +119,11 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 ## Levels
 
-Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against CPUs, up to +60 from the gold you won, and +10 for a new best. Level n needs 100 + 40×(n−1) XP. Each level up pays 20 × level gold and adds +1% gold from every game. Some looks unlock by level instead of gold: Laurel wreath (5), Little comet pet (10), Star halo (15), Golden crab pet (20), Legend crown (25), Cosmic helmet (30), Tiny UFO pet (35), Fire crown (40), Mini kraken pet (45), Tide crown (50), Sea king trident (55), Star whale pet (60). The level and XP bar sit next to the gold purse; XP is saved as `xp` in the save data.
+Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against CPUs, up to +60 from the gold you won, and +10 for a new best. Level n needs 100 + 40×(n−1) XP. Each level up pays 20 × level gold and adds +1% gold from every game. Some looks unlock by level instead of gold: Laurel wreath (5), Little comet pet (10), Star halo (15), Golden crab pet (20), Legend crown (25), Cosmic helmet (30), Tiny UFO pet (35), Fire crown (40), Mini kraken pet (45), Tide crown (50), Sea king trident (55), Star whale pet (60), Aurora crown (65), Ice dragon pet (70). The level and XP bar sit next to the gold purse; XP is saved as `xp` in the save data.
 
 ## Trophies
 
-61 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
+66 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
 
 ## Layout
 
