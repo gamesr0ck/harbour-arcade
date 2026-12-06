@@ -1,11 +1,163 @@
-# Tide Climb
+# Harbour Arcade
 
-A small browser game: shipping containers fall and stack on a dock while the tide rises. Jump and wall-jump your way up the stack to stay above the water. Your score is the highest point you reach (in metres), and your best score is saved in the browser.
+A small browser arcade built around Tide Climb. Pick a game, earn gold by playing well, then spend it on hats and upgrades for your climber. Progress is saved in the browser (localStorage key `harbour-arcade-v1`).
 
 ## Play
 
-Open `index.html` in any modern browser. No build step or dependencies.
+Open `index.html` in any modern browser. No build step or dependencies. Keyboard on desktop; on-screen buttons on phones.
 
-## Tweaking
+## Games
 
-The whole game lives in `index.html`. Physics constants (`G`, `JUMP`, `MAXV`) sit near the top of the script; tide speed and container spawn rate are in `step()`.
+| Game | What you do | Gold |
+| --- | --- | --- |
+| Clock Climb | 60-second race up a fixed stack of containers against three CPU climbers (Pip, Marlo, Juno). Highest climber at time-up wins. | Half your height in metres, plus 40 / 25 / 15 / 5 for 1st to 4th |
+| Rooftop Dash | Auto-runner across warehouse roofs. Jump gaps and chimneys, grab coins. | 1 per coin, plus 1 per 20 m |
+| Starfall Pier | Catch falling stars in your net, dodge anchors. 3 lives. | Half your star score |
+| Raft Rumble | Top-down bumper brawl on a shrinking raft against three CPUs. Last one dry wins. | 12 per knockout, plus 40 / 22 / 12 / 4 for 1st to 4th |
+| Shell Scramble | Top-down beach race against three CPUs to grab the most shells in 45 seconds. Crabs stun you and knock a shell loose. | 2 per shell, plus 30 / 18 / 10 / 3 for 1st to 4th |
+| Dockside Fishing | Steer a hook, catch up to 3 fish and bring them to the surface to bank them. Jellyfish cost a heart and your catch. | Half your points |
+| Lighthouse Keeper | Flash the sweeping beam when it lights a boat to guide it off the rocks. Earlier is worth more. | 1 per point |
+| Harbour Regatta | Top-down boat race up the channel against three CPU boats. Dodge buoys and rocks, hit boost pads. | 45 / 28 / 16 / 6 for 1st to 4th |
+| Pier Tug-of-War | Tap as fast as you can in three rounds against Pip, Marlo and Juno. | 15 per round won, plus 20 for all three |
+| Dock Sprint | 100 m dash against three CPUs: alternate left and right to run, jump the crates. | 45 / 28 / 16 / 6 for 1st to 4th |
+| Crane Drop | Drop swinging containers onto a stack; overhangs are cut off. | 1 per floor, plus 2 per perfect drop |
+| Signal Flags | Watch the flag sequence, then repeat it with the arrows. | 3 per round |
+| Snowball Showdown | Snowball fight against three CPUs on a frozen dock; throws auto-aim at the nearest rival. | 2 per hit, plus 35 / 20 / 10 / 3 for 1st to 4th |
+| Crab Bonk | Whack-the-crab on a 3×3 grid of sand holes (tap, or Q W E / A S D / Z X C). Don't bonk the turtles. | Half your points |
+| Ring Toss | Lock the aim, set the power, land rings on bobbing buoys. 10 rings. | 1 per point |
+| Buoy Bounce | Auto-bouncing climb up floating buoys; springs, moving buoys and rotten planks; screen wraps. | 1 per 5 m, plus coins |
+| Bubble Pop | Tap rising bubbles; touching same-colour bubbles pop together (chain² points). Avoid urchins. | 1 per 6 points |
+| Splash Dive | Diving contest vs three CPUs: flip in the air, finish before the water. 3 dives each. | 40 / 25 / 15 / 5 for 1st to 4th, plus half your total |
+| Cube Paint | Paint cubes your colour against three CPUs. Two modes, picked on the start card: **Floor grid** (walk over a top-down floor) or **Jump board** (side-on rows of floating cubes; land on a cube to paint it, jump up through cubes, Down to drop). Paint bombs colour a whole patch. Most cubes after 60 s wins. | Floor: 1 per 3 cubes; board: 1 per 2 cubes; plus 35 / 20 / 10 / 3 for 1st to 4th |
+| Hot Puffer | Hot-potato tag with a pufferfish about to pop, against three CPUs. Last one standing wins. | 45 / 25 / 12 / 4 for 1st to 4th |
+| Kraken Showdown | Boss fight: throw harpoons at the Kraken's eye (30 HP), dodge warned tentacle slams and falling ink. Power-ups work on the Kraken. | Win: 80 + 10 per heart left + time bonus; lose: 2 per hit |
+| Musical Crates | Musical chairs vs three CPUs: when the music stops, grab one of the crates; whoever misses out is out. | 45 / 25 / 12 / 4 for 1st to 4th |
+| Eel Eats | Steer a growing eel on a grid, eat fish (golden ones are worth 3), don't hit walls or your tail. | 1.5 per fish |
+| Dock Drums | Rhythm game: hit notes in three lanes (Left, Jump, Right, or tap) during a 45 s song. Combos of 10+ double points, 25+ triple. | 1 per 600 points |
+| Gull Glide | Flap through gaps between ship masts; coins on the way. Extra hearts survive a bump. | 2 per mast, plus 1 per coin |
+| King of the Pier | Stand alone in a glowing ring (it moves every 8 s) to score, shove CPUs out with dashes. Power-ups work. | 1 per 8 points, plus 40 / 22 / 12 / 4 for 1st to 4th |
+| Treasure Dig | Dig a 6×8 beach; numbers show chests touching that square; crabs cost a heart. Clear a beach for +10 s. Shell magnet makes chests sparkle. | 4 per chest, plus 10 per beach cleared |
+| Lobster Hockey | Table hockey on ice, one on one vs a CPU. First to 5 goals (or most after 2 minutes). Each win brings a tougher rival (Pip, Marlo, then Juno). Power-ups work. | 12 per goal, plus 40 for a win |
+| Pier Bowling | 5 frames, 2 rolls each: lock your spot, lock your angle, roll a coconut at 10 bottle pins. Strike +10, spare +5. | Half your score |
+| Seal Show | Head beach balls to keep them in the air; a new ball joins every 12 s (up to 5). 3 splashes allowed. | 1 per 2.5 bounces |
+| Cannon Clash | Four ships vs three CPUs: sail left/right to dodge, Up switches target, Space fires. 4 hits sinks a ship (you get 5). Power-ups work. | 50 / 28 / 14 / 5 for 1st to 4th, plus 3 per hit landed |
+| Pearl Diver | Sink ever deeper; grab pearls (gold = 5) and air bubbles, dodge stinging jellyfish before your air runs out. | 1 per pearl, plus 1 per 10 m |
+| Crab Soccer | One-on-one beach football vs a CPU for 90 s; dribble by running into the ball, Space kicks. Each win brings a tougher rival. Power-ups work. | 10 per goal, plus 40 for a win (15 for a draw) |
+| Kite Flyer | Hold to lift your kite, let go to dip. Catch stars, dodge gulls and storm clouds. 3 tangles. | 0.8 per point, plus 1 per 40 m |
+| Wave Rider | Three-lane surfing: Up/Down switch lanes, Space hops rocks, ramps launch you to high coins. Gets faster. | 1 per 50 m, plus half your coins |
+| Treasure Hunt | One chest at a time pops up on the beach (an X marks the next spot); race three CPUs to grab it. Gold chests are worth 3. Power-ups work. | 3 per point, plus 35 / 20 / 10 / 3 for 1st to 4th |
+| Shell Shuffle | Follow the pearl while the shells shuffle, then pick. Faster each round; 4 then 5 shells. 3 wrong picks. | 4 per round |
+| Firework Show | Burst rockets from three launchers inside their glowing rings (Left / Space / Right, or tap). 45 s. | 1 per 120 points |
+| Coin Rain | Side-on pier vs three CPUs: run and jump to catch falling coins (gold bars = 5), avoid falling crabs. 45 s. Power-ups work. | 0.6 per coin, plus 35 / 20 / 10 / 3 for 1st to 4th |
+| Whale Watch | Tap (or aim and Space) to photograph surfacing dolphins (1), whales (3), orcas (5) and narwhals (10); rubbish costs 3. 45 s. | 0.45 per point |
+| Rope Swing | Swing on ship ropes and let go to grab the next one; skipping ropes counts double. 3 splashes. | 3 per rope |
+| Beach Volley | 1v1 volleyball against a CPU; first to 7. Power-ups work. | 6 per point, +40 for a win |
+| Crab Maze | Collect every pearl, then reach the exit; each maze adds 10 s. | 8 per maze plus 1 per pearl |
+| Pinball Pier | Flippers on left/right; bumpers, slingshots and 4 buoy targets that raise the multiplier. 3 balls plus Extra hearts; Shell magnet saves the first drain. | 1 per 250 points |
+| Pelican Gobble | Four pelicans round a tide pool; slide along your side and snap fish. Golden fish 3, pufferfish sting. Vs 3 CPUs, power-ups work. | 1.2 per fish plus place bonus |
+| Gull Patrol | Squirt a swaying gull flock with a water cannon before it reaches the chip stall; dodge splats. Waves speed up. | 1 per 40 points |
+| Harbour Hop | Hop across quay lanes of fish carts, then over the water on floating crates and logs. Busier every 3 crossings. | 7 per crossing plus points/20 |
+| Eel Trails | Four eels leave trails; touch one or the wall and you're out. 3 rounds vs 3 CPUs, points for surviving. Power-ups work. | 6 per point plus place bonus |
+| Barnacle Breaker | Bounce a pearl off your surfboard to knock barnacles off the hull. Wide board, triple pearl and extra-life drops. | 1 per 30 points |
+| Shell Swap | Swap neighbouring shells to make lines of 3+; combos multiply, lines of 4+ add 2 s. 60 s. Tap or keyboard cursor. | 1 per 40 points |
+| Crab Pong | 1v1 table tennis vs a CPU crab, first to 5; each win brings a tougher rival. Power-ups work. | 6 per point, +40 for a win |
+| Iceberg Blaster | Spin, thrust and blast drifting icebergs that split into smaller chunks; screen wraps. Waves. | 1 per 120 points |
+| Mini Golf Pier | Six holes of crazy golf: aim, hold to charge, release to putt. Sand slows, water costs a shot. | 2 per point (5 per hole at par) |
+| Fish Keepaway | Grab the big fish and keep it from 3 CPUs; holding it scores every second. Bump or dash into the holder to steal it. Power-ups work. | 2 per point plus place bonus |
+| Crate Pusher | Six push-the-crates puzzles (verified solvable); you can push but not pull, with undo. 4 minutes for all six. | 15 per puzzle plus a moves bonus |
+| Cannonball Dodge | Dodge cannonballs (with edge warnings) and mortars (with landing circles); grab coins. Gets heavier over time. | 0.8 per second plus 2 per coin |
+| Lantern Pairs | Memory matching across three boards in 100 seconds. | 2 per pair, plus a time bonus |
+| Crab Sumo | 1v1 sumo vs a CPU in a rope ring: push and dash to shove them out. First to 3 rounds; each rival is heavier. Power-ups work. | 12 per round won, plus 40 for a win |
+| Quick Draw Fishing | Four anglers, 10 rounds: strike the moment the "!" appears. Too early and you sit out the round. | 5 per fish plus place bonus |
+| Tightrope Walk | Keep your balance on a rope between masts while gusts push you. 3 hearts. | 1 per 4 m |
+| Sled Slalom | 60 s downhill: pass gates for +1 s, missed gates cost 3 s, rocks and snowmen stun you. | 2 per gate plus 1 per 200 m |
+| Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
+
+## Upgrades and avatar
+
+Everything you buy lives on a separate **Shop** screen ("Open the shop" on the arcade screen, or Shop in the header), with tabs for Coats, Hats, Faces, Pets and Upgrades and a live preview of your climber. Trophies have their own screen too (Trophies button in the header, showing how many you have), with a progress bar and All / Earned / Still to get filters. The arcade screen itself shows your climber and the games, with a "Play a random game" button above the list.
+
+
+- **Spring boots** (8 levels): higher jumps (and stronger raft dash), +7% per level.
+- **Quick laces** (8 levels): faster movement, +7% per level.
+- **Lucky charm** (8 levels): +15% gold per level.
+- **Trophy hunter** (2 levels): trophies pay 25% more gold per level.
+- **Golden touch** (3 levels): 8% chance per level to double the gold from a game.
+- **Head start** (4 levels): every game with power-ups starts with a 1.5-second turbo per level.
+- **Shell magnet** (3 levels): pulls coins, stars, shells and fish toward you.
+- **Extra heart** (2 levels): one more life in Starfall Pier, Dockside Fishing and Lighthouse Keeper.
+- **Treasure map** (3 levels): +5 bonus gold after every game per level.
+- **Big net** (2 levels): wider star net in Starfall Pier and one more fish on the line in Dockside Fishing.
+- **Air jump** (1 level): a second jump in mid-air in Clock Climb, Rooftop Dash and Starfall Pier.
+- **Power-ups** (work in the CPU games: Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint, Snowball Showdown, Splash Dive, Cube Paint (both modes), Hot Puffer, Musical Crates, Kraken Showdown, King of the Pier, Lobster Hockey, Cannon Clash, Crab Soccer, Treasure Hunt, Coin Rain; shared code is `Arcade.makePowers` in `js/core.js`):
+  - **Ice blast** (E or 1, up to 3 per game): homing ice that freezes the nearest rival for 10 seconds.
+  - **Storm cloud** (Q or 2, up to 2 per game): every rival moves at half speed for 6 seconds.
+  - **Turbo boost** (R or 3, up to 2 per game): you go 60% faster for 5 seconds.
+  - **Lightning zap** (F or 4, up to 2 per game): stuns every rival for 2 seconds.
+  - **Mega freeze** (G or 5, up to 2 per game): freezes every rival for 5 seconds.
+  - **Ink cloud** (V or 6, up to 2 per game): every rival is confused and goes the wrong way for 4 seconds.
+  - **Whirlpool** (T or 7, up to 2 per game): spins every rival for 3 seconds and gives you a 3-second turbo.
+  - **Automatic upgrades** (no button; work in every power-up game):
+    - **Frost aura** (3 levels): rivals inside a ring around you move at half speed.
+    - **Thunder charm** (3 levels): lightning stuns a random rival every 11 / 8 / 5 seconds.
+    - **Auto-ice turret** (2 levels): fires ice at the nearest rival every 17 / 12 seconds (4-second freeze).
+    - **Tide wave** (2 levels): every 14 / 10 seconds a wave sends every rival the wrong way briefly and slows them.
+    - **Gull guard** (2 levels): a gull brings you a new bubble shield every 18 / 11 seconds (up to 3).
+    - **Snow globe** (2 levels): every 20 / 14 seconds every rival freezes for 2 seconds.
+    - **Rain cloud** (2 levels): slows a random rival for 4 seconds every 10 / 7 seconds.
+    - **Hypno shell** (2 levels): the nearest rival goes the wrong way for 3 seconds every 15 / 10 seconds.
+    - **Banana peels** (3 levels): you drop peels; rivals who step on one slip and stop.
+    - **Shock boots** (2 levels): rivals who get too close get a 1-second shock.
+    - **Revenge ice** (2 levels): 50% chance per level to fire ice straight back when a CPU freezes you.
+    - **Bubble trap** (2 levels): traps the nearest rival in a bubble for 3 s every 14 / 10 s.
+    - **Mini tornado** (2 levels): every 18 / 12 s all rivals go the wrong way, then slow down.
+    - **Decoy dummy** (3 levels): 30% chance per level that CPU ice hits a decoy instead of you.
+    - **Sandstorm** (2 levels): slows every rival for 4 s every 20 s (14 s).
+    - **Black cat jinx** (2 levels): a random rival freezes for a moment every 9 s (6 s).
+    - **Warm scarf** (3 levels): 30% chance per level that CPU ice melts before it reaches you.
+    - **Lucky clover** (3 levels): 25% chance per level to break free at once when a CPU freezes you.
+    - **Fog bank** (2 levels): fog mixes up the two nearest rivals' controls every 16 s (11 s).
+    - **Anchor drop** (2 levels): a random rival is stuck under an anchor for 2.5 s every 15 s (10 s).
+    - **Bee swarm** (2 levels): bees chase a rival and slow them every 14 s (10 s).
+    - **Frostbite** (3 levels): your ice keeps rivals frozen 25% longer per level.
+    - **Chain lightning** (2 levels): zaps every rival for 1 s every 17 s (10 s).
+    - **Mud puddles** (2 levels): you leave mud behind you that slows rivals.
+    - **Siren song** (2 levels): confuses and slows the rival furthest from you every 15 s (10 s).
+    - **Quick thaw** (3 levels): you thaw 20% faster per level when a CPU freezes you.
+    - **Crab army** (2 levels): two crabs scuttle off and pinch rivals every 16 s (10 s).
+    - **Shrink ray** (2 levels): the nearest rival runs slowly for 5 s, every 15 s (8 s).
+    - **Blizzard** (2 levels): slows every rival and freezes one, every 20 s (10 s).
+    - **Sleepy dust** (2 levels): a random rival nods off for a moment every 10 s (6 s).
+    - **Vortex** (2 levels): spins every rival round, every 20 s (12 s).
+    - **Quicksand** (2 levels): a random rival sinks and slows, every 12 s (8 s).
+    - **Stink bomb** (2 levels): slows and confuses every rival near you, every 9 s (6 s).
+    - **Echo charm** (3 levels): 30% chance per level that a power-up you use keeps its charge.
+    - **Sticky trail** (2 levels): you leave seaweed goo that slows rivals who step in it.
+  - **Deep freeze** (2 levels): your ice freezes 3 seconds longer per level.
+  - **Mirror shield** (passive): ice your shield blocks bounces back at the thrower.
+  - **Bubble shield** (up to 2): CPUs throw ice back at you (3-second freeze); each shield level blocks one.
+- Eight coat colours are free; five special coats (stripes, sunset, polka dots, rainbow, gold) cost 120 to 450 gold. Sixteen hats (30 to 320 gold) eight faces (glasses, shades, star eyes, hero mask and more), and nine pets that follow you in every game (crab, seagull, turtle, dock cat, puffin, sea dragon, octopus, fog ghost). Plus wizard, cowboy, winter, ninja band, jester and painter beret hats; galaxy, camo, lava, frost, zebra and checker coats; a monocle; sombrero, graduation cap and shell crown hats; hearts and leopard coats; wink and rosy-cheek faces; and jellyfish, robo-crab, rubber duck bumblebee, baby seal and frog pets; viking, tiara and sailor hats; scales and tuxedo coats; swim goggles and a sea beard. Storm, Turbo, Zap, Ink and Bubble shield now go to 3 levels.
+
+## Levels
+
+Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against CPUs, up to +60 from the gold you won, and +10 for a new best. Level n needs 100 + 40×(n−1) XP. Each level up pays 20 × level gold and adds +1% gold from every game. Some looks unlock by level instead of gold: Laurel wreath (5), Little comet pet (10), Star halo (15), Golden crab pet (20), Legend crown (25), Cosmic helmet (30), Tiny UFO pet (35), Fire crown (40), Mini kraken pet (45), Tide crown (50), Sea king trident (55), Star whale pet (60), Aurora crown (65), Ice dragon pet (70), Diamond crown (75), Unicorn fish pet (80), Star crown (85), Sea serpent pet (90). The level and XP bar sit next to the gold purse; XP is saved as `xp` in the save data.
+
+## Trophies
+
+80 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
+
+## Layout
+
+- `index.html`: the hub and game screen.
+- `css/arcade.css`: styles.
+- `js/core.js`: save data, upgrade costs, avatar and hat drawing.
+- `js/shell.js`: game runner (loop, input, pause, results and gold payout).
+- `js/hub.js`: locker, game list and upgrade shop.
+- `js/games/*.js`: one file per game, each calling `Arcade.register({...})`.
+- `classic/index.html`: the original Tide Climb.
+
+CPU difficulty for Clock Climb is in the `RIVALS` table at the top of `js/games/climb.js` (`think` is the pause after each landing, `pace` scales run speed, `err` is the chance of a sloppy jump).
+
+## Playing without a keyboard
+
+Every game shows on-screen buttons under the play area (arrows, jump/action and any power-ups you own), and they work with a mouse or a touch screen. Tap-and-click games (Crab Bonk, Bubble Pop, the grid puzzles) also take clicks on the board. The "Buttons" switch in the arcade header (saved as `pad` in the save data) hides them for keyboard players.
