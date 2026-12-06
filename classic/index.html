@@ -41,6 +41,7 @@ button:focus-visible{outline:3px solid #2a7f8f;outline-offset:3px}
 .pad button.on{background:#ffc93c;color:#0e2f3a}
 .pad .jump{flex:1.4}
 @media (hover:none),(pointer:coarse){.pad{display:flex}.fig{border-radius:18px 18px 0 0}}
+body.padon .pad{display:flex}body.padoff .pad{display:none!important}
 .hint{font-size:13px;color:#5b7076;margin-top:8px}
 @media(max-width:400px){h1{font-size:26px}.stat b{font-size:22px}}
 </style>
@@ -76,6 +77,7 @@ button:focus-visible{outline:3px solid #2a7f8f;outline-offset:3px}
   <button data-k="jump" class="jump">Jump</button>
 </div>
 <script>
+{const pq=new URLSearchParams(location.search).get('pad');if(pq==='1')document.body.classList.add('padon');if(pq==='0')document.body.classList.add('padoff')}
 {
 const W=360,G=1900,JUMP=-650,MAXV=200,PX=30;
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),fig=document.getElementById('fig');

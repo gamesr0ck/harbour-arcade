@@ -150,3 +150,7 @@ Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against 
 - `classic/index.html`: the original Tide Climb.
 
 CPU difficulty for Clock Climb is in the `RIVALS` table at the top of `js/games/climb.js` (`think` is the pause after each landing, `pace` scales run speed, `err` is the chance of a sloppy jump).
+
+## Playing without a keyboard
+
+Every game shows on-screen buttons under the play area (arrows, jump/action and any power-ups you own), and they work with a mouse or a touch screen. Tap-and-click games (Crab Bonk, Bubble Pop, the grid puzzles) also take clicks on the board. The "Buttons" switch in the arcade header (saved as `pad` in the save data) hides them for keyboard players.

@@ -93,10 +93,12 @@ function renderGold(){$('goldv').textContent=S.gold;if(S.gold>shown){purse.class
 function renderTrophies(){const T=A.TROPHIES,n=T.filter(t=>S.trophies[t.id]).length;$('tcount').textContent=n+' of '+T.length;
   $('tlist').innerHTML=T.map(t=>{const got=!!S.trophies[t.id];return`<div class="tr ${got?'got':''}"><i>${got?'\u2713':'?'}</i><div><b>${t.name}</b><span>${t.desc} \u00b7 ${t.gold} gold</span></div></div>`}).join('')}
 function renderLevel(){const li=A.levelOf(S.xp);$('lvv').textContent='Lv '+li.lv;$('xpf').style.width=Math.round(li.into/li.need*100)+'%';$('xpt').textContent=li.into+' / '+li.need+' XP'}
-function renderAll(){renderLevel();renderGold();renderLocker();renderUpg();renderTrophies()}
+function renderPad(){A.applyPad();const b=$('padtog');b.innerHTML='&#127918; Buttons: '+(S.pad?'On':'Off');b.setAttribute('aria-pressed',String(!!S.pad));b.title=S.pad?'On-screen buttons are shown under each game. Click to hide them if you use a keyboard.':'On-screen buttons are hidden. Click to show them so you can play without a keyboard.'}
+$('padtog').onclick=()=>{S.pad=!S.pad;A.save();renderPad()};
+function renderAll(){renderPad();renderLevel();renderGold();renderLocker();renderUpg();renderTrophies()}
 A.refreshHub=renderAll;
 
-function openClassic(){$('hub').hidden=true;$('classic').hidden=false;$('cframe').src='classic/index.html';setTimeout(()=>$('cframe').focus(),300)}
+function openClassic(){$('hub').hidden=true;$('classic').hidden=false;$('cframe').src='classic/index.html?pad='+(S.pad?1:0);setTimeout(()=>$('cframe').focus(),300)}
 $('cback').onclick=()=>{$('cframe').src='about:blank';$('classic').hidden=true;$('hub').hidden=false;renderAll()};
 
 renderAll();requestAnimationFrame(stageLoop);
