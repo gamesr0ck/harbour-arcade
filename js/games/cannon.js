@@ -13,7 +13,7 @@ A.register({
   pad:['left','up','right','jump'],jumpLabel:'Fire',topdown:true,powers:true,fmt:s=>['','4th','3rd','2nd','1st'][s]||'',
   thumb(c,w,h){c.fillStyle='#2a6f8f';c.fillRect(0,0,w,h);const ship=(x,y,col)=>{c.fillStyle='#6b4a36';c.beginPath();c.moveTo(x-16,y);c.lineTo(x+16,y);c.lineTo(x+11,y+8);c.lineTo(x-11,y+8);c.fill();c.fillStyle=col;c.beginPath();c.moveTo(x,y-18);c.lineTo(x+12,y-2);c.lineTo(x,y-2);c.fill()};
     ship(30,24,'#e8602c');ship(90,24,'#5b7fd1');ship(60,76,A.S.look.body||'#ffc93c');c.fillStyle='#14303a';c.beginPath();c.arc(70,48,4,0,7);c.fill();c.fillStyle='#ffffffaa';c.beginPath();c.arc(32,20,8,0,7);c.fill()},
-  create(env){
+  create(env){A.tune(RIVALS,{rate:'t'});
     const st=env.stats;
     const mk=(name,look,x,y,col)=>({name,look,x,y,home:y,col,hp:HP,out:false,vx:0,cd:1.5,dir:1,sink:0,face:1,hitT:0});
     const me=mk('You',env.look,W/2,0,env.look.body||'#ffc93c');me.isMe=true;me.hp=HP+1+st.hearts;me.max=150*st.speed;

@@ -25,7 +25,7 @@ A.register({
         if(pre>0){pre-=dt;env.pressed();return}
         if(done){env.pressed();K.y-=20*dt;return}
         t+=dt;PW.update(dt,true);
-        const f=PW.factor(K),rage=K.hp<HP/2?1.6:1;
+        const f=PW.factor(K)*A.cpu().s,rage=K.hp<HP/2?1.6:1;
         // kraken drifts
         K.x+=K.vx*rage*f*dt;if(K.x<70||K.x>W-70){K.vx=-K.vx;K.x=A.clamp(K.x,70,W-70)}
         if(f!==0){K.atk-=dt*Math.abs(f);if(K.atk<=0){K.atk=A.rnd(1.1,2)/rage;

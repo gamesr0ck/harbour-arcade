@@ -40,7 +40,7 @@ A.register({
     c.save();c.translate(80,46);A.drawAvatar(c,A.S.look,-1,0,false);c.restore();
     c.save();c.translate(36,30);c.scale(.8,.8);A.drawAvatar(c,RIVALS[2].look,1,0,false);c.restore();
     c.fillStyle='#fdf6e9';c.beginPath();c.arc(w-16,14,10,0,7);c.fill();c.strokeStyle='#0e2f3a';c.lineWidth=2;c.beginPath();c.moveTo(w-16,14);c.lineTo(w-16,8);c.moveTo(w-16,14);c.lineTo(w-11,14);c.stroke()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const plats=level(),st=env.stats;
     const xs=[40,120,200,280].sort(()=>Math.random()-.5);
     const me=climber('You',env.look,xs[0]);me.jv=BASEJ*Math.sqrt(st.jump);me.mv=BASEV*st.speed;me.isMe=true;me.airMax=st.air;

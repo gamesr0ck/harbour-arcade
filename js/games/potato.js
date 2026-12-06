@@ -16,7 +16,7 @@ A.register({
   pad:['left','up','down','right','jump'],jumpLabel:'Dash',topdown:true,powers:true,fmt:s=>['','4th','3rd','2nd','1st'][s]||'',
   thumb(c,w,h){c.fillStyle='#c8885a';c.fillRect(0,0,w,h);c.fillStyle='#b87a4e';for(let y=0;y<h;y+=12)c.fillRect(0,y,w,2);
     c.save();c.translate(36,60);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(86,52);A.drawAvatar(c,RIVALS[0].look,-1,0,false);c.restore();puffer(c,86,24,1.2,5)},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats;
     const mk=(name,look,x,y)=>({name,look,x,y,vx:0,vy:0,face:1,cd:0,dashT:0,out:false,fall:0,imm:0});
     const vh=env.viewH;

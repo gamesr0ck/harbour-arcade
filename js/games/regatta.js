@@ -22,7 +22,7 @@ A.register({
   thumb(c,w,h){c.fillStyle='#2a8a96';c.fillRect(0,0,w,h);c.fillStyle='#e9cf98';c.fillRect(0,0,10,h);c.fillRect(w-10,0,10,h);c.fillStyle='#7b9e62';c.fillRect(0,0,6,h);c.fillRect(w-6,0,6,h);
     c.fillStyle='#ffc93c';c.beginPath();c.moveTo(70,30);c.lineTo(80,40);c.lineTo(60,40);c.fill();c.fillStyle='#e8602c';c.beginPath();c.arc(44,24,6,0,7);c.fill();c.fillStyle='#fff';c.fillRect(38,23,12,2);
     hull(c,{x:40,sy:58,vx:0,look:A.S.look});hull(c,{x:86,sy:66,vx:0,look:RIVALS[2].look})},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats;
     const mk=(name,look,x)=>({name,look,x,y:0,v:0,vx:0,base:BASEV,hit:0,boost:0,fin:0,wan:x,wt:0});
     const xs=[70,140,220,290].sort(()=>Math.random()-.5);

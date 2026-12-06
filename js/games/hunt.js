@@ -13,7 +13,7 @@ A.register({
   pad:['left','up','down','right','jump'],jumpLabel:'Dash',topdown:true,powers:true,fmt:s=>s+' pts',
   thumb(c,w,h){c.fillStyle='#e9cf98';c.fillRect(0,0,w,h);c.fillStyle='#2a8a96';c.fillRect(0,0,w,14);c.fillStyle='#8a6247';c.fillRect(70,40,20,14);c.fillStyle='#6b4a36';c.fillRect(70,36,20,6);c.fillStyle='#ffc93c';c.fillRect(70,44,20,2);
     c.save();c.translate(40,70);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(100,70);A.drawAvatar(c,RIVALS[0].look,-1,0,false);c.restore()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats;
     const mk=(name,look,x,y)=>({name,look,x,y,vx:0,vy:0,face:1,cd:0,dashT:0,pts:0,acc:0,dash:300});
     const me=mk('You',env.look,W/2,0);me.isMe=true;me.acc=BASEACC*st.speed;me.dash=320*Math.sqrt(st.jump);

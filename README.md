@@ -73,6 +73,10 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Sled Slalom | 60 s downhill: pass gates for +1 s, missed gates cost 3 s, rocks and snowmen stun you. | 2 per gate plus 1 per 200 m |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
+## CPU difficulty
+
+Every game with CPU opponents (and the Kraken) has a "How good are the CPUs?" picker on its start card: Easy, Normal, Hard or Super, remembered per game. It scales the CPUs' speed, reaction time and mistakes through `Arcade.tune(RIVALS)` (`js/core.js`). Gold is multiplied by 0.7 / 1 / 1.3 / 1.6.
+
 ## Upgrades and avatar
 
 Everything you buy lives on a separate **Shop** screen ("Open the shop" on the arcade screen, or Shop in the header), with tabs for Coats, Hats, Faces, Pets and Upgrades and a live preview of your climber. Trophies have their own screen too (Trophies button in the header, showing how many you have), with a progress bar and All / Earned / Still to get filters. The arcade screen itself shows your climber and the games, with a "Play a random game" button above the list.

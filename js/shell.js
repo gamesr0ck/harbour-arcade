@@ -34,15 +34,16 @@ A.open=(id,picked)=>{
   const lm=A.S.mode&&A.S.mode[id];if(!picked&&lm&&A.games.some(g=>g.id===lm))id=lm;
   def=A.games.find(g=>g.id===id);if(!def)return;
   hub.hidden=true;play.hidden=false;$('gname').textContent=def.name;buildPad();resize();clearKeys();
-  inst=def.create(env);state='menu';renderHud(true);
-  card.innerHTML=`<h2>${def.name}</h2><p>${def.blurb}</p><ul>${def.how.map(h=>`<li>${h}</li>`).join('')}${def.powers?powerLine():''}</ul>${def.modes?`<div class="modes">${def.modes.map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===def.id}">${l}</button>`).join('')}</div>`:''}${def.sizes?`<div class="sizelbl">Board size</div><div class="modes">${def.sizes.map(([s,l],i)=>`<button data-s="${i}" aria-pressed="${i===A.boardSize(def.sizeKey||def.id)}">${l}</button>`).join('')}</div>`:''}<button class="go" id="go">Play</button><div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard. Tap ‹ Arcade to pause.':'P or Esc pauses'}</div><button class="padsw" id="padsw">${A.S.pad?'Hide on-screen buttons':'Show on-screen buttons (play without a keyboard)'}</button>`;
+  A.curId=def.id;inst=def.create(env);state='menu';renderHud(true);
+  card.innerHTML=`<h2>${def.name}</h2><p>${def.blurb}</p><ul>${def.how.map(h=>`<li>${h}</li>`).join('')}${def.powers?powerLine():''}</ul>${def.modes?`<div class="modes">${def.modes.map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===def.id}">${l}</button>`).join('')}</div>`:''}${def.sizes?`<div class="sizelbl">Board size</div><div class="modes">${def.sizes.map(([s,l],i)=>`<button data-s="${i}" aria-pressed="${i===A.boardSize(def.sizeKey||def.id)}">${l}</button>`).join('')}</div>`:''}${A.CPU_GAMES.includes(def.id)?`<div class="sizelbl">How good are the CPUs?</div><div class="modes">${A.CPU_LV.map(([l],i)=>`<button data-c="${i}" aria-pressed="${i===A.cpuLvOf(def.id)}">${l}</button>`).join('')}</div><div class="sizelbl">Gold \u00d7${A.CPU_LV[A.cpuLvOf(def.id)][1].g}</div>`:''}<button class="go" id="go">Play</button><div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard. Tap ‹ Arcade to pause.':'P or Esc pauses'}</div><button class="padsw" id="padsw">${A.S.pad?'Hide on-screen buttons':'Show on-screen buttons (play without a keyboard)'}</button>`;
   ov.hidden=false;$('go').onclick=start;$('go').focus();$('padsw').onclick=()=>{A.S.pad=!A.S.pad;A.save();A.applyPad();A.open(def.id,true)};
+  for(const b of card.querySelectorAll('[data-c]'))b.onclick=()=>{A.S.cpuLv=A.S.cpuLv||{};A.S.cpuLv[def.id]=+b.dataset.c;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-s]'))b.onclick=()=>{A.S.size=A.S.size||{};A.S.size[def.sizeKey||def.id]=+b.dataset.s;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-m]'))b.onclick=()=>{if(b.dataset.m===def.id)return;const g=def.modes[0][0];A.S.mode=A.S.mode||{};A.S.mode[g]=b.dataset.m;A.save();A.open(b.dataset.m,true)};
 };
 function powerLine(){const st=A.stats(),p=[];if(st.ice)p.push(`E: ice blast \u00d7${st.ice}`);if(st.storm)p.push(`Q: storm cloud \u00d7${st.storm}`);if(st.turbo)p.push(`R: turbo \u00d7${st.turbo}`);if(st.zap)p.push(`F: lightning \u00d7${st.zap}`);if(st.mega)p.push(`G: mega freeze \u00d7${st.mega}`);if(st.ink)p.push(`V: ink \u00d7${st.ink}`);if(st.whirl)p.push(`T: whirlpool \u00d7${st.whirl}`);if(st.shield)p.push(`shield blocks ${st.shield}`);
   return`<li>${p.length?'Power-ups: '+p.join(', '):'Buy power-ups in the arcade to freeze your rivals'}</li>`}
-function start(){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();resize();clearKeys();inst=def.create(env);ov.hidden=true;state='play';acc=0;last=performance.now();renderHud(true);cv.focus&&cv.focus()}
+function start(){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();resize();clearKeys();A.curId=def.id;inst=def.create(env);ov.hidden=true;state='play';acc=0;last=performance.now();renderHud(true);cv.focus&&cv.focus()}
 function close(){state='idle';inst=null;def=null;clearKeys();play.hidden=true;hub.hidden=false;A.refreshHub&&A.refreshHub()}
 $('back').onclick=()=>{if(state==='play'){pause();return}close()};
 // Buttons on a card that pops up mid-game ignore taps and keys for a moment, so a tap or key meant for the game can't hit them.
@@ -51,7 +52,7 @@ function armCard(first){const bs=[...card.querySelectorAll('button')];for(const 
 
 function finish(r){
   if(state!=='play')return;state='over';
-  const lucky=A.stats().double>0&&Math.random()<.08*A.stats().double,gold=Math.max(0,Math.round((r.gold+5*A.stats().map)*A.stats().luck))*(lucky?2:1);A.S.gold+=gold;
+  const lucky=A.stats().double>0&&Math.random()<.08*A.stats().double,gold=Math.max(0,Math.round((r.gold*(A.CPU_GAMES.includes(def.id)?A.cpu().g:1)+5*A.stats().map)*A.stats().luck))*(lucky?2:1);A.S.gold+=gold;
   const prev=A.S.best[def.id]||0,nb=r.score>prev;if(nb)A.S.best[def.id]=r.score;
   const lvl=A.gainXP(20+([0,30,15,5][r.place]||0)+Math.min(60,Math.round(gold/2))+(nb?10:0)),li=A.levelOf(A.S.xp);const troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared});A.save();A.lastGain=(A.lastGain||0)+gold;
   renderHud(true);

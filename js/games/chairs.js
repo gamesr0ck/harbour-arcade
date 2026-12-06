@@ -14,7 +14,7 @@ A.register({
   thumb(c,w,h){c.fillStyle='#c8885a';c.fillRect(0,0,w,h);A.drawCrate(c,{x:30,y:40,w:18,h:16,c:'#2a7f8f'});A.drawCrate(c,{x:72,y:30,w:18,h:16,c:'#c8553d'});
     c.save();c.translate(39,40);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(100,66);A.drawAvatar(c,RIVALS[1].look,-1,0,false);c.restore();
     c.fillStyle='#14303a';c.font='800 16px sans-serif';c.fillText('♪',8,20);c.fillText('♫',100,18)},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats;
     const mk=(name,look)=>({name,look,x:A.rnd(40,W-40),y:A.rnd(120,env.viewH-60),vx:0,vy:0,face:1,cd:0,dashT:0,out:false,seat:null,wait:0,ang:Math.random()*6});
     const me=mk('You',env.look);me.isMe=true;me.acc=BASEACC*st.speed;me.dash=330*Math.sqrt(st.jump);

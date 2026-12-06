@@ -27,7 +27,7 @@ A.register({
   thumb(c,w,h){c.fillStyle='#f2dcae';c.fillRect(0,0,w,h);c.fillStyle='#2a8a96';c.fillRect(0,0,w,14);c.fillStyle='#e9f6f4';c.fillRect(0,12,w,3);
     shell(c,24,40,false);shell(c,86,66,false);shell(c,60,30,true);crab(c,90,36,0);
     c.save();c.translate(40,72);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(70,52);c.scale(.85,.85);A.drawAvatar(c,RIVALS[0].look,-1,0,false);c.restore()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats;
     const mk=(name,look,x,y)=>({name,look,x,y,vx:0,vy:0,face:1,n:0,stun:0,cd:0,dashT:0,tgt:null,rt:0});
     const me=mk('You',env.look,W/2,0);me.isMe=true;me.acc=BASEACC*st.speed;me.dash=BASEDASH*Math.sqrt(st.jump);
