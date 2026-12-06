@@ -115,6 +115,7 @@ button:disabled{cursor:not-allowed}
 .pwrow{display:flex;gap:8px;width:100%}
 .pad .pw{background:#bfe9ee33;font-size:16px;min-height:42px}
 body:not(.padoff) .pad{display:flex}
+.sizelbl{font:800 13px/1 Nunito,sans-serif;color:#5b7076;margin:2px 0 6px}
 .padtog{background:var(--panel);color:inherit;border-radius:999px;padding:6px 14px;font:800 14px/1 Nunito,sans-serif;min-height:40px;box-shadow:0 4px 0 var(--line)}
 .card .padsw{background:none;color:#2a6f8f;font:800 13px/1 Nunito,sans-serif;min-height:32px;margin-top:6px;text-decoration:underline}
 @media(max-width:400px){.gtop h1{font-size:18px}.stat b{font-size:20px}.gcard{grid-template-columns:96px minmax(0,1fr)}.gcard canvas{width:96px;height:70px}}

@@ -1,6 +1,6 @@
 // Cube Paint: a floor of cubes. Every cube you walk on turns your colour. Most cubes painted after 60 seconds wins.
 (()=>{
-const A=Arcade,W=A.W,TIME=60,CELL=36,COLS=9,BASEACC=950;
+const A=Arcade,W=A.W,CELL=36,BASEACC=950,SIZES=[[9,1,60],[14,1.7,75],[20,2.4,90]];
 const RIVALS=[
   {name:'Pip',look:{body:'#e8602c',hat:'beanie'},pace:.58},
   {name:'Marlo',look:{body:'#5b7fd1',hat:'cap'},pace:.64},
@@ -10,21 +10,22 @@ const ALT=['#c46a8a','#33415c','#2a9d8f','#f2a541','#9a6fd1','#e8602c','#5b7fd1'
 const hex=c=>{const n=parseInt(c.slice(1),16);return[n>>16,n>>8&255,n&255]};
 const close=(a,b)=>{const x=hex(a),y=hex(b);return Math.abs(x[0]-y[0])+Math.abs(x[1]-y[1])+Math.abs(x[2]-y[2])<120};
 A.register({
-  id:'paint',modes:[['paint','Floor grid'],['paintjump','Jump board']],name:'Cube Paint',tag:'Two modes: walk a floor grid or jump between floating cubes. Paint the most to win!',
-  blurb:'Pick a mode below: walk around a floor grid, or jump between floating cubes. Every cube you step on turns your colour, even ones the CPUs already painted. Grab paint bombs to colour a whole patch at once. Most cubes after 60 seconds wins.',
+  id:'paint',sizes:[['Normal','Normal'],['Big','Big'],['Huge','Huge']],sizeKey:'paint',modes:[['paint','Floor grid'],['paintjump','Jump board']],name:'Cube Paint',tag:'Two modes: walk a floor grid or jump between floating cubes. Paint the most to win!',
+  blurb:'Pick a mode below: walk around a floor grid, or jump between floating cubes. Every cube you step on turns your colour, even ones the CPUs already painted. Grab paint bombs to colour a whole patch at once. Most cubes when time runs out wins. Pick a Big or Huge board for a giant level that scrolls as you move (with more time).',
   how:['Move with arrow keys or WASD','Dash with Space or Shift','Paint bombs colour every cube around you','Power-ups work here: freeze a rival to stop their painting'],
   pad:['left','up','down','right','jump'],jumpLabel:'Dash',topdown:true,powers:true,fmt:s=>s+(s===1?' cube':' cubes'),
   thumb(c,w,h){const cols=['#ffc93c','#e8602c','#5b7fd1','#7b9e62','#e9dcc0'];for(let y=0;y<5;y++)for(let x=0;x<7;x++){const col=cols[(x*3+y*5+(x*y))%5];c.fillStyle=A.shade(col,-.25);c.fillRect(x*17,y*17+6,17,17);c.fillStyle=col;c.fillRect(x*17,y*17,16,15)}
     c.save();c.translate(40,58);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(90,40);A.drawAvatar(c,RIVALS[1].look,-1,0,false);c.restore()},
   create(env){
+    const SZ=SIZES[A.boardSize('paint')],COLS=SZ[0],TIME=SZ[2],BIG=COLS>9;
     const st=env.stats,myCol=env.look.body||'#ffc93c';
     const used=[myCol];const pickCol=c=>{if(!used.some(u=>close(u,c))){used.push(c);return c}const a=ALT.find(x=>!used.some(u=>close(u,x)));used.push(a);return a};
     const mk=(name,look,col)=>({name,look,col,x:0,y:0,vx:0,vy:0,face:1,n:0,cd:0,dashT:0,tgt:null,rt:0});
     const me=mk('You',env.look,myCol);me.isMe=true;me.acc=BASEACC*st.speed;me.dash=330*Math.sqrt(st.jump);
     const cpus=RIVALS.map(r=>{const b=mk(r.name,r.look,pickCol(r.look.body));b.ai=r;b.acc=BASEACC*r.pace;b.dash=330;return b});
     const all=[me,...cpus];
-    let time=TIME,pre=1.6,done=false,parts=[],bombs=[],bombT=5,rows=0,top=0,left=0,grid=[],built=0,pops=[];
-    function build(){const vh=env.viewH;rows=Math.max(8,Math.floor((vh-70)/CELL));top=Math.round((vh-rows*CELL)/2)+6;left=(W-COLS*CELL)/2;grid=new Array(rows*COLS).fill(null);built=vh;
+    let time=TIME,pre=1.6,done=false,parts=[],bombs=[],bombT=5,rows=0,top=0,left=0,grid=[],built=0,pops=[],camX=0,camY=0,worldW=W,worldH=0;
+    function build(){const vh=env.viewH;rows=Math.round(Math.max(8,Math.floor((vh-70)/CELL))*SZ[1]);if(BIG){left=12;top=34;worldW=COLS*CELL+24;worldH=top+rows*CELL+24}else{top=Math.round((vh-rows*CELL)/2)+6;left=(W-COLS*CELL)/2;worldW=W;worldH=vh}grid=new Array(rows*COLS).fill(null);built=vh;
       const spots=[[0,0],[COLS-1,0],[0,rows-1],[COLS-1,rows-1]].sort(()=>Math.random()-.5);
       all.forEach((b,i)=>{b.x=left+(spots[i][0]+.5)*CELL;b.y=top+(spots[i][1]+.5)*CELL+8})}
     build();
@@ -69,13 +70,15 @@ A.register({
             A.puff(parts,q.x,q.y,24,b.col,200);pops.push({x:q.x,y:q.y-20,t:0,txt:b.isMe?'Splat!':b.name+' splat!'})}}
         for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>0&&d<22){const o=(22-d)/2;a.x-=dx/d*o;a.y-=dy/d*o;b.x+=dx/d*o;b.y+=dy/d*o}}
         bombs=bombs.filter(q=>!q.got);
-        bombT-=dt;if(bombT<=0&&bombs.length<2){bombT=A.rnd(4,7);const c=cen(Math.random()*grid.length|0);bombs.push({x:c.x,y:c.y-8})}
+        bombT-=dt;if(bombT<=0&&bombs.length<(BIG?COLS/3|0:2)){bombT=A.rnd(4,7);const c=cen(Math.random()*grid.length|0);bombs.push({x:c.x,y:c.y-8})}
         if(time<=0){time=0;finish()}
       },
       hud(){return[['time',Math.ceil(time)+'s'],['cubes',String(me.n)]]},
       draw(ctx,vh){
         const tt=performance.now()/1000;
         const g=ctx.createLinearGradient(0,0,0,vh);g.addColorStop(0,'#173c4a');g.addColorStop(1,'#0b1c24');ctx.fillStyle=g;ctx.fillRect(0,0,W,vh);
+        // big boards scroll: the camera follows you
+        if(BIG){camX+=(A.clamp(me.x-W/2,0,Math.max(0,worldW-W))-camX)*.15;camY+=(A.clamp(me.y-vh/2,0,Math.max(0,worldH-vh))-camY)*.15}ctx.save();ctx.translate(-Math.round(camX),-Math.round(camY));
         for(let r=0;r<rows;r++)for(let c=0;c<COLS;c++){const i=r*COLS+c,x=left+c*CELL,y=top+r*CELL,o=grid[i],col=o?o.col:((r+c)%2?'#e9dcc0':'#dccfb2');
           ctx.fillStyle=A.shade(col,-.3);ctx.fillRect(x+1,y+CELL-6,CELL-2,8);ctx.fillStyle=col;ctx.fillRect(x+1,y+1,CELL-2,CELL-6);
           ctx.fillStyle='#ffffff40';ctx.fillRect(x+1,y+1,CELL-2,3);ctx.fillStyle='#00000018';ctx.fillRect(x+CELL-4,y+1,3,CELL-6)}
@@ -87,9 +90,14 @@ A.register({
           ctx.fillStyle=b.col;ctx.beginPath();ctx.roundRect(b.x-18,b.y-50-(['antenna','beanie'].includes(b.look.hat)?6:0),36,13,6);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(b.isMe?'You':b.name,b.x,b.y-40-(['antenna','beanie'].includes(b.look.hat)?6:0))}
         A.drawParts(ctx,parts);PW.draw(ctx);
         ctx.font='400 18px "Lilita One",sans-serif';for(const p of pops){ctx.globalAlpha=1-p.t/.9;ctx.fillStyle='#ffe48a';ctx.fillText(p.txt,p.x,p.y-p.t*30)}ctx.globalAlpha=1;
+        ctx.restore();
+        if(BIG){ctx.globalAlpha=.6;// mini map
+          const mw=COLS*3,mh=rows*3,mx=W-mw-8,my=vh-mh-8;ctx.fillStyle='#0e2f3acc';ctx.fillRect(mx-3,my-3,mw+6,mh+6);for(let i=0;i<grid.length;i++){ctx.fillStyle=grid[i]?grid[i].col:'#dccfb2';ctx.fillRect(mx+(i%COLS)*3,my+(i/COLS|0)*3,3,3)}
+          for(const b of all){ctx.fillStyle=b.isMe?'#fff':'#14303a';ctx.fillRect(mx+(b.x-left)/CELL*3-1.5,my+(b.y-8-top)/CELL*3-1.5,3,3)}ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(mx+(camX-left)/CELL*3,my+(camY-top)/CELL*3,W/CELL*3,vh/CELL*3)}
+        ctx.globalAlpha=1;
         // share bar
         const tot=grid.length;let x=8;for(const b of [...all].sort((p,q)=>q.n-p.n)){const w=(W-16)*b.n/tot;ctx.fillStyle=b.col;ctx.fillRect(x,6,w,8);x+=w}ctx.fillStyle='#ffffff30';ctx.fillRect(x,6,W-8-x,8);
-        PW.drawBar(ctx,8,top-24>18?18:vh-24);
+        PW.drawBar(ctx,8,BIG?18:top-24>18?18:vh-24);
         const banner=(t,s)=>{ctx.font=`400 ${s}px "Lilita One",sans-serif`;ctx.lineWidth=6;ctx.strokeStyle='#0e2f3a';ctx.strokeText(t,W/2,vh*.4);ctx.fillStyle='#ffc93c';ctx.fillText(t,W/2,vh*.4)};
         if(pre>0)banner(pre>.5?'Ready...':'Paint!',44);else if(done)banner("Time's up!",44);
         else if(time<10){ctx.font='400 64px "Lilita One",sans-serif';ctx.fillStyle=`rgba(255,255,255,${.25+.2*(time%1)})`;ctx.fillText(Math.ceil(time),W/2,vh*.3)}

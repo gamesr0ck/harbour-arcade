@@ -15,6 +15,7 @@ try{
 A.S=S;
 // On-screen buttons are shown by default so every game works with just a mouse or touch.
 if(S.pad===undefined)S.pad=true;
+A.boardSize=k=>Math.max(0,Math.min(2,(S.size&&S.size[k])|0));
 A.applyPad=()=>document.body.classList.toggle('padoff',!S.pad);
 A.save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
