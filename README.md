@@ -63,6 +63,9 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Crab Pong | 1v1 table tennis vs a CPU crab, first to 5; each win brings a tougher rival. Power-ups work. | 6 per point, +40 for a win |
 | Iceberg Blaster | Spin, thrust and blast drifting icebergs that split into smaller chunks; screen wraps. Waves. | 1 per 120 points |
 | Mini Golf Pier | Six holes of crazy golf: aim, hold to charge, release to putt. Sand slows, water costs a shot. | 2 per point (5 per hole at par) |
+| Fish Keepaway | Grab the big fish and keep it from 3 CPUs; holding it scores every second. Bump or dash into the holder to steal it. Power-ups work. | 2 per point plus place bonus |
+| Crate Pusher | Six push-the-crates puzzles (verified solvable); you can push but not pull, with undo. 4 minutes for all six. | 15 per puzzle plus a moves bonus |
+| Cannonball Dodge | Dodge cannonballs (with edge warnings) and mortars (with landing circles); grab coins. Gets heavier over time. | 0.8 per second plus 2 per coin |
 | Lantern Pairs | Memory matching across three boards in 100 seconds. | 2 per pair, plus a time bonus |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
@@ -118,6 +121,10 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
     - **Shrink ray** (2 levels): the nearest rival runs slowly for 5 s, every 15 s (8 s).
     - **Blizzard** (2 levels): slows every rival and freezes one, every 20 s (10 s).
     - **Sleepy dust** (2 levels): a random rival nods off for a moment every 10 s (6 s).
+    - **Vortex** (2 levels): spins every rival round, every 20 s (12 s).
+    - **Quicksand** (2 levels): a random rival sinks and slows, every 12 s (8 s).
+    - **Stink bomb** (2 levels): slows and confuses every rival near you, every 9 s (6 s).
+    - **Echo charm** (3 levels): 30% chance per level that a power-up you use keeps its charge.
     - **Sticky trail** (2 levels): you leave seaweed goo that slows rivals who step in it.
   - **Deep freeze** (2 levels): your ice freezes 3 seconds longer per level.
   - **Mirror shield** (passive): ice your shield blocks bounces back at the thrower.
@@ -126,11 +133,11 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 ## Levels
 
-Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against CPUs, up to +60 from the gold you won, and +10 for a new best. Level n needs 100 + 40×(n−1) XP. Each level up pays 20 × level gold and adds +1% gold from every game. Some looks unlock by level instead of gold: Laurel wreath (5), Little comet pet (10), Star halo (15), Golden crab pet (20), Legend crown (25), Cosmic helmet (30), Tiny UFO pet (35), Fire crown (40), Mini kraken pet (45), Tide crown (50), Sea king trident (55), Star whale pet (60), Aurora crown (65), Ice dragon pet (70), Diamond crown (75), Unicorn fish pet (80). The level and XP bar sit next to the gold purse; XP is saved as `xp` in the save data.
+Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against CPUs, up to +60 from the gold you won, and +10 for a new best. Level n needs 100 + 40×(n−1) XP. Each level up pays 20 × level gold and adds +1% gold from every game. Some looks unlock by level instead of gold: Laurel wreath (5), Little comet pet (10), Star halo (15), Golden crab pet (20), Legend crown (25), Cosmic helmet (30), Tiny UFO pet (35), Fire crown (40), Mini kraken pet (45), Tide crown (50), Sea king trident (55), Star whale pet (60), Aurora crown (65), Ice dragon pet (70), Diamond crown (75), Unicorn fish pet (80), Star crown (85), Sea serpent pet (90). The level and XP bar sit next to the gold purse; XP is saved as `xp` in the save data.
 
 ## Trophies
 
-71 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
+76 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
 
 ## Layout
 
