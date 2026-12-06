@@ -75,7 +75,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 ## Upgrades and avatar
 
-Everything you buy lives on a separate **Shop** screen ("Open the shop" on the arcade screen, or Shop in the header), with tabs for Coats, Hats, Faces, Pets and Upgrades and a live preview of your climber. The arcade screen itself shows your climber, the games and trophies.
+Everything you buy lives on a separate **Shop** screen ("Open the shop" on the arcade screen, or Shop in the header), with tabs for Coats, Hats, Faces, Pets and Upgrades and a live preview of your climber. Trophies have their own screen too (Trophies button in the header, showing how many you have), with a progress bar and All / Earned / Still to get filters. The arcade screen itself shows your climber and the games, with a "Play a random game" button above the list.
 
 
 - **Spring boots** (8 levels): higher jumps (and stronger raft dash), +7% per level.

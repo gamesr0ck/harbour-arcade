@@ -89,9 +89,12 @@ function renderUpg(){
   for(const b of $('upgs').querySelectorAll('.buyb'))b.onclick=()=>{const u=A.UPG.find(x=>x.id===b.dataset.u),lv=S.upg[u.id],cost=u.cost[lv];
     if(lv>=u.cost.length||S.gold<cost)return;S.gold-=cost;S.upg[u.id]++;A.save();renderAll()};
 }
-function renderGold(){$('goldv').textContent=$('goldv2').textContent=S.gold;if(S.gold>shown)for(const p of [purse,spurse]){p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}shown=S.gold}
-function renderTrophies(){const T=A.TROPHIES,n=T.filter(t=>S.trophies[t.id]).length;$('tcount').textContent=n+' of '+T.length;
-  $('tlist').innerHTML=T.map(t=>{const got=!!S.trophies[t.id];return`<div class="tr ${got?'got':''}"><i>${got?'\u2713':'?'}</i><div><b>${t.name}</b><span>${t.desc} \u00b7 ${t.gold} gold</span></div></div>`}).join('')}
+function renderGold(){$('goldv').textContent=$('goldv2').textContent=$('goldv3').textContent=S.gold;if(S.gold>shown)for(const p of [purse,spurse]){p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}shown=S.gold}
+let tf='all';
+function renderTrophies(){const T=A.TROPHIES,n=T.filter(t=>S.trophies[t.id]).length;$('tcount').textContent=n+' of '+T.length+' earned';$('tcount2').textContent=n+'/'+T.length;$('tbarf').style.width=Math.round(n/T.length*100)+'%';
+  for(const b of $('ttabs').children)b.setAttribute('aria-pressed',String(b.dataset.f===tf));
+  const L=T.filter(t=>tf==='all'||(tf==='got')===!!S.trophies[t.id]);
+  $('tlist').innerHTML=(L.length?'':'<p class="sub">'+(tf==='got'?'No trophies yet. Go play!':'You have them all!')+'</p>')+L.map(t=>{const got=!!S.trophies[t.id];return`<div class="tr ${got?'got':''}"><i>${got?'\u2713':'?'}</i><div><b>${t.name}</b><span>${t.desc} \u00b7 ${t.gold} gold</span></div></div>`}).join('')}
 function renderLevel(){const li=A.levelOf(S.xp);$('lvv').textContent='Lv '+li.lv;$('xpf').style.width=Math.round(li.into/li.need*100)+'%';$('xpt').textContent=li.into+' / '+li.need+' XP'}
 function renderPad(){A.applyPad();const b=$('padtog');b.innerHTML='&#127918; Buttons: '+(S.pad?'On':'Off');b.setAttribute('aria-pressed',String(!!S.pad));b.title=S.pad?'On-screen buttons are shown under each game. Click to hide them if you use a keyboard.':'On-screen buttons are hidden. Click to show them so you can play without a keyboard.'}
 $('padtog').onclick=()=>{S.pad=!S.pad;A.save();renderPad()};
@@ -107,6 +110,11 @@ function openShop(){$('hub').hidden=true;$('shop').hidden=false;$('shop').scroll
 function closeShop(){$('shop').hidden=true;$('hub').hidden=false;renderAll()}
 $('shopgo').onclick=$('shophd').onclick=openShop;$('sback').onclick=closeShop;
 A.openShop=openShop;
+$('rnd').onclick=()=>{const L=A.games.filter(g=>!g.hidden);A.open(L[Math.floor(Math.random()*L.length)].id)};
+for(const b of $('ttabs').children)b.onclick=()=>{tf=b.dataset.f;renderTrophies()};
+function openTrophies(){$('hub').hidden=true;$('troph').hidden=false;$('troph').scrollTop=0;renderAll()}
+$('trogo').onclick=$('trophd').onclick=openTrophies;
+$('tback').onclick=()=>{$('troph').hidden=true;$('hub').hidden=false;renderAll()};
 function openClassic(){$('hub').hidden=true;$('classic').hidden=false;$('cframe').src='classic/index.html?pad='+(S.pad?1:0);setTimeout(()=>$('cframe').focus(),300)}
 $('cback').onclick=()=>{$('cframe').src='about:blank';$('classic').hidden=true;$('hub').hidden=false;renderAll()};
 

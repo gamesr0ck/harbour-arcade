@@ -145,3 +145,11 @@ body:not(.padoff) .pad{display:flex}
 @media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr)}.spreview .stage{height:200px}.spreview{position:static}.glist{grid-template-columns:minmax(0,1fr)}}
 .locker .stage{height:280px}@media(max-width:760px){.locker .stage{height:200px}}
 @media(max-width:420px){.tabs{gap:4px}.tabs button{padding:6px 10px;font-size:15px}}
+
+/* trophy screen */
+.tscreen .top{justify-content:flex-start}.tscreen .top h1{flex:1}.tscreen .back{min-height:40px;border-radius:999px}
+.tpage{max-width:1000px;margin:0 auto}.tpage h2{font-size:26px;margin-bottom:8px}
+.tbar{height:12px;border-radius:6px;background:var(--chip);overflow:hidden;margin-bottom:12px}.tbar i{display:block;height:100%;background:linear-gradient(90deg,#ffc93c,#e8a11c)}
+#ttabs button[aria-pressed=true]{background:#2a9d8f;color:#fff}
+.lrow{justify-content:flex-start}#trophd small{color:var(--muted);font-size:12px}
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}.ghead h2{margin:0!important}.rnd{font-size:18px;padding:10px 18px}

@@ -13,6 +13,7 @@
   <header class="top">
     <h1>Harbour Arcade</h1>
     <div class="lvl" id="lvl" title="Your level"><b id="lvv">Lv 1</b><span class="xpbar"><i id="xpf"></i></span><span id="xpt">0 / 100 XP</span></div>
+    <button class="padtog" id="trophd">&#127942; Trophies <small id="tcount2"></small></button>
     <button class="padtog" id="shophd">&#128717; Shop</button>
     <button class="padtog" id="padtog" aria-pressed="true">&#127918; Buttons: On</button>
     <div class="purse" id="purse" title="Gold"><i class="coin"></i><b id="goldv">0</b><span>gold</span></div>
@@ -23,17 +24,12 @@
       <div class="dress">
         <h2>Your climber</h2>
         <p class="sub">Coats, hats, faces, pets and upgrades are all in the shop. Spend the gold you win in games there.</p>
-        <button class="go shopgo" id="shopgo">&#128717; Open the shop</button>
+        <div class="row lrow"><button class="go shopgo" id="shopgo">&#128717; Open the shop</button><button class="alt shopgo" id="trogo">&#127942; Trophies</button></div>
       </div>
     </section>
     <section class="games">
-      <h2>Games</h2>
+      <div class="ghead"><h2>Games</h2><button class="go rnd" id="rnd">&#127922; Play a random game</button></div>
       <div class="glist" id="glist"></div>
-    </section>
-    <section class="trophies panel">
-      <h2>Trophies <small id="tcount"></small></h2>
-      <p class="sub">Each trophy pays out gold the moment you earn it.</p>
-      <div class="tlist" id="tlist"></div>
     </section>
   </div>
   <p class="foot">Progress is saved in this browser.</p>
@@ -58,6 +54,21 @@
       <div class="pane" data-p="upgs"><p class="sub">Spend gold to get better in every game. Gold comes from doing well: higher climbs, more stars, better places.</p><div id="upgs"></div></div>
     </section>
   </div>
+</section>
+
+<section id="troph" class="hub tscreen" hidden>
+  <header class="top">
+    <button class="back" id="tback" aria-label="Back to the arcade">&#8249; Arcade</button>
+    <h1>Trophies</h1>
+    <div class="purse" title="Gold"><i class="coin"></i><b id="goldv3">0</b><span>gold</span></div>
+  </header>
+  <section class="trophies panel tpage">
+    <h2><span id="tcount"></span></h2>
+    <div class="tbar"><i id="tbarf"></i></div>
+    <p class="sub">Each trophy pays out gold the moment you earn it.</p>
+    <nav class="tabs" id="ttabs"><button data-f="all">All</button><button data-f="got">Earned</button><button data-f="todo">Still to get</button></nav>
+    <div class="tlist" id="tlist"></div>
+  </section>
 </section>
 
 <section id="play" class="play" hidden>
