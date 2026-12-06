@@ -111,7 +111,7 @@ A.register=g=>A.games.push(g);
 // Trophies: checked after every game in shell.js. ev = {game, place, score, cleared}
 if(!S.trophies||typeof S.trophies!=='object')S.trophies={};if(!S.stat||typeof S.stat!=='object')S.stat={};
 S.stat=Object.assign({plays:0,wins:0,played:[]},S.stat);
-const CPU=['climb','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway'];
+const CPU=['climb','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw'];
 A.TROPHIES=[
   {id:'first',name:'First splash',desc:'Finish any game',gold:25,test:e=>true},
   {id:'win1',name:'Beat the CPUs',desc:'Win any game against CPUs',gold:50,test:e=>CPU.includes(e.game)&&e.place===1},
@@ -185,6 +185,10 @@ A.TROPHIES=[
   {id:'dodge60',name:'Unsinkable',desc:'Survive 60 seconds in Cannonball Dodge',gold:100,test:e=>e.game==='dodge'&&e.score>=60},
   {id:'autos35',name:'Gadget galaxy',desc:'Own thirty-five automatic upgrades',gold:1500,test:()=>A.UPG.filter(u=>u.auto&&S.upg[u.id]>0).length>=35},
   {id:'lv90',name:'Harbour immortal',desc:'Reach level 90',gold:3500,test:()=>A.level()>=90},
+  {id:'sumo',name:'Yokozuna',desc:'Beat Juno, the heaviest Crab Sumo rival',gold:120,test:e=>e.game==='sumo'&&e.place===1&&(S.stat.sumoWins||0)>=3},
+  {id:'quickdraw',name:'Lightning reflexes',desc:'Win Quick Draw Fishing',gold:70,test:e=>e.game==='quickdraw'&&e.place===1},
+  {id:'rope200',name:'Daredevil',desc:'Walk 300 m in Tightrope Walk',gold:100,test:e=>e.game==='rope'&&e.score>=300},
+  {id:'slalom40',name:'Snow champion',desc:'Pass 40 gates in Sled Slalom',gold:100,test:e=>e.game==='slalom'&&e.score>=40},
   {id:'rich',name:'Treasure chest',desc:'Have 1000 gold at once',gold:100,test:()=>S.gold>=1000},
   {id:'shop',name:'Dressed up',desc:'Own 15 hats, faces, coats or pets',gold:120,test:()=>S.owned.length>=17},
   {id:'all',name:'Arcade regular',desc:'Play every game at least once',gold:250,test:()=>A.games.filter(g=>!g.hidden).every(g=>S.stat.played.includes(g.id))},

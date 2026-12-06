@@ -67,6 +67,10 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Crate Pusher | Six push-the-crates puzzles (verified solvable); you can push but not pull, with undo. 4 minutes for all six. | 15 per puzzle plus a moves bonus |
 | Cannonball Dodge | Dodge cannonballs (with edge warnings) and mortars (with landing circles); grab coins. Gets heavier over time. | 0.8 per second plus 2 per coin |
 | Lantern Pairs | Memory matching across three boards in 100 seconds. | 2 per pair, plus a time bonus |
+| Crab Sumo | 1v1 sumo vs a CPU in a rope ring: push and dash to shove them out. First to 3 rounds; each rival is heavier. Power-ups work. | 12 per round won, plus 40 for a win |
+| Quick Draw Fishing | Four anglers, 10 rounds: strike the moment the "!" appears. Too early and you sit out the round. | 5 per fish plus place bonus |
+| Tightrope Walk | Keep your balance on a rope between masts while gusts push you. 3 hearts. | 1 per 4 m |
+| Sled Slalom | 60 s downhill: pass gates for +1 s, missed gates cost 3 s, rocks and snowmen stun you. | 2 per gate plus 1 per 200 m |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
 ## Upgrades and avatar
@@ -137,7 +141,7 @@ Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against 
 
 ## Trophies
 
-76 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
+80 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
 
 ## Layout
 
