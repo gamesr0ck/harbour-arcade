@@ -60,6 +60,9 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Eel Trails | Four eels leave trails; touch one or the wall and you're out. 3 rounds vs 3 CPUs, points for surviving. Power-ups work. | 6 per point plus place bonus |
 | Barnacle Breaker | Bounce a pearl off your surfboard to knock barnacles off the hull. Wide board, triple pearl and extra-life drops. | 1 per 30 points |
 | Shell Swap | Swap neighbouring shells to make lines of 3+; combos multiply, lines of 4+ add 2 s. 60 s. Tap or keyboard cursor. | 1 per 40 points |
+| Crab Pong | 1v1 table tennis vs a CPU crab, first to 5; each win brings a tougher rival. Power-ups work. | 6 per point, +40 for a win |
+| Iceberg Blaster | Spin, thrust and blast drifting icebergs that split into smaller chunks; screen wraps. Waves. | 1 per 120 points |
+| Mini Golf Pier | Six holes of crazy golf: aim, hold to charge, release to putt. Sand slows, water costs a shot. | 2 per point (5 per hole at par) |
 | Lantern Pairs | Memory matching across three boards in 100 seconds. | 2 per pair, plus a time bonus |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
@@ -111,6 +114,10 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
     - **Mud puddles** (2 levels): you leave mud behind you that slows rivals.
     - **Siren song** (2 levels): confuses and slows the rival furthest from you every 15 s (10 s).
     - **Quick thaw** (3 levels): you thaw 20% faster per level when a CPU freezes you.
+    - **Crab army** (2 levels): two crabs scuttle off and pinch rivals every 16 s (10 s).
+    - **Shrink ray** (2 levels): the nearest rival runs slowly for 5 s, every 15 s (8 s).
+    - **Blizzard** (2 levels): slows every rival and freezes one, every 20 s (10 s).
+    - **Sleepy dust** (2 levels): a random rival nods off for a moment every 10 s (6 s).
     - **Sticky trail** (2 levels): you leave seaweed goo that slows rivals who step in it.
   - **Deep freeze** (2 levels): your ice freezes 3 seconds longer per level.
   - **Mirror shield** (passive): ice your shield blocks bounces back at the thrower.
@@ -119,11 +126,11 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 ## Levels
 
-Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against CPUs, up to +60 from the gold you won, and +10 for a new best. Level n needs 100 + 40×(n−1) XP. Each level up pays 20 × level gold and adds +1% gold from every game. Some looks unlock by level instead of gold: Laurel wreath (5), Little comet pet (10), Star halo (15), Golden crab pet (20), Legend crown (25), Cosmic helmet (30), Tiny UFO pet (35), Fire crown (40), Mini kraken pet (45), Tide crown (50), Sea king trident (55), Star whale pet (60), Aurora crown (65), Ice dragon pet (70). The level and XP bar sit next to the gold purse; XP is saved as `xp` in the save data.
+Every game gives XP: 20 for playing, +30 / +15 / +5 for 1st / 2nd / 3rd against CPUs, up to +60 from the gold you won, and +10 for a new best. Level n needs 100 + 40×(n−1) XP. Each level up pays 20 × level gold and adds +1% gold from every game. Some looks unlock by level instead of gold: Laurel wreath (5), Little comet pet (10), Star halo (15), Golden crab pet (20), Legend crown (25), Cosmic helmet (30), Tiny UFO pet (35), Fire crown (40), Mini kraken pet (45), Tide crown (50), Sea king trident (55), Star whale pet (60), Aurora crown (65), Ice dragon pet (70), Diamond crown (75), Unicorn fish pet (80). The level and XP bar sit next to the gold purse; XP is saved as `xp` in the save data.
 
 ## Trophies
 
-66 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
+71 trophies (in `Arcade.TROPHIES`, `js/core.js`) are checked after every game and pay gold when earned: win CPU games, reach height or score targets, play every game, own lots of items, max an upgrade, beat the Kraken.
 
 ## Layout
 
