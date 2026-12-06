@@ -75,6 +75,9 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 ## Upgrades and avatar
 
+Everything you buy lives on a separate **Shop** screen ("Open the shop" on the arcade screen, or Shop in the header), with tabs for Coats, Hats, Faces, Pets and Upgrades and a live preview of your climber. The arcade screen itself shows your climber, the games and trophies.
+
+
 - **Spring boots** (8 levels): higher jumps (and stronger raft dash), +7% per level.
 - **Quick laces** (8 levels): faster movement, +7% per level.
 - **Lucky charm** (8 levels): +15% gold per level.

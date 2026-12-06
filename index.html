@@ -13,6 +13,7 @@
   <header class="top">
     <h1>Harbour Arcade</h1>
     <div class="lvl" id="lvl" title="Your level"><b id="lvv">Lv 1</b><span class="xpbar"><i id="xpf"></i></span><span id="xpt">0 / 100 XP</span></div>
+    <button class="padtog" id="shophd">&#128717; Shop</button>
     <button class="padtog" id="padtog" aria-pressed="true">&#127918; Buttons: On</button>
     <div class="purse" id="purse" title="Gold"><i class="coin"></i><b id="goldv">0</b><span>gold</span></div>
   </header>
@@ -21,24 +22,13 @@
       <div class="stage"><canvas id="avc" aria-label="Your climber"></canvas></div>
       <div class="dress">
         <h2>Your climber</h2>
-        <div class="lab">Coat colour</div>
-        <div class="sw" id="bodies"></div>
-        <div class="lab">Hat</div>
-        <div class="hats" id="hats"></div>
-        <div class="lab">Face</div>
-        <div class="hats" id="faces"></div>
-        <div class="lab">Pet</div>
-        <div class="hats" id="pets"></div>
+        <p class="sub">Coats, hats, faces, pets and upgrades are all in the shop. Spend the gold you win in games there.</p>
+        <button class="go shopgo" id="shopgo">&#128717; Open the shop</button>
       </div>
     </section>
     <section class="games">
       <h2>Games</h2>
       <div class="glist" id="glist"></div>
-    </section>
-    <section class="upg panel">
-      <h2>Upgrades</h2>
-      <p class="sub">Spend gold to get better in every game. Gold comes from doing well: higher climbs, more stars, better places.</p>
-      <div id="upgs"></div>
     </section>
     <section class="trophies panel">
       <h2>Trophies <small id="tcount"></small></h2>
@@ -47,6 +37,27 @@
     </section>
   </div>
   <p class="foot">Progress is saved in this browser.</p>
+</section>
+
+<section id="shop" class="hub shop" hidden>
+  <header class="top">
+    <button class="back" id="sback" aria-label="Back to the arcade">&#8249; Arcade</button>
+    <h1>Shop</h1>
+    <div class="purse" id="spurse" title="Gold"><i class="coin"></i><b id="goldv2">0</b><span>gold</span></div>
+  </header>
+  <div class="sgrid">
+    <div class="spreview panel"><div class="stage"><canvas id="svc" aria-label="Your climber"></canvas></div></div>
+    <section class="panel spanel">
+      <nav class="tabs" id="tabs" role="tablist">
+        <button role="tab" data-t="coats">Coats</button><button role="tab" data-t="hats">Hats</button><button role="tab" data-t="faces">Faces</button><button role="tab" data-t="pets">Pets</button><button role="tab" data-t="upgs">Upgrades</button>
+      </nav>
+      <div class="pane" data-p="coats"><p class="sub">Tap a colour to wear it. Ones with a price tag cost gold the first time.</p><div class="sw" id="bodies"></div></div>
+      <div class="pane" data-p="hats"><div class="hats" id="hats"></div></div>
+      <div class="pane" data-p="faces"><div class="hats" id="faces"></div></div>
+      <div class="pane" data-p="pets"><div class="hats" id="pets"></div></div>
+      <div class="pane" data-p="upgs"><p class="sub">Spend gold to get better in every game. Gold comes from doing well: higher climbs, more stars, better places.</p><div id="upgs"></div></div>
+    </section>
+  </div>
 </section>
 
 <section id="play" class="play" hidden>

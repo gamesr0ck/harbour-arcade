@@ -1,15 +1,15 @@
 // The game-select hub: avatar locker, game list, upgrades shop, gold purse.
 (()=>{
 const A=Arcade,S=A.S,$=id=>document.getElementById(id);
-const avc=$('avc'),actx=avc.getContext('2d'),purse=$('purse');
+const purse=$('purse'),spurse=$('spurse');
 let shown=S.gold;
 
 function fitCanvas(c,cssW,cssH){const d=Math.min(devicePixelRatio||1,2);c.width=Math.round(cssW*d);c.height=Math.round(cssH*d);return d}
 
 // Big avatar on the dock at sunset
 let hop=0,hopV=0;
-function drawStage(now){
-  if($('hub').hidden)return;
+function drawStage(now,avc){
+  const actx=avc.getContext('2d');
   const r=avc.parentElement.getBoundingClientRect();if(!r.width)return;
   if(avc.width!==Math.round(r.width*Math.min(devicePixelRatio||1,2)))fitCanvas(avc,r.width,r.height);
   const c=actx,w=avc.width,h=avc.height,k=h/300,t=now/1000;
@@ -28,7 +28,7 @@ function drawStage(now){
   const sq=hop<0?-.15:Math.sin(t*3)*.03;
   c.save();c.translate(w*.5,dockY+hop*k);c.scale(4*k,4*k);A.drawAvatar(c,S.look,Math.sin(t*.5)>0?1:-1,sq);c.restore();
 }
-function stageLoop(now){drawStage(now);requestAnimationFrame(stageLoop)}
+function stageLoop(now){if(!$('hub').hidden)drawStage(now,$('avc'));if(!$('shop').hidden)drawStage(now,$('svc'));requestAnimationFrame(stageLoop)}
 
 const SWBG={stripes:c=>`repeating-linear-gradient(180deg,${c} 0 6px,#f4f1e8 6px 9px)`,fade:()=>'linear-gradient(#c46a8a,#ffc93c)',gold:()=>'radial-gradient(circle at 35% 30%,#fff3b8,#d9b23c 55%,#a8821f)',dots:c=>`radial-gradient(#f4f1e8 2.5px,transparent 3px) 0 0/11px 11px,${c}`,rainbow:()=>'linear-gradient(#e8602c,#ffc93c,#7b9e62,#5b7fd1,#c46a8a)',galaxy:()=>'radial-gradient(#fff 1px,transparent 1.5px) 0 0/9px 9px,radial-gradient(circle at 60% 60%,#c46a8a,#2b2a5c 60%)',lava:()=>'linear-gradient(135deg,#c8553d 40%,#ffc93c 45%,#c8553d 50%,#7a2f22)',frost:()=>'radial-gradient(circle at 30% 30%,#fff,#9ad0f0 60%)',zebra:()=>'repeating-linear-gradient(160deg,#f4f1e8 0 6px,#14303a 6px 10px)',checker:()=>'conic-gradient(#c8553d 25%,#f4f1e8 0 50%,#c8553d 0 75%,#f4f1e8 0) 0 0/12px 12px',hearts:()=>'radial-gradient(#ffd1dc 2.5px,transparent 3px) 0 0/10px 10px,#c46a8a',leopard:()=>'radial-gradient(#6b4a36 2px,transparent 2.6px) 0 0/9px 9px,radial-gradient(#6b4a36 1.6px,transparent 2px) 4px 5px/9px 9px,#f2a541',scales:()=>'radial-gradient(circle at 50% 0,transparent 3px,#7fd3c6 3.5px,transparent 4.5px) 0 0/8px 6px,#2a9d8f',tux:()=>'linear-gradient(90deg,#14303a 35%,#f4f1e8 35% 65%,#14303a 65%)',stars:()=>'radial-gradient(#ffe48a 1.5px,transparent 2px) 0 0/10px 10px,#2b2a5c',pinstripe:()=>'repeating-linear-gradient(90deg,#33415c 0 5px,#f4f1e866 5px 6px)',melon:()=>'radial-gradient(circle,#e8466a 55%,#f4f1e8 56% 62%,#7b9e62 63%)',plaid:()=>'repeating-linear-gradient(90deg,#14303a55 0 4px,transparent 4px 10px),repeating-linear-gradient(0deg,#14303a55 0 4px,transparent 4px 10px),#c8553d',neon:()=>'linear-gradient(135deg,#2b2a5c 40%,#ff8fb1 40% 46%,#2b2a5c 46% 60%,#7fd3c6 60% 66%,#2b2a5c 66%)',lighthouse:()=>'linear-gradient(#f4f1e8 25%,#c8553d 25% 45%,#f4f1e8 45% 65%,#c8553d 65% 85%,#f4f1e8 85%)',coral:()=>'radial-gradient(circle at 30% 70%,#e8466a 3px,transparent 4px) 0 0/12px 12px,#ff8fb1',tiger:()=>'repeating-linear-gradient(100deg,#f2a541 0 7px,#14303a 7px 10px)',starry:()=>'radial-gradient(circle at 30% 30%,#ffe48a 1px,transparent 2px) 0 0/8px 8px,#2b2a5c',waves:()=>'repeating-radial-gradient(circle at 50% 120%,#2a8a96 0 4px,#bfe9ee 4px 5px)',candy:()=>'repeating-linear-gradient(135deg,#e8466a 0 5px,#fff 5px 9px)',robot:()=>'linear-gradient(#d8dde2,#9aa7b4)',flowers:()=>'radial-gradient(#ff8fb1 2.5px,transparent 3px) 0 0/11px 11px,radial-gradient(#ffe48a 2px,transparent 2.6px) 5px 5px/11px 11px,#7b9e62',bolt:()=>'linear-gradient(115deg,#5b7fd1 45%,#ffe48a 46% 54%,#5b7fd1 55%)',sunrise:()=>'linear-gradient(#e8466a 30%,#ffe48a 30% 70%,#5b7fd1 70%)',mermaid:()=>'linear-gradient(#c46a8a 50%,#2a9d8f 50%)',camo:()=>'radial-gradient(circle at 30% 30%,#4f6b3e 6px,transparent 7px),radial-gradient(circle at 70% 60%,#a3b07a 5px,transparent 6px),#7b9e62'};
 function renderBodies(){
@@ -89,7 +89,7 @@ function renderUpg(){
   for(const b of $('upgs').querySelectorAll('.buyb'))b.onclick=()=>{const u=A.UPG.find(x=>x.id===b.dataset.u),lv=S.upg[u.id],cost=u.cost[lv];
     if(lv>=u.cost.length||S.gold<cost)return;S.gold-=cost;S.upg[u.id]++;A.save();renderAll()};
 }
-function renderGold(){$('goldv').textContent=S.gold;if(S.gold>shown){purse.classList.remove('pop');void purse.offsetWidth;purse.classList.add('pop')}shown=S.gold}
+function renderGold(){$('goldv').textContent=$('goldv2').textContent=S.gold;if(S.gold>shown)for(const p of [purse,spurse]){p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}shown=S.gold}
 function renderTrophies(){const T=A.TROPHIES,n=T.filter(t=>S.trophies[t.id]).length;$('tcount').textContent=n+' of '+T.length;
   $('tlist').innerHTML=T.map(t=>{const got=!!S.trophies[t.id];return`<div class="tr ${got?'got':''}"><i>${got?'\u2713':'?'}</i><div><b>${t.name}</b><span>${t.desc} \u00b7 ${t.gold} gold</span></div></div>`}).join('')}
 function renderLevel(){const li=A.levelOf(S.xp);$('lvv').textContent='Lv '+li.lv;$('xpf').style.width=Math.round(li.into/li.need*100)+'%';$('xpt').textContent=li.into+' / '+li.need+' XP'}
@@ -98,6 +98,15 @@ $('padtog').onclick=()=>{S.pad=!S.pad;A.save();renderPad()};
 function renderAll(){renderPad();renderLevel();renderGold();renderLocker();renderUpg();renderTrophies()}
 A.refreshHub=renderAll;
 
+let tab='coats';
+function showTab(t){tab=t;for(const b of $('tabs').children)b.setAttribute('aria-selected',String(b.dataset.t===t));
+  for(const p of document.querySelectorAll('#shop .pane'))p.hidden=p.dataset.p!==t;
+  if(t!=='upgs')renderLocker()}// canvases in a hidden pane can't size themselves, so redraw on show
+for(const b of $('tabs').children)b.onclick=()=>showTab(b.dataset.t);
+function openShop(){$('hub').hidden=true;$('shop').hidden=false;$('shop').scrollTop=0;showTab(tab);renderAll()}
+function closeShop(){$('shop').hidden=true;$('hub').hidden=false;renderAll()}
+$('shopgo').onclick=$('shophd').onclick=openShop;$('sback').onclick=closeShop;
+A.openShop=openShop;
 function openClassic(){$('hub').hidden=true;$('classic').hidden=false;$('cframe').src='classic/index.html?pad='+(S.pad?1:0);setTimeout(()=>$('cframe').focus(),300)}
 $('cback').onclick=()=>{$('cframe').src='about:blank';$('classic').hidden=true;$('hub').hidden=false;renderAll()};
 

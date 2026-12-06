@@ -129,3 +129,19 @@ body:not(.padoff) .pad{display:flex}
 .locker{align-items:start}.stage{height:440px;min-height:0}
 @media(max-width:760px){.stage{height:260px}}
 .card.arming button{opacity:.55}
+
+/* shop screen */
+.locker .dress{align-self:center}
+.shopgo{margin-top:6px}
+.grid .games{grid-column:1/-1}
+.glist{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.shop .top{justify-content:flex-start}.shop .top h1{flex:1}.shop .back{min-height:40px;border-radius:999px}
+.sgrid{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:18px;align-items:start}
+.spreview{overflow:hidden;position:sticky;top:0}.spreview .stage{height:360px}
+.spanel{padding:12px 16px 18px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;position:sticky;top:0;background:var(--panel);padding:4px 0 8px;z-index:1}
+.tabs button{padding:8px 14px;border-radius:999px;background:var(--chip);color:inherit;font-weight:800;min-height:40px}
+.tabs button[aria-selected=true]{background:#2a9d8f;color:#fff}
+@media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr)}.spreview .stage{height:200px}.spreview{position:static}.glist{grid-template-columns:minmax(0,1fr)}}
+.locker .stage{height:280px}@media(max-width:760px){.locker .stage{height:200px}}
+@media(max-width:420px){.tabs{gap:4px}.tabs button{padding:6px 10px;font-size:15px}}
