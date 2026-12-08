@@ -72,6 +72,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Tightrope Walk | Keep your balance on a rope between masts while gusts push you. 3 hearts. | 1 per 4 m |
 | Sled Slalom | 60 s downhill: pass gates for +1 s, missed gates cost 3 s, rocks and snowmen stun you. | 2 per gate plus 1 per 200 m |
 | Boss Rush | Five bosses in a row (Kraken, Crab King, Storm Gull, Ghost Ship, Leviathan); hearts carry over, +1 heart after each win. Harpoons also pop the Ghost Ship's wisps. Power-ups work. | 35 per boss, plus 100 + 12 per heart for clearing all 5 |
+| Pet Brawl | Free-for-all vs three CPUs on the beach: throw shells (auto-aim), your pet bites nearby rivals by itself and the Pet button (or X) sends it on a charge that stuns. Pet level makes bites stronger and more often. CPUs have pets too. Last one standing (or most HP after 90 s) wins. Power-ups work. | 45 / 25 / 12 / 4 for 1st to 4th, plus 8 per knockout and 1.5 per hit |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
 ## Everyday extras (`js/extras.js`, `js/home.js`)

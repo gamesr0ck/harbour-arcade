@@ -5,7 +5,7 @@ const A=Arcade,W=A.W,$=id=>document.getElementById(id);
 const hub=$('hub'),play=$('play'),fig=$('fig'),cv=$('cv'),ctx=cv.getContext('2d'),ov=$('ov'),card=$('card'),pad=$('pad'),pad2=$('pad2'),statsEl=$('stats');
 let def=null,inst=null,state='idle',acc=0,last=0,dpr=1,scale=1,viewH=600,edge=false,edge2=false,hudKey='',introT=null;
 const pedge={ice:false,storm:false,turbo:false,zap:false,mega:false,ink:false,whirl:false};
-const keys={left:false,right:false,up:false,down:false,jump:false},keys2={left:false,right:false,up:false,down:false,jump:false};
+const keys={left:false,right:false,up:false,down:false,jump:false,pet:false},keys2={left:false,right:false,up:false,down:false,jump:false};
 const isTwo=()=>!!(def&&def.twoP&&A.S.two[def.id]&&!A.seq);
 // In 2-player games nobody gets upgrades or power-ups, so it is a fair fight.
 const FAIR=()=>{const s=A.stats(),o={};for(const k in s)o[k]=0;o.jump=o.speed=o.luck=1;return o};
@@ -16,7 +16,7 @@ function resize(){const r=fig.getBoundingClientRect();if(!r.width)return;dpr=Mat
   cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);scale=cv.width/W;viewH=cv.height/scale}
 const ro=new ResizeObserver(()=>{resize();draw()});ro.observe(fig);
 
-const LABEL={left:['◀','Move left'],right:['▶','Move right'],up:['▲','Move up'],down:['▼','Move down']};
+const LABEL={left:['◀','Move left'],right:['▶','Move right'],up:['▲','Move up'],down:['▼','Move down'],pet:['\u{1F43E} Pet','Pet attack']};
 function jumpSound(){if(state!=='play')return;A.sfx(!def.jumpLabel||def.jumpLabel==='Jump'?'jump':'click')}
 function bindKeys(root,K,two){
   for(const btn of root.querySelectorAll('button[data-k]')){const k=btn.dataset.k;
@@ -24,7 +24,7 @@ function bindKeys(root,K,two){
     const off=()=>{K[k]=false;btn.classList.remove('on')};
     btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointercancel',off);
     btn.addEventListener('lostpointercapture',off);btn.addEventListener('contextmenu',e=>e.preventDefault())}}
-function padHTML(list,lbl){return list.map(k=>k==='jump'?`<button data-k="jump" class="jump">${lbl||'Jump'}</button>`:`<button data-k="${k}" aria-label="${LABEL[k][1]}">${LABEL[k][0]}</button>`).join('')}
+function padHTML(list,lbl){return list.map(k=>k==='pet'?`<button data-k="pet" class="petb" aria-label="Pet attack">${LABEL.pet[0]}</button>`:k==='jump'?`<button data-k="jump" class="jump">${lbl||'Jump'}</button>`:`<button data-k="${k}" aria-label="${LABEL[k][1]}">${LABEL[k][0]}</button>`).join('')}
 function buildPad(){
   const two=isTwo(),st=A.stats(),pw=def.powers&&!two?['ice','storm','turbo','zap','mega','ink','whirl'].filter(k=>st[k]>0):[],PN={ice:'Ice',storm:'Storm',turbo:'Turbo',zap:'Zap',mega:'Mega',ink:'Ink',whirl:'Whirl'};
   pad.innerHTML=(two?'<div class="plbl">Player 1</div>':'')+(pw.length?`<div class="pwrow">${pw.map(k=>`<button data-p="${k}" class="pw">${PN[k]}</button>`).join('')}</div>`:'')+padHTML(def.pad,def.jumpLabel);
@@ -159,11 +159,12 @@ addEventListener('keydown',e=>{
   if(twoKey(e,true))return;
   if(e.code==='Enter'||e.code==='Tab'){e.preventDefault();return}
   if(def.gridKeys){const gi=['KeyQ','KeyW','KeyE','KeyA','KeyS','KeyD','KeyZ','KeyX','KeyC'].indexOf(e.code);const ni=['Numpad7','Numpad8','Numpad9','Numpad4','Numpad5','Numpad6','Numpad1','Numpad2','Numpad3'].indexOf(e.code);const c=gi>=0?gi:ni;if(c>=0){e.preventDefault();if(!e.repeat)env.taps.push({cell:c});return}}
+  if(def.pad.includes('pet')&&(e.code==='KeyX'||e.code==='KeyC')){e.preventDefault();keys.pet=true;return}
   const pk={KeyE:'ice',Digit1:'ice',KeyQ:'storm',Digit2:'storm',KeyR:'turbo',Digit3:'turbo',KeyF:'zap',Digit4:'zap',KeyG:'mega',Digit5:'mega',KeyV:'ink',Digit6:'ink',KeyT:'whirl',Digit7:'whirl'}[e.code];if(pk){e.preventDefault();if(!e.repeat)pedge[pk]=true;return}
   const td=def.topdown;
   const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump'}[e.code];
   if(!k)return;e.preventDefault();if(k==='jump'&&!keys.jump){edge=true;if(!e.repeat)jumpSound()}keys[k]=true});
-addEventListener('keyup',e=>{if(twoKey(e,false))return;const td=def&&def.topdown;
+addEventListener('keyup',e=>{if(twoKey(e,false))return;if(e.code==='KeyX'||e.code==='KeyC')keys.pet=false;const td=def&&def.topdown;
   const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump'}[e.code];
   if(k){keys[k]=false;if(state==='play')e.preventDefault()}});
 addEventListener('blur',()=>{clearKeys();pause()});
