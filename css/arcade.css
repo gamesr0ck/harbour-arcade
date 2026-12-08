@@ -253,3 +253,8 @@ p.daily{background:#ffc93c44}.questdone{background:#2a9d8f22}.chestline{backgrou
 .fig .intro canvas{position:static;inset:auto}
 .padtog.snd{min-width:44px;padding:6px 10px;font-size:18px}
 @media(max-width:760px){.today{order:-2}}
+
+/* walkable dock on the arcade screen */
+.lstage{display:flex;flex-direction:column}.xpad{display:flex;gap:8px;padding:8px;background:#123441}
+.xpad button{flex:1;min-height:52px;background:#ffffff1c;color:#fff;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
+.xpad button.on{background:#ffc93c;color:#0e2f3a}.xpad .jump{flex:1.4;font-size:18px}

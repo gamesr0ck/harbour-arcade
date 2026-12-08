@@ -85,6 +85,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 - **How-to-play pictures**: a 3-second card (game picture, its buttons, two tips) before each game; tap or any button skips it. Can be turned off on the start card.
 - **Sound and music**: made with Web Audio (no files). Sound and music buttons in the arcade header; mute button on every game screen.
 - **Search and favourites**: search box and All / Favourites / Vs CPUs / On my own / 2 players filters above the games list; tap the star on a card to favourite it (favourites go first).
+- **Secret chests on the dock**: the climber picture on the arcade screen is a walkable dock (◀ Jump ▶ buttons under it, or arrow keys / A D / Space). Three secret chests hide there each day, on the dock or on top of crates; a glint shows when you are close, and walking onto one adds a mystery chest.
 - **My home**: a room to decorate (Home button). Buy furniture, wallpaper and floors with gold; tap a thing to pick it up, then tap a spot or use the arrow buttons to move it. Your climber and pet live there.
 - **Pet levels**: the pet you have with you earns pet XP from every game (levels 1 to 10). Each level adds 1% gold and a better chance that your pet finds bonus gold after a game, and unlocks a trick (tap your pet at home).
 
