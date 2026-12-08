@@ -24,7 +24,7 @@ const SPOTS=[{x:-110,z:30,y:0},{x:100,z:60,y:0},{x:-80,z:90,y:80},{x:60,z:150,y:
 const LAMPS=[[-120,120],[120,260],[-120,420],[120,580],[-120,740],[120,900]],BOATS=[[-200,150,'#c8553d'],[210,360,'#2a7f8f'],[-210,620,'#f2a541'],[215,800,'#c46a8a']];
 const MOOR={x:-222,z:380};
 const me={x:0,z:30,y:0,vy:0,face:1,ground:true,sq:0},K={left:false,right:false,up:false,down:false,jump:false,act:false};
-const ship={x:MOOR.x,z:MOOR.z,vx:0,vz:0,h:0,on:false,cd:0};
+const ship={x:MOOR.x,z:MOOR.z,vx:0,vz:0,h:0,on:false,cd:0,col:'#8a3b2a'};
 let edge=false,actEdge=false,last=0,pops=[],sparks=[],balls=[],cam={x:0,z:-170},hearts=MAXH,inv=0,regen=0,actNow='',hint='';
 function hash(n){n=Math.imul(n^(n>>>16),0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return(n^(n>>>16))>>>0}
 function today(){const d=A.today();if(!S.secret||S.secret.day!==d||S.secret.v!==4){const pick=[];let i=0;while(pick.length<PER_DAY&&i<80){const k=hash(d*7+i++)%SPOTS.length;if(!pick.includes(k))pick.push(k)}
@@ -38,8 +38,8 @@ const inside=(b,x,z,r=7)=>x>b.x-b.w/2-r&&x<b.x+b.w/2+r&&z>b.z-b.d/2-r&&z<b.z+b.d
 const inRect=(L,x,z,m=0)=>x>L.x0+m&&x<L.x1-m&&z>L.z0+m&&z<L.z1-m;
 const landAt=(x,z,m=0)=>LAND.find(L=>inRect(L,x,z,m));
 // solid things a boat bumps into: land and the moored boats
-const SOLID=[...LAND.map(L=>({x0:L.x0-28,x1:L.x1+28,z0:L.z0-28,z1:L.z1+28})),...BOATS.map(([x,z])=>({x0:x-56,x1:x+56,z0:z-80,z1:z+80}))];
-const blocked=(x,z,extra=0)=>x<SEA.x0||x>SEA.x1||z<SEA.z0||z>SEA.z1||SOLID.some(R=>x>R.x0-extra&&x<R.x1+extra&&z>R.z0-extra&&z<R.z1+extra);
+const SOLID=LAND.map(L=>({x0:L.x0-28,x1:L.x1+28,z0:L.z0-28,z1:L.z1+28}));
+const blocked=(x,z,extra=0)=>x<SEA.x0||x>SEA.x1||z<SEA.z0||z>SEA.z1||BOATS.some(([bx,bz])=>Math.abs(x-bx)<56+extra&&Math.abs(z-bz)<80+extra)||SOLID.some(R=>x>R.x0-extra&&x<R.x1+extra&&z>R.z0-extra&&z<R.z1+extra);
 
 // ---------- enemies ----------
 const rnd=A.rnd,ang=(x,z)=>Math.atan2(x,z);
@@ -62,7 +62,7 @@ function reward(n,x,y,z,what){S.stat.foes=(S.stat.foes||0)+1;const x2=day();cons
 function hurt(fx,fz){if(inv>0)return;hearts--;inv=1.4;regen=0;A.sfx('hit');const p=where(),d=Math.hypot(p.x-fx,p.z-fz)||1,ux=(p.x-fx)/d,uz=(p.z-fz)/d;
   if(ship.on){ship.vx+=ux*220;ship.vz+=uz*220}else{for(const [ax,v] of[['x',ux*28],['z',uz*28]]){const o=me[ax];me[ax]+=v;if(!landAt(me.x,me.z,8)||CR.some(b=>inside(b,me.x,me.z)&&me.y<b.top-3))me[ax]=o}me.vy=Math.max(me.vy,200);me.ground=false}
   pops.push({x:p.x,y:60,z:p.z,t:0,txt:'Ouch!'});if(hearts<=0)knockout()}
-function knockout(){A.sfx('lose');A.toast('<b>Knocked out!</b> Back to the start of the dock.');hearts=MAXH;inv=2;ship.on=false;ship.x=MOOR.x;ship.z=MOOR.z;ship.vx=ship.vz=0;ship.h=0;
+function knockout(){A.sfx('lose');A.toast('<b>Knocked out!</b> Back to the start of the dock.');hearts=MAXH;inv=2;ship.on=false;ship.vx=ship.vz=0;
   Object.assign(me,{x:0,z:30,y:0,vy:0,ground:true});balls=[]}
 function fire(){if(ship.cd>0)return;ship.cd=.55;const fx=Math.sin(ship.h),fz=Math.cos(ship.h),sp=520;
   balls.push({x:ship.x+fx*50,y:22,z:ship.z+fz*50,vx:fx*sp+ship.vx*.5,vy:80,vz:fz*sp+ship.vz*.5,own:1,t:0});A.sfx('boom');burst(ship.x+fx*52,24,ship.z+fz*52,10,['#fff','#ddd','#999'],50)}
@@ -122,13 +122,19 @@ function updEnemies(dt){if(!foesOn()){balls=balls.filter(b=>b.own);for(const b o
   balls=balls.filter(b=>!b.dead&&b.t<4)}
 
 // what the Action button does right now
-function action(){if(ship.on){const L=landAt(ship.x,ship.z,-70);return L?'Land':''}
-  return Math.hypot(me.x-ship.x,me.z-ship.z)<125&&me.y<50?'Board':''}
-function doAct(){const a=action();if(a==='Board'){ship.on=true;me.y=0;me.vy=0;A.sfx('go');if(!S.stat.sailed){S.stat.sailed=1;A.save();A.metaTrophies&&A.metaTrophies()}pops.push({x:ship.x,y:80,z:ship.z,t:0,txt:'All aboard!'})}
-  else if(a==='Land'){const L=landAt(ship.x,ship.z,-70);let x=A.clamp(ship.x,L.x0+14,L.x1-14),z=A.clamp(ship.z,L.z0+14,L.z1-14);
+// every sailboat can be boarded: the nearest one in reach (-1 = the one you sailed last)
+const nearBoat=(x,z,r=0)=>{let best=null,bd=1e9;const all=[[ship.x,ship.z,-1],...BOATS.map((b,i)=>[b[0],b[1],i])];for(const [bx,bz,i] of all){const dx=Math.abs(x-bx),dz=Math.abs(z-bz);if(dx<115+r&&dz<95+r){const d=dx+dz;if(d<bd){bd=d;best=i}}}return best};
+let boatNear=null;
+function action(){if(ship.on){const L=landAt(ship.x,ship.z,-105);return L?'Land':''}
+  boatNear=me.y<60?nearBoat(me.x,me.z):null;return boatNear!==null?'Board':''}
+function board(i){if(i>=0){const b=BOATS[i],old=[ship.x,ship.z,ship.col,ship.h];ship.x=b[0];ship.z=b[1];ship.col=b[2];ship.h=b[3]||0;BOATS[i]=old}
+  ship.on=true;ship.vx=ship.vz=0;me.y=0;me.vy=0;A.sfx('go');if(!S.stat.sailed){S.stat.sailed=1;A.save();A.metaTrophies&&A.metaTrophies()}pops.push({x:ship.x,y:80,z:ship.z,t:0,txt:'All aboard!'})}
+function doAct(){const a=action();if(a==='Board')board(boatNear)
+  else if(a==='Land'){const L=landAt(ship.x,ship.z,-105);let x=A.clamp(ship.x,L.x0+14,L.x1-14),z=A.clamp(ship.z,L.z0+14,L.z1-14);
     for(let i=0;i<20&&CR.some(b=>inside(b,x,z));i++){x=A.clamp(x+rnd(-20,20),L.x0+14,L.x1-14);z=A.clamp(z+rnd(-20,20),L.z0+14,L.z1-14)}
     ship.on=false;ship.vx=ship.vz=0;Object.assign(me,{x,z,y:0,vy:0,ground:true});A.sfx('jump')}}
 
+let bump=0;
 function step(dt){const st=A.stats();let ix=(K.right?1:0)-(K.left?1:0),iz=(K.up?1:0)-(K.down?1:0);const l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l}if(ix)me.face=ix>0?1:-1;
   inv=Math.max(0,inv-dt);if(hearts<MAXH){regen+=dt;if(regen>12){regen=0;hearts++}}
   if(actEdge){actEdge=false;doAct()}
@@ -139,7 +145,7 @@ function step(dt){const st=A.stats();let ix=(K.right?1:0)-(K.left?1:0),iz=(K.up?
     ship.cd-=dt;if(edge)fire();edge=false;me.x=ship.x;me.z=ship.z;me.y=0}
   else{const sp=130*Math.min(1.5,st.speed);
     for(const [ax,v] of[['x',ix*sp*dt],['z',iz*sp*dt]]){if(!v)continue;const old=me[ax];me[ax]+=v;
-      if(!landAt(me.x,me.z,8)){me[ax]=old;continue}
+      if(!landAt(me.x,me.z,8)){me[ax]=old;const bi=me.y<60?nearBoat(me.x+(ax==='x'?Math.sign(v)*40:0),me.z+(ax==='z'?Math.sign(v)*40:0),-20):null;if(bi!==null){bump=(bump||0)+dt;if(bump>.25){bump=0;board(bi);return}}continue}
       for(const b of CR)if(inside(b,me.x,me.z)&&me.y<b.top-3){me[ax]=old;break}}
     if(edge&&me.ground){me.vy=430*Math.min(1.25,Math.sqrt(st.jump));me.ground=false;me.sq=-.15;A.sfx('jump')}edge=false;
     let floor=0;for(const b of CR)if(inside(b,me.x,me.z,4)&&me.y>=b.top-3)floor=Math.max(floor,b.top);
@@ -241,7 +247,7 @@ A.drawExplore=(now,cv)=>{
   const sc=today(),items=[],far=cam.z+2200,near=cam.z+10;const vis=z=>z>near&&z<far;
   for(const b of CR)if(vis(b.z+b.d/2))items.push({z:b.z+b.d/2,f:()=>{const see=b.palm&&b.z<me.z&&b.z>cam.z&&Math.abs(b.x-me.x)<90;if(see)c.globalAlpha=.3;box(c,b,b.c);if(b.palm){const p=P(b.x,b.top,b.z);if(p){c.fillStyle='#3f8f4a';for(let i=0;i<6;i++){const a=i*1.047+Math.sin(t+b.x)*.1;c.beginPath();c.ellipse(p.x+Math.cos(a)*22*p.s,p.y+Math.sin(a)*8*p.s+6*p.s,26*p.s,7*p.s,a,0,7);c.fill()}c.fillStyle='#6b4a2a';c.beginPath();c.arc(p.x,p.y+4*p.s,6*p.s,0,7);c.fill()}}c.globalAlpha=1}});
   for(const [lx,lz] of LAMPS)if(vis(lz))items.push({z:lz,f:()=>{box(c,{x:lx,z:lz,w:5,d:5,top:90,plain:1},'#33415c');const p=P(lx,96,lz);if(p){c.fillStyle='#ffe48a33';c.beginPath();c.arc(p.x,p.y,22*p.s,0,7);c.fill();c.fillStyle='#ffe48a';c.beginPath();c.arc(p.x,p.y,6*p.s,0,7);c.fill()}}});
-  for(const [bx,bz,bc] of BOATS){if(!vis(bz+50))continue;const bob=Math.sin(t*1.4+bz)*3;items.push({z:bz+50,f:()=>drawBoat(c,bx,bz,0,bob,bc,'#ffffffdd',0,0)})}
+  for(const [bx,bz,bc,bh] of BOATS){if(!vis(bz+50))continue;const bob=Math.sin(t*1.4+bz)*3;items.push({z:bz+50,f:()=>drawBoat(c,bx,bz,bh||0,bob,bc,'#ffffffdd',0,0)})}
   for(const q of pirates){if(!foesOn()||!vis(q.z)||q.sink>2.5)continue;const bob=Math.sin(t*1.3+q.cx)*3;items.push({z:q.z,f:()=>{c.globalAlpha=q.alive?1:Math.max(0,1-q.sink/2.5);drawBoat(c,q.x,q.z,q.h,bob,'#3b2a22','#1a1a1a',q.flash>0,q.alive?0:q.sink*30);
     const m=P(...(([a,b])=>[a,126+bob-(q.alive?0:q.sink*30),b])(at(q.x,q.z,q.h,0,8)));if(m){c.fillStyle='#111';c.fillRect(m.x,m.y-12*m.s,16*m.s,10*m.s);c.fillStyle='#fff';c.beginPath();c.arc(m.x+8*m.s,m.y-7*m.s,2.5*m.s,0,7);c.fill()}
     if(q.alive&&q.hp<3){const hp=P(q.x,150+bob,q.z);if(hp)for(let i=0;i<3;i++){c.fillStyle=i<q.hp?'#ff5a6e':'#0006';c.fillRect(hp.x+(i-1.5)*10*hp.s,hp.y,8*hp.s,5*hp.s)}}c.globalAlpha=1}})}
@@ -257,7 +263,7 @@ A.drawExplore=(now,cv)=>{
   const blink=inv>0&&Math.floor(t*12)%2===0;
   const drawMe=(y,sc2)=>{const p=P(me.x,y,me.z);if(!p||blink)return;c.save();c.translate(p.x,p.y);c.scale(p.s*sc2,p.s*sc2);A.drawAvatar(c,S.look,me.face,ship.on?Math.sin(t*2)*.03:me.ground?Math.sin(t*3)*.02+me.sq:-.12,false);c.restore()};
   const bob=Math.sin(t*1.4)*3;
-  items.push({z:ship.z,f:()=>{drawBoat(c,ship.x,ship.z,ship.h,bob,'#8a3b2a','#ffe48a',0,0);if(ship.on){const [px,pz]=at(ship.x,ship.z,ship.h,0,26),o={x:me.x,z:me.z};me.x=px;me.z=pz;drawMe(8+bob,2.3);me.x=o.x;me.z=o.z}}});
+  items.push({z:ship.z,f:()=>{drawBoat(c,ship.x,ship.z,ship.h,bob,ship.col,'#ffe48a',0,0);if(ship.on){const [px,pz]=at(ship.x,ship.z,ship.h,0,26),o={x:me.x,z:me.z};me.x=px;me.z=pz;drawMe(8+bob,2.3);me.x=o.x;me.z=o.z}}});
   if(!ship.on)items.push({z:me.z,f:()=>{let fl=0;for(const b of CR)if(inside(b,me.x,me.z,0)&&me.y>=b.top-3)fl=Math.max(fl,b.top);shadow(c,me.x,fl,me.z,13);drawMe(me.y,2.3)}});
   items.sort((a,b)=>b.z-a.z).forEach(i=>i.f());
   // wake behind the boat
@@ -268,7 +274,7 @@ A.drawExplore=(now,cv)=>{
   const n=sc.found.length,txt=n>=PER_DAY?'All secret chests found! More tomorrow':`Secret chests today: ${n} / ${PER_DAY}`;
   c.font=`800 ${Math.round(12*dpr)}px Nunito,sans-serif`;let tw=c.measureText(txt).width;c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(8*dpr,8*dpr,tw+16*dpr,22*dpr,11*dpr);c.fill();c.fillStyle='#fff';c.textAlign='left';c.fillText(txt,16*dpr,23*dpr);
   if(foesOn()){c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(W-(MAXH*18+18)*dpr,8*dpr,(MAXH*18+10)*dpr,22*dpr,11*dpr);c.fill();for(let i=0;i<MAXH;i++)drawHeart(c,W-(MAXH*18+2-i*18)*dpr,19*dpr,7*dpr,i<hearts);}
-  const tip=actNow==='Board'?'Press Board (or E) to get on the boat':actNow==='Land'?'Press Land (or E) to step ashore':ship.on?'Sail with the arrows. Fire shoots the cannon':'';
+  const tip=actNow==='Board'?'Press Board (or E), or walk into the boat, to get on':actNow==='Land'?'Press Land (or E) to step ashore':ship.on?'Sail with the arrows. Fire shoots the cannon':'';
   if(tip){c.font=`800 ${Math.round(12*dpr)}px Nunito,sans-serif`;tw=c.measureText(tip).width;c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(W/2-tw/2-10*dpr,H-30*dpr,tw+20*dpr,22*dpr,11*dpr);c.fill();c.fillStyle='#ffe48a';c.textAlign='center';c.fillText(tip,W/2,H-15*dpr)}};
 // on-screen buttons
 function syncFoes(){const b=$('foetog');if(b){b.textContent=foesOn()?'Enemies: on':'Enemies: off';b.setAttribute('aria-pressed',foesOn())}}
@@ -282,8 +288,8 @@ for(const b of document.querySelectorAll('#xpad button')){const k=b.dataset.x;
   const off=()=>{K[k]=false;b.classList.remove('on')};
   b.addEventListener('pointerdown',on);for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,off);b.addEventListener('contextmenu',e=>e.preventDefault())}
 const KM={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'jump',KeyM:'jump',KeyE:'act',KeyB:'act'};
-const active=e=>!$('hub').hidden&&$('modal').hidden&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))&&!(e.target&&e.target.tagName==='BUTTON'&&e.code==='Space');
-addEventListener('keydown',e=>{const k=KM[e.code];if(!k||!active(e))return;e.preventDefault();if(k==='jump'&&!K.jump)edge=true;if(k==='act'&&!K.act)actEdge=true;K[k]=true});
+const active=e=>!$('hub').hidden&&$('modal').hidden&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName));
+addEventListener('keydown',e=>{const k=KM[e.code];if(!k||!active(e))return;e.preventDefault();if(k==='jump'&&document.activeElement&&document.activeElement.tagName==='BUTTON')document.activeElement.blur();if(k==='jump'&&!K.jump)edge=true;if(k==='act'&&!K.act)actEdge=true;K[k]=true});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)K[k]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false});
 A.__explore={me,K,ship,crabs,sharks,pirates,gulls,jellies,KRAKEN,balls,LAND,press(){edge=true},act(){actEdge=true},get hearts(){return hearts},get action(){return actNow},SPOTS,CR,find,step};
