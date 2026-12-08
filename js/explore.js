@@ -66,7 +66,8 @@ function fire(){if(ship.cd>0)return;ship.cd=.55;const fx=Math.sin(ship.h),fz=Mat
 function pirateShot(p){const tg={x:ship.x+ship.vx*.6,z:ship.z+ship.vz*.6},T=1.25,G=400;const sx=p.x+Math.sin(p.h)*30,sz=p.z+Math.cos(p.h)*30;
   balls.push({x:sx,y:22,z:sz,vx:(tg.x-sx)/T+rnd(-25,25),vy:(10-22+.5*G*T*T)/T,vz:(tg.z-sz)/T+rnd(-25,25),own:0,t:0});A.sfx('boom');burst(sx,24,sz,8,['#fff','#999'],40)}
 
-function updEnemies(dt){const p=where(),lvl=Math.min(1.4,1+(A.level?A.level()-1:0)*.01);
+const foesOn=()=>S.foes!==false;
+function updEnemies(dt){if(!foesOn()){balls=balls.filter(b=>b.own);for(const b of balls){b.t+=dt;b.vy-=400*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;if(b.y<0){b.dead=1;A.sfx('splash')}}balls=balls.filter(b=>!b.dead&&b.t<4);return}const p=where(),lvl=Math.min(1.4,1+(A.level?A.level()-1:0)*.01);
   for(const c of crabs){if(!c.alive){c.flat+=dt;c.t-=dt;if(c.t<=0){Object.assign(c,spotIn(c.L,p),{alive:true,flat:0})}continue}
     const onSame=!ship.on&&inRect(c.L,me.x,me.z,-4),d=Math.hypot(me.x-c.x,me.z-c.z);let tx,tz,sp;
     if(onSame&&d<150){tx=me.x;tz=me.z;sp=62*lvl}else{c.t-=dt;if(c.t<=0){c.t=rnd(1.5,3.5);c.wx=rnd(-1,1);c.wz=rnd(-1,1)}tx=c.x+c.wx*50;tz=c.z+c.wz*50;sp=28}
@@ -190,11 +191,11 @@ A.drawExplore=(now,cv)=>{
   for(const b of CR)if(vis(b.z+b.d/2))items.push({z:b.z+b.d/2,f:()=>{const see=b.palm&&b.z<me.z&&b.z>cam.z&&Math.abs(b.x-me.x)<90;if(see)c.globalAlpha=.3;box(c,b,b.c);if(b.palm){const p=P(b.x,b.top,b.z);if(p){c.fillStyle='#3f8f4a';for(let i=0;i<6;i++){const a=i*1.047+Math.sin(t+b.x)*.1;c.beginPath();c.ellipse(p.x+Math.cos(a)*22*p.s,p.y+Math.sin(a)*8*p.s+6*p.s,26*p.s,7*p.s,a,0,7);c.fill()}c.fillStyle='#6b4a2a';c.beginPath();c.arc(p.x,p.y+4*p.s,6*p.s,0,7);c.fill()}}c.globalAlpha=1}});
   for(const [lx,lz] of LAMPS)if(vis(lz))items.push({z:lz,f:()=>{box(c,{x:lx,z:lz,w:5,d:5,top:90,plain:1},'#33415c');const p=P(lx,96,lz);if(p){c.fillStyle='#ffe48a33';c.beginPath();c.arc(p.x,p.y,22*p.s,0,7);c.fill();c.fillStyle='#ffe48a';c.beginPath();c.arc(p.x,p.y,6*p.s,0,7);c.fill()}}});
   for(const [bx,bz,bc] of BOATS){if(!vis(bz+50))continue;const bob=Math.sin(t*1.4+bz)*3;items.push({z:bz+50,f:()=>drawBoat(c,bx,bz,0,bob,bc,'#ffffffdd',0,0)})}
-  for(const q of pirates){if(!vis(q.z)||q.sink>2.5)continue;const bob=Math.sin(t*1.3+q.cx)*3;items.push({z:q.z,f:()=>{c.globalAlpha=q.alive?1:Math.max(0,1-q.sink/2.5);drawBoat(c,q.x,q.z,q.h,bob,'#3b2a22','#1a1a1a',q.flash>0,q.alive?0:q.sink*30);
+  for(const q of pirates){if(!foesOn()||!vis(q.z)||q.sink>2.5)continue;const bob=Math.sin(t*1.3+q.cx)*3;items.push({z:q.z,f:()=>{c.globalAlpha=q.alive?1:Math.max(0,1-q.sink/2.5);drawBoat(c,q.x,q.z,q.h,bob,'#3b2a22','#1a1a1a',q.flash>0,q.alive?0:q.sink*30);
     const m=P(...(([a,b])=>[a,126+bob-(q.alive?0:q.sink*30),b])(at(q.x,q.z,q.h,0,8)));if(m){c.fillStyle='#111';c.fillRect(m.x,m.y-12*m.s,16*m.s,10*m.s);c.fillStyle='#fff';c.beginPath();c.arc(m.x+8*m.s,m.y-7*m.s,2.5*m.s,0,7);c.fill()}
     if(q.alive&&q.hp<3){const hp=P(q.x,150+bob,q.z);if(hp)for(let i=0;i<3;i++){c.fillStyle=i<q.hp?'#ff5a6e':'#0006';c.fillRect(hp.x+(i-1.5)*10*hp.s,hp.y,8*hp.s,5*hp.s)}}c.globalAlpha=1}})}
-  for(const s of sharks)if(s.alive&&vis(s.z))items.push({z:s.z,f:()=>drawShark(c,s,t)});
-  for(const k2 of crabs)if(vis(k2.z)&&(k2.alive||k2.flat<1.2))items.push({z:k2.z,f:()=>drawCrab(c,k2,t)});
+  if(foesOn()){for(const s of sharks)if(s.alive&&vis(s.z))items.push({z:s.z,f:()=>drawShark(c,s,t)});
+  for(const k2 of crabs)if(vis(k2.z)&&(k2.alive||k2.flat<1.2))items.push({z:k2.z,f:()=>drawCrab(c,k2,t)});}
   for(const b of balls)if(vis(b.z))items.push({z:b.z,f:()=>{shadow(c,b.x,-4,b.z,6);const p=P(b.x,b.y,b.z);if(p){c.fillStyle='#1a1a1a';c.beginPath();c.arc(p.x,p.y,Math.max(2,6*p.s),0,7);c.fill()}}});
   for(const kk of sc.spots){if(sc.found.includes(kk))continue;const s=SPOTS[kk],dd=Math.hypot(me.x-s.x,me.z-s.z,(me.y-s.y)*.5);if(dd>150)continue;
     items.push({z:s.z,f:()=>{const a=(1-dd/150)*(.5+.5*Math.sin(t*6+kk));for(let i=0;i<5;i++){const an=t*2+i*1.256,p=P(s.x+Math.cos(an)*10,s.y+10+Math.sin(t*3+i)*4,s.z+Math.sin(an)*10);if(p){c.fillStyle=`rgba(255,240,170,${a})`;c.fillRect(p.x-2*p.s*2,p.y-2*p.s*2,4*p.s*2,4*p.s*2)}}
@@ -212,10 +213,12 @@ A.drawExplore=(now,cv)=>{
   // labels: chests, hearts, a tip
   const n=sc.found.length,txt=n>=PER_DAY?'All secret chests found! More tomorrow':`Secret chests today: ${n} / ${PER_DAY}`;
   c.font=`800 ${Math.round(12*dpr)}px Nunito,sans-serif`;let tw=c.measureText(txt).width;c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(8*dpr,8*dpr,tw+16*dpr,22*dpr,11*dpr);c.fill();c.fillStyle='#fff';c.textAlign='left';c.fillText(txt,16*dpr,23*dpr);
-  c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(W-(MAXH*18+18)*dpr,8*dpr,(MAXH*18+10)*dpr,22*dpr,11*dpr);c.fill();for(let i=0;i<MAXH;i++)drawHeart(c,W-(MAXH*18+2-i*18)*dpr,19*dpr,7*dpr,i<hearts);
+  if(foesOn()){c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(W-(MAXH*18+18)*dpr,8*dpr,(MAXH*18+10)*dpr,22*dpr,11*dpr);c.fill();for(let i=0;i<MAXH;i++)drawHeart(c,W-(MAXH*18+2-i*18)*dpr,19*dpr,7*dpr,i<hearts);}
   const tip=actNow==='Board'?'Press Board (or E) to get on the boat':actNow==='Land'?'Press Land (or E) to step ashore':ship.on?'Sail with the arrows. Fire shoots the cannon':'';
   if(tip){c.font=`800 ${Math.round(12*dpr)}px Nunito,sans-serif`;tw=c.measureText(tip).width;c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(W/2-tw/2-10*dpr,H-30*dpr,tw+20*dpr,22*dpr,11*dpr);c.fill();c.fillStyle='#ffe48a';c.textAlign='center';c.fillText(tip,W/2,H-15*dpr)}};
 // on-screen buttons
+function syncFoes(){const b=$('foetog');if(b){b.textContent=foesOn()?'Enemies: on':'Enemies: off';b.setAttribute('aria-pressed',foesOn())}}
+if($('foetog')){$('foetog').addEventListener('click',e=>{e.preventDefault();S.foes=!foesOn();if(!foesOn()){hearts=MAXH;inv=0}A.save();A.sfx('click');syncFoes();e.currentTarget.blur()});syncFoes()}
 let shownAct=null,shownJump=null;
 function syncPad(){const a=$('xact'),j=document.querySelector('#xpad [data-x="jump"]');if(!a||!j)return;
   if(shownAct!==actNow){shownAct=actNow;a.textContent=actNow||(ship.on?'Sailing':'Board');a.classList.toggle('dim',!actNow)}

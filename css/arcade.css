@@ -268,3 +268,5 @@ p.daily{background:#ffc93c44}.questdone{background:#2a9d8f22}.chestline{backgrou
 .xpad .act{flex:1.3;font-size:16px;background:#ffc93c33}.xpad .act.dim{opacity:.45}
 .locker .lstage .stage{height:440px}@media(max-width:760px){.locker .lstage .stage{height:340px}}
 .xpad{gap:6px;padding:8px 6px}.xpad button{min-width:0;padding:0 4px}
+.foetog{position:absolute;right:8px;top:36px;z-index:2;padding:4px 10px;border-radius:11px;background:#0e2f3acc;color:#fff;font:800 12px Nunito,sans-serif;min-height:0}
+.foetog[aria-pressed="false"]{color:#ffe48a}
