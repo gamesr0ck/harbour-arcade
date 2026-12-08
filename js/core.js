@@ -125,7 +125,7 @@ A.register=g=>A.games.push(g);
 // Trophies: checked after every game in shell.js. ev = {game, place, score, cleared}
 if(!S.trophies||typeof S.trophies!=='object')S.trophies={};if(!S.stat||typeof S.stat!=='object')S.stat={};
 S.stat=Object.assign({plays:0,wins:0,played:[],quests:0,chests:0,cups:0,daily:0,rush:0,duo:0,tours:0},S.stat);
-const CPU=A.CPU_GAMES=['climb','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw','rush','petbrawl'];
+const CPU=A.CPU_GAMES=['climb','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw','rush','petbrawl','pingpong'];
 A.TROPHIES=[
   {id:'first',name:'First splash',desc:'Finish any game',gold:25,test:e=>true},
   {id:'win1',name:'Beat the CPUs',desc:'Win any game against CPUs',gold:50,test:e=>CPU.includes(e.game)&&e.place===1},
@@ -219,6 +219,7 @@ A.TROPHIES=[
   {id:'secret5',name:'Treasure seeker',desc:'Find 5 secret chests on the dock',gold:100,test:()=>(S.stat.secrets||0)>=5},
   {id:'house3',name:'Property owner',desc:'Own 3 houses',gold:150,test:()=>(S.home.housesOwned||[]).length>=3},
   {id:'petbrawl',name:'Pack leader',desc:'Win Pet Brawl',gold:100,test:e=>e.game==='petbrawl'&&e.place===1},
+  {id:'pingpong',name:'Table champ',desc:'Win a Pier Ping Pong match',gold:80,test:e=>e.game==='pingpong'&&e.place===1},
   {id:'duo',name:'Couch buddies',desc:'Play a 2-player game',gold:40,test:()=>S.stat.duo>=1},
   {id:'max',name:'Fully charged',desc:'Max out any upgrade',gold:150,test:()=>A.UPG.some(u=>S.upg[u.id]>=u.cost.length)}
 ];
