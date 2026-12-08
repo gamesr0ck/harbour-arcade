@@ -45,14 +45,21 @@ const blocked=(x,z,extra=0)=>x<SEA.x0||x>SEA.x1||z<SEA.z0||z>SEA.z1||BOATS.some(
 const rnd=A.rnd,ang=(x,z)=>Math.atan2(x,z);
 function spotIn(L,awayFrom){for(let i=0;i<30;i++){const x=rnd(L.x0+20,L.x1-20),z=rnd(L.dock?Math.max(L.z0,260):L.z0+20,L.z1-20);if(!awayFrom||Math.hypot(x-awayFrom.x,z-awayFrom.z)>200)if(!CR.some(b=>inside(b,x,z,8)))return{x,z}}return{x:(L.x0+L.x1)/2,z:(L.z0+L.z1)/2}}
 function seaSpot(awayFrom){for(let i=0;i<60;i++){const x=rnd(SEA.x0+60,SEA.x1-60),z=rnd(200,SEA.z1-60);if(!blocked(x,z,60)&&(!awayFrom||Math.hypot(x-awayFrom.x,z-awayFrom.z)>500))return{x,z}}return{x:900,z:1500}}
-const crabs=[],sharks=[],pirates=[];
-for(let i=0;i<5;i++)crabs.push({L:LAND[0],...spotIn(LAND[0]),alive:true,t:0,h:0,wx:0,wz:0,flat:0});
-for(let k=1;k<LAND.length;k++)for(let i=0;i<2;i++)crabs.push({L:LAND[k],...spotIn(LAND[k]),alive:true,t:0,h:0,wx:0,wz:0,flat:0});
-for(let i=0;i<6;i++)sharks.push({...seaSpot(),h:rnd(0,6),alive:true,t:0,cd:0,flat:0});
-for(const [x,z] of[[-800,1100],[850,1700],[-750,2150]])pirates.push({x,z,cx:x,cz:z,h:0,a:rnd(0,6),hp:3,alive:true,t:0,cd:2,sink:0,flash:0});
-const gulls=[],jellies=[],KRAKEN={x:-260,z:2260,hp:10,max:10,alive:true,t:0,cd:2,slam:0,sx:0,sz:0,sink:0,flash:0};
-for(const [hx,hz] of[[0,520],[0,860],[620,1080],[260,2080],[-640,520]])gulls.push({hx,hz,x:hx,y:110,z:hz,a:rnd(0,6),mode:'circle',t:rnd(2,5),alive:true,vx:0,vy:0,vz:0,flap:0});
-for(let i=0;i<9;i++)jellies.push({...seaSpot(),ph:rnd(0,6),alive:true,t:0,h:rnd(0,6)});
+// Enemy amount: 0 off, 1 few, 2 medium, 3 lots. Every enemy has a tier and only shows when tier <= the amount.
+const FOE_LV=['Off','Few','Medium','Lots'];
+const foeLv=()=>S.foesLv!=null?S.foesLv:(S.foes===false?0:2),foesOn=()=>foeLv()>0;
+const tiers=(n1,n2,n3)=>Array.from({length:n3},(_,i)=>i<n1?1:i<n2?2:3);
+const ALL={crabs:[],sharks:[],pirates:[],gulls:[],jellies:[]};
+tiers(2,5,10).forEach(tier=>ALL.crabs.push({tier,L:LAND[0],...spotIn(LAND[0]),alive:true,t:0,h:0,wx:0,wz:0,flat:0}));
+for(let k=1;k<LAND.length;k++)tiers(1,2,4).forEach(tier=>ALL.crabs.push({tier,L:LAND[k],...spotIn(LAND[k]),alive:true,t:0,h:0,wx:0,wz:0,flat:0}));
+tiers(3,6,12).forEach(tier=>ALL.sharks.push({tier,...seaSpot(),h:rnd(0,6),alive:true,t:0,cd:0,flat:0}));
+[[-800,1100],[850,1700],[-750,2150],[880,520],[-900,1700]].forEach(([x,z],i)=>ALL.pirates.push({tier:i<1?1:i<3?2:3,x,z,cx:x,cz:z,h:0,a:rnd(0,6),hp:3,alive:true,t:0,cd:2,sink:0,flash:0}));
+[[0,520],[0,860],[620,1080],[260,2080],[-640,520],[0,300],[0,700],[-420,1620],[700,1180]].forEach(([hx,hz],i)=>ALL.gulls.push({tier:i<2?1:i<5?2:3,hx,hz,x:hx,y:110,z:hz,a:rnd(0,6),mode:'circle',t:rnd(2,5),alive:true,vx:0,vy:0,vz:0,flap:0}));
+tiers(4,9,16).forEach(tier=>ALL.jellies.push({tier,...seaSpot(),ph:rnd(0,6),alive:true,t:0,h:rnd(0,6)}));
+let crabs,sharks,pirates,gulls,jellies;
+function applyFoes(){const l=foeLv(),f=a=>a.filter(e=>e.tier<=l);crabs=f(ALL.crabs);sharks=f(ALL.sharks);pirates=f(ALL.pirates);gulls=f(ALL.gulls);jellies=f(ALL.jellies)}
+applyFoes();
+const KRAKEN={x:-260,z:2260,hp:10,max:10,alive:true,t:0,cd:2,slam:0,sx:0,sz:0,sink:0,flash:0};
 const where=()=>ship.on?{x:ship.x,z:ship.z}:{x:me.x,z:me.z};
 
 function day(){const d=A.today();if(!S.xplr||S.xplr.day!==d)S.xplr={day:d,gold:0};return S.xplr}
@@ -69,7 +76,6 @@ function fire(){if(ship.cd>0)return;ship.cd=.55;const fx=Math.sin(ship.h),fz=Mat
 function pirateShot(p,ink){const tg={x:ship.x+ship.vx*.6,z:ship.z+ship.vz*.6},T=1.25,G=400;const sx=p.x+Math.sin(p.h)*30,sz=p.z+Math.cos(p.h)*30;
   balls.push({x:sx,y:22,z:sz,vx:(tg.x-sx)/T+rnd(-25,25),vy:(10-22+.5*G*T*T)/T,vz:(tg.z-sz)/T+rnd(-25,25),own:0,t:0,ink});A.sfx(ink?'splash':'boom');burst(sx,24,sz,8,ink?['#3a2a5a','#6b4a9a']:['#fff','#999'],40)}
 
-const foesOn=()=>S.foes!==false;
 function updEnemies(dt){if(!foesOn()){balls=balls.filter(b=>b.own);for(const b of balls){b.t+=dt;b.vy-=400*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;if(b.y<0){b.dead=1;A.sfx('splash')}}balls=balls.filter(b=>!b.dead&&b.t<4);return}const p=where(),lvl=Math.min(1.4,1+(A.level?A.level()-1:0)*.01);
   for(const c of crabs){if(!c.alive){c.flat+=dt;c.t-=dt;if(c.t<=0){Object.assign(c,spotIn(c.L,p),{alive:true,flat:0})}continue}
     const onSame=!ship.on&&inRect(c.L,me.x,me.z,-4),d=Math.hypot(me.x-c.x,me.z-c.z);let tx,tz,sp;
@@ -277,8 +283,8 @@ A.drawExplore=(now,cv)=>{
   const tip=actNow==='Board'?'Press Board (or E), or walk into the boat, to get on':actNow==='Land'?'Press Land (or E) to step ashore':ship.on?'Sail with the arrows. Fire shoots the cannon':'';
   if(tip){c.font=`800 ${Math.round(12*dpr)}px Nunito,sans-serif`;tw=c.measureText(tip).width;c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(W/2-tw/2-10*dpr,H-30*dpr,tw+20*dpr,22*dpr,11*dpr);c.fill();c.fillStyle='#ffe48a';c.textAlign='center';c.fillText(tip,W/2,H-15*dpr)}};
 // on-screen buttons
-function syncFoes(){const b=$('foetog');if(b){b.textContent=foesOn()?'Enemies: on':'Enemies: off';b.setAttribute('aria-pressed',foesOn())}}
-if($('foetog')){$('foetog').addEventListener('click',e=>{e.preventDefault();S.foes=!foesOn();if(!foesOn()){hearts=MAXH;inv=0}A.save();A.sfx('click');syncFoes();e.currentTarget.blur()});syncFoes()}
+function syncFoes(){const b=$('foetog');if(b){b.textContent='Enemies: '+FOE_LV[foeLv()];b.setAttribute('aria-pressed',foesOn())}}
+if($('foetog')){$('foetog').addEventListener('click',e=>{e.preventDefault();S.foesLv=(foeLv()+1)%4;delete S.foes;applyFoes();if(!foesOn()){hearts=MAXH;inv=0}A.save();A.sfx('click');syncFoes();e.currentTarget.blur()});syncFoes()}
 let shownAct=null,shownJump=null;
 function syncPad(){const a=$('xact'),j=document.querySelector('#xpad [data-x="jump"]');if(!a||!j)return;
   if(shownAct!==actNow){shownAct=actNow;a.textContent=actNow||(ship.on?'Sailing':'Board');a.classList.toggle('dim',!actNow)}
@@ -292,5 +298,5 @@ const active=e=>!$('hub').hidden&&$('modal').hidden&&!(e.target&&/INPUT|TEXTAREA
 addEventListener('keydown',e=>{const k=KM[e.code];if(!k||!active(e))return;e.preventDefault();if(k==='jump'&&document.activeElement&&document.activeElement.tagName==='BUTTON')document.activeElement.blur();if(k==='jump'&&!K.jump)edge=true;if(k==='act'&&!K.act)actEdge=true;K[k]=true});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)K[k]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false});
-A.__explore={me,K,ship,crabs,sharks,pirates,gulls,jellies,KRAKEN,balls,LAND,press(){edge=true},act(){actEdge=true},get hearts(){return hearts},get action(){return actNow},SPOTS,CR,find,step};
+A.__explore={me,K,ship,get crabs(){return crabs},get sharks(){return sharks},get pirates(){return pirates},get gulls(){return gulls},get jellies(){return jellies},ALL,applyFoes,KRAKEN,balls,LAND,press(){edge=true},act(){actEdge=true},get hearts(){return hearts},get action(){return actNow},SPOTS,CR,find,step};
 })();
