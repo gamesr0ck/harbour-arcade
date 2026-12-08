@@ -262,3 +262,4 @@ p.daily{background:#ffc93c44}.questdone{background:#2a9d8f22}.chestline{backgrou
 .hcard{display:grid;justify-items:center;gap:5px;padding:8px;border-radius:12px;background:var(--chip);border:3px solid transparent;text-align:center}
 .hcard.on{border-color:#2a9d8f}.hcard canvas{width:120px;height:80px;border-radius:8px}.hcard b{font:400 17px/1.1 "Lilita One",sans-serif}
 .hcard em{font:800 12px Nunito,sans-serif;font-style:normal;color:var(--muted)}.hcard .go{font-size:15px;padding:6px 14px;min-height:36px}.hcard .buyb{grid-row:auto;font-size:15px;padding:6px 12px}
+.locker .lstage .stage{height:340px}@media(max-width:760px){.locker .lstage .stage{height:280px}}
