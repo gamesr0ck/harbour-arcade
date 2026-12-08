@@ -176,7 +176,7 @@ A.TROPHIES=[
   {id:'lv40',name:'Living legend',desc:'Reach level 40',gold:1000,test:()=>A.level()>=40},
   {id:'volley',name:'Spike it',desc:'Win Beach Volley',gold:70,test:e=>e.game==='volley'&&e.place===1},
   {id:'maze6',name:'Maze runner',desc:'Finish 6 mazes in Crab Maze',gold:100,test:e=>e.game==='maze'&&e.score>=6},
-  {id:'pinball',name:'Pinball wizard',desc:'Score 15,000 in Pinball Pier',gold:100,test:e=>e.game==='pinball'&&e.score>=15000},
+  {id:'pinball',name:'Pinball wizard',desc:'Score 15,000 in Pier Pinball',gold:100,test:e=>e.game==='pinball'&&e.score>=15000},
   {id:'autos15',name:'Machine fleet',desc:'Own fifteen automatic upgrades',gold:600,test:()=>A.UPG.filter(u=>u.auto&&S.upg[u.id]>0).length>=15},
   {id:'lv50',name:'Harbour master',desc:'Reach level 50',gold:1500,test:()=>A.level()>=50},
   {id:'pelican',name:'Big beak',desc:'Win Pelican Gobble',gold:70,test:e=>e.game==='pelican'&&e.place===1},

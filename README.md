@@ -53,7 +53,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Rope Swing | Swing on ship ropes and let go to grab the next one; skipping ropes counts double. 3 splashes. | 3 per rope |
 | Beach Volley | 1v1 volleyball against a CPU; first to 7. Power-ups work. | 6 per point, +40 for a win |
 | Crab Maze | Collect every pearl, then reach the exit; each maze adds 10 s. | 8 per maze plus 1 per pearl |
-| Pinball Pier | Flippers on left/right; bumpers, slingshots and 4 buoy targets that raise the multiplier. 3 balls plus Extra hearts; Shell magnet saves the first drain. | 1 per 250 points |
+| Pier Pinball | Flippers on left/right; bumpers, slingshots and 4 buoy targets that raise the multiplier. 3 balls plus Extra hearts; Shell magnet saves the first drain. | 1 per 250 points |
 | Pelican Gobble | Four pelicans round a tide pool; slide along your side and snap fish. Golden fish 3, pufferfish sting. Vs 3 CPUs, power-ups work. | 1.2 per fish plus place bonus |
 | Gull Patrol | Squirt a swaying gull flock with a water cannon before it reaches the chip stall; dodge splats. Waves speed up. | 1 per 40 points |
 | Harbour Hop | Hop across quay lanes of fish carts, then over the water on floating crates and logs. Busier every 3 crossings. | 7 per crossing plus points/20 |
