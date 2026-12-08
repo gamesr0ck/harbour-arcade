@@ -164,17 +164,49 @@ A.HOME=[
 ];
 A.WALLS=[['Cream','#f2e3c6',0],['Sea stripes','#bfe9ee',80],['Pink dots','#ffd1dc',80],['Starry night','#2b2a5c',150],['Kelp waves','#c9e4b4',100],['Sunset','#ffb07a',120]];
 A.FLOORS=[['Planks','#a8784f',0],['Sand','#e9cf98',60],['Blue tiles','#5b7fd1',90],['Green carpet','#7b9e62',90],['Checker','#33415c',120]];
+// Houses: each has its own room (furniture, wallpaper and floor are kept per house) and its own look.
+const R2=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+A.HOUSES=[
+  {id:'hut',name:'Beach hut',cost:0,wall:'#f2e3c6',floor:'#a8784f',
+    ext:(c,w,h)=>{R2(c,0,0,w,h,'#9ad0f0');R2(c,0,h-14,w,14,'#e9cf98');R2(c,30,30,60,42,'#f2e3c6');c.fillStyle='#c8553d';c.beginPath();c.moveTo(24,32);c.lineTo(60,10);c.lineTo(96,32);c.fill();R2(c,52,48,16,24,'#8a6247');for(let x=32;x<88;x+=8)R2(c,x,30,3,42,'#00000010')}},
+  {id:'boat',struct:1,name:'Houseboat',cost:400,wall:'#e9dcc0',floor:'#8a6247',
+    ext:(c,w,h)=>{R2(c,0,0,w,h,'#bfe9ee');R2(c,0,h-22,w,22,'#2a8a96');c.fillStyle='#c8553d';c.beginPath();c.moveTo(10,h-34);c.lineTo(110,h-34);c.lineTo(98,h-16);c.lineTo(22,h-16);c.fill();R2(c,30,22,60,30,'#f4f1e8');R2(c,26,18,68,6,'#2a7f8f');for(const x of[40,60,80]){c.fillStyle='#2a8a96';c.beginPath();c.arc(x,37,5,0,7);c.fill()}},
+    decor:(c,W,H,t)=>{c.fillStyle='#8a6247';for(const x of[60,180,300]){c.beginPath();c.arc(x,52,22,0,7);c.fill();const g=c.createLinearGradient(0,34,0,70);g.addColorStop(0,'#9ad0f0');g.addColorStop(.6,'#bfe9ee');g.addColorStop(.6,'#2a8a96');g.addColorStop(1,'#1f6f80');c.fillStyle=g;c.beginPath();c.arc(x,52,17,0,7);c.fill()}}},
+  {id:'tree',name:'Treehouse',cost:600,lv:5,wall:'#c8a26a',floor:'#8a6247',
+    ext:(c,w,h)=>{R2(c,0,0,w,h,'#9ad0f0');R2(c,52,30,16,h-30,'#6b4a36');c.fillStyle='#4f6b3e';for(const [x,y,r] of[[30,22,20],[60,12,24],[92,22,20],[60,28,18]]){c.beginPath();c.arc(x,y,r,0,7);c.fill()}R2(c,30,38,60,26,'#c8a26a');c.fillStyle='#8a4a2a';c.beginPath();c.moveTo(26,40);c.lineTo(60,26);c.lineTo(94,40);c.fill();R2(c,54,48,12,16,'#6b4a36')},
+    decor:(c,W,H,t)=>{c.fillStyle='#00000014';for(let y=10;y<H*.5;y+=18)c.fillRect(0,y,W,3);c.fillStyle='#4f6b3e';for(let x=0;x<W;x+=22){c.beginPath();c.arc(x+11,4+Math.sin(x+t)*2,14,0,7);c.fill()}}},
+  {id:'light',struct:1,name:'Lighthouse',cost:900,lv:10,wall:'#f4f1e8',floor:'#9aa7b4',
+    ext:(c,w,h)=>{R2(c,0,0,w,h,'#ffb07a');R2(c,0,h-14,w,14,'#6b4a36');c.fillStyle='#f4f1e8';c.beginPath();c.moveTo(44,h-14);c.lineTo(52,16);c.lineTo(68,16);c.lineTo(76,h-14);c.fill();R2(c,46,30,28,8,'#c8553d');R2(c,44,52,32,8,'#c8553d');R2(c,52,6,16,10,'#ffe48a');c.fillStyle='#ffe48a55';c.beginPath();c.moveTo(60,11);c.lineTo(120,0);c.lineTo(120,22);c.fill()},
+    decor:(c,W,H,t)=>{R2(c,0,H*.5-34,W,12,'#c8553d');c.fillStyle='#fdf6e9';c.beginPath();c.arc(W/2,44,26,0,7);c.fill();c.fillStyle='#2b2a5c';c.beginPath();c.arc(W/2,44,21,0,7);c.fill();c.fillStyle='#ffe48a66';c.beginPath();c.moveTo(W/2,44);c.arc(W/2,44,21,t%6.28,t%6.28+.6);c.fill()}},
+  {id:'castle',name:'Sand castle',cost:1500,lv:15,wall:'#e9cf98',floor:'#d9bb80',
+    ext:(c,w,h)=>{R2(c,0,0,w,h,'#9ad0f0');R2(c,0,h-12,w,12,'#e9cf98');R2(c,22,30,76,h-42,'#e0c28a');for(const x of[16,84]){R2(c,x,16,20,h-28,'#d9bb80');for(let i=0;i<3;i++)R2(c,x+i*7,10,5,6,'#d9bb80')}for(let i=0;i<6;i++)R2(c,26+i*12,24,7,6,'#e0c28a');c.fillStyle='#8a6247';c.beginPath();c.arc(60,h-24,10,Math.PI,0);c.fill();R2(c,50,h-24,20,12,'#8a6247');R2(c,25,2,2,14,'#6b4a36');c.fillStyle='#c8553d';c.fillRect(27,2,10,6)},
+    decor:(c,W,H,t)=>{c.strokeStyle='#c9a76a';c.lineWidth=1.5;for(let y=0;y<H*.5;y+=16)for(let x=(y/16%2)*14;x<W;x+=28)c.strokeRect(x,y,28,16);for(const x of[70,290]){c.fillStyle=x<100?'#c8553d':'#5b7fd1';c.beginPath();c.moveTo(x-14,14);c.lineTo(x+14,14);c.lineTo(x+14,64);c.lineTo(x,54);c.lineTo(x-14,64);c.fill()}}},
+  {id:'dome',name:'Underwater dome',cost:2200,lv:20,wall:'#2a8a96',floor:'#7fd3c6',
+    ext:(c,w,h)=>{R2(c,0,0,w,h,'#1f6f80');c.fillStyle='#e9cf98';c.fillRect(0,h-10,w,10);c.fillStyle='#bfe9ee88';c.beginPath();c.arc(60,h-10,40,Math.PI,0);c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();c.fillStyle='#ffc93c';c.beginPath();c.ellipse(20,20,6,3,0,0,7);c.fill();c.fillStyle='#fff9';for(const [x,y] of[[90,14],[96,24],[100,8]]){c.beginPath();c.arc(x,y,2,0,7);c.fill()}},
+    decor:(c,W,H,t)=>{const g=c.createLinearGradient(0,0,0,H*.5);g.addColorStop(0,'#1f6f80');g.addColorStop(1,'#2a8a96');c.fillStyle=g;c.fillRect(0,0,W,H*.5);c.strokeStyle='#bfe9ee66';c.lineWidth=3;for(const x of[90,180,270]){c.beginPath();c.moveTo(x,0);c.lineTo(x,H*.5);c.stroke()}
+      for(let i=0;i<4;i++){const x=((t*25+i*97)%(W+40))-20,y=20+i*22;c.fillStyle=['#ffc93c','#e8602c','#c46a8a','#7fd3c6'][i];c.beginPath();c.ellipse(x,y,8,4,0,0,7);c.fill();c.beginPath();c.moveTo(x-7,y);c.lineTo(x-13,y-4);c.lineTo(x-13,y+4);c.fill()}
+      c.fillStyle='#ffffff55';for(let i=0;i<8;i++){c.beginPath();c.arc((i*53)%W,H*.5-((t*30+i*40)%(H*.5)),2.5,0,7);c.fill()}}},
+  {id:'space',struct:1,name:'Space station',cost:3500,lv:30,wall:'#2b2a5c',floor:'#9aa7b4',
+    ext:(c,w,h)=>{R2(c,0,0,w,h,'#14203a');c.fillStyle='#fff';for(let i=0;i<20;i++)c.fillRect((i*37)%w,(i*23)%h,1.5,1.5);R2(c,20,36,80,16,'#d8dde2');c.fillStyle='#d8dde2';c.beginPath();c.arc(60,44,16,0,7);c.fill();R2(c,4,30,14,28,'#5b7fd1');R2(c,102,30,14,28,'#5b7fd1');c.fillStyle='#7fd3c6';c.beginPath();c.arc(60,44,7,0,7);c.fill();c.fillStyle='#c46a8a';c.beginPath();c.arc(100,14,8,0,7);c.fill()},
+    decor:(c,W,H,t)=>{c.fillStyle='#14203a';c.beginPath();c.roundRect(W/2-70,14,140,66,30);c.fill();c.fillStyle='#fff';for(let i=0;i<24;i++)c.fillRect(W/2-64+((i*41+t*6)%128),20+(i*17)%54,1.5,1.5);c.fillStyle='#c46a8a';c.beginPath();c.arc(W/2+40,40,12,0,7);c.fill();c.strokeStyle='#ffe48a88';c.lineWidth=2;c.beginPath();c.ellipse(W/2+40,40,20,5,-.3,0,7);c.stroke();
+      c.strokeStyle='#d8dde2';c.lineWidth=5;c.beginPath();c.roundRect(W/2-70,14,140,66,30);c.stroke();c.fillStyle='#7fd3c6';for(const x of[30,W-30]){c.beginPath();c.arc(x,40,5+Math.sin(t*4)*1,0,7);c.fill()}}}
+];
+A.house=()=>A.HOUSES.find(x=>x.id===S.home.house)||A.HOUSES[0];
+// Moving house keeps each house's own furniture, wallpaper and floor.
+A.moveHouse=id=>{const h=S.home;if(id===h.house)return;h.rooms=h.rooms||{};h.rooms[h.house||'hut']={placed:h.placed,wall:h.wall,floor:h.floor};const r=h.rooms[id]||{placed:[],wall:0,floor:0};h.house=id;h.placed=r.placed;h.wall=r.wall;h.floor=r.floor;A.save()};
+if(!S.home.house)S.home.house='hut';if(!Array.isArray(S.home.housesOwned))S.home.housesOwned=['hut'];
 A.drawRoom=(c,W,H,sel)=>{const h=S.home,wall=A.WALLS[h.wall]||A.WALLS[0],floor=A.FLOORS[h.floor]||A.FLOORS[0],WY=H*.5;
-  c.fillStyle=wall[1];c.fillRect(0,0,W,WY);
+  const HS=A.house(),tt=performance.now()/1000;c.fillStyle=h.wall===0?HS.wall:wall[1];c.fillRect(0,0,W,WY);
   if(h.wall===1){c.fillStyle='#ffffff80';for(let x=0;x<W;x+=24)c.fillRect(x,0,10,WY)}
   if(h.wall===2){c.fillStyle='#ffffffa0';for(let x=8;x<W;x+=20)for(let y=8;y<WY;y+=20){c.beginPath();c.arc(x+(y/20%2)*10,y,3,0,7);c.fill()}}
   if(h.wall===3){c.fillStyle='#ffe48a';for(let i=0;i<40;i++)c.fillRect((i*67)%W,(i*41)%WY,2,2)}
   if(h.wall===4){c.strokeStyle='#7b9e6288';c.lineWidth=3;for(let y=14;y<WY;y+=22){c.beginPath();for(let x=0;x<=W;x+=8)c.lineTo(x,y+Math.sin(x*.08)*4);c.stroke()}}
   if(h.wall===5){const g=c.createLinearGradient(0,0,0,WY);g.addColorStop(0,'#d9728a');g.addColorStop(1,'#ffe2b0');c.fillStyle=g;c.fillRect(0,0,W,WY)}
-  c.fillStyle=floor[1];c.fillRect(0,WY,W,H-WY);
+  c.fillStyle=h.floor===0?HS.floor:floor[1];c.fillRect(0,WY,W,H-WY);
   if(h.floor===0||h.floor===1){c.fillStyle='#00000018';for(let y=WY+14;y<H;y+=16)c.fillRect(0,y,W,2)}
   if(h.floor===2){c.strokeStyle='#ffffff40';c.lineWidth=1;for(let x=0;x<W;x+=24){c.beginPath();c.moveTo(x,WY);c.lineTo(x,H);c.stroke()}for(let y=WY;y<H;y+=24){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}}
   if(h.floor===4){c.fillStyle='#f4f1e8';for(let x=0;x<W;x+=24)for(let y=WY;y<H;y+=24)if(((x+y-WY)/24)%2===0)c.fillRect(x,y,24,24)}
+  if(HS.decor&&(h.wall===0||HS.struct))HS.decor(c,W,H,tt);
   c.fillStyle='#00000022';c.fillRect(0,WY,W,5);c.fillStyle='#fdf6e9';c.fillRect(0,WY-6,W,6);
   const items=h.placed.map((p,i)=>({p,i,d:A.HOME.find(x=>x.id===p.id)})).filter(o=>o.d);
   for(const o of items.filter(o=>o.d.wall))o.d.draw(c,o.p.x,o.p.y);

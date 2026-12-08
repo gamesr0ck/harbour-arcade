@@ -258,3 +258,7 @@ p.daily{background:#ffc93c44}.questdone{background:#2a9d8f22}.chestline{backgrou
 .lstage{display:flex;flex-direction:column}.xpad{display:flex;gap:8px;padding:8px;background:#123441}
 .xpad button{flex:1;min-height:52px;background:#ffffff1c;color:#fff;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
 .xpad button.on{background:#ffc93c;color:#0e2f3a}.xpad .jump{flex:1.4;font-size:18px}
+.houses{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.hcard{display:grid;justify-items:center;gap:5px;padding:8px;border-radius:12px;background:var(--chip);border:3px solid transparent;text-align:center}
+.hcard.on{border-color:#2a9d8f}.hcard canvas{width:120px;height:80px;border-radius:8px}.hcard b{font:400 17px/1.1 "Lilita One",sans-serif}
+.hcard em{font:800 12px Nunito,sans-serif;font-style:normal;color:var(--muted)}.hcard .go{font-size:15px;padding:6px 14px;min-height:36px}.hcard .buyb{grid-row:auto;font-size:15px;padding:6px 12px}

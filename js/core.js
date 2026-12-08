@@ -217,6 +217,7 @@ A.TROPHIES=[
   {id:'home5',name:'Home sweet home',desc:'Put 5 things in your home',gold:80,test:()=>S.home.placed.length>=5},
   {id:'pet5',name:'Best friends',desc:'Get a pet to level 5',gold:120,test:()=>Object.values(S.petxp).some(x=>A.petLevelOf&&A.petLevelOf(x).lv>=5)},
   {id:'secret5',name:'Treasure seeker',desc:'Find 5 secret chests on the dock',gold:100,test:()=>(S.stat.secrets||0)>=5},
+  {id:'house3',name:'Property owner',desc:'Own 3 houses',gold:150,test:()=>(S.home.housesOwned||[]).length>=3},
   {id:'duo',name:'Couch buddies',desc:'Play a 2-player game',gold:40,test:()=>S.stat.duo>=1},
   {id:'max',name:'Fully charged',desc:'Max out any upgrade',gold:150,test:()=>A.UPG.some(u=>S.upg[u.id]>=u.cost.length)}
 ];

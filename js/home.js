@@ -25,7 +25,7 @@ function draw(now){
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
   for(const o of S.home.placed.map((p,i)=>({p,i,d:A.HOME.find(z=>z.id===p.id)})))if(o.d&&(o.d.wall||o.d.flat)&&o.i===sel)hl(c,o);
   sparks=sparks.filter(s=>(s.t+=dt)<1);for(const s of sparks){c.globalAlpha=1-s.t;c.fillStyle=s.c;c.fillRect(s.x+s.vx*s.t,s.y+s.vy*s.t+60*s.t*s.t,3,3)}c.globalAlpha=1;
-  if(!S.home.placed.length){c.font='800 13px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#0e2f3a99';c.fillText('Empty room! Buy furniture below, then place it.',RW/2,RH*.5-60)}
+  if(!S.home.placed.length){c.font='800 13px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#0e2f3a99';c.fillText('Empty room! Buy furniture, then place it.',RW/2,RH-10)}
 }
 function hl(c,o){const d=o.d,p=o.p,top=d.wall?p.y-d.h/2:p.y-d.h;c.strokeStyle='#e8602c';c.lineWidth=2;c.setLineDash([5,4]);c.strokeRect(p.x-d.w/2-4,top-4,d.w+8,d.h+8);c.setLineDash([])}
 function drawPet(){const c=ctx,t=pet.t,k=pet.trick;c.save();c.translate(pet.x,pet.y);c.scale(1.6,1.6);
@@ -58,6 +58,12 @@ function renderPane(){const box=$('hpane');for(const b of $('htabs').children)b.
   if(tab==='mine'){const placedIds=S.home.placed.map(p=>p.id),own=S.home.owned;
     box.innerHTML=own.length?`<p class="sub">Things you own. Tap Place to put one in the room (you can place each thing once).</p><div class="hitems">${own.map(id=>{const d=A.HOME.find(z=>z.id===id);if(!d)return'';const on=placedIds.includes(id);return`<div class="hit"><canvas data-id="${id}"></canvas><b>${A.esc(d.name)}</b>${on?`<button class="alt" data-away="${id}">Put away</button>`:`<button class="go" data-place="${id}">Place</button>`}</div>`}).join('')}</div>`:'<p class="sub">You don’t own any furniture yet. Buy some in the next tab, or find rare pieces in mystery chests.</p>'}
   else if(tab==='buy'){box.innerHTML=`<p class="sub">Spend gold on furniture. Gold-star pieces only come from mystery chests.</p><div class="hitems">${A.HOME.map(d=>{const own=S.home.owned.includes(d.id);return`<div class="hit ${d.chest?'rare':''}"><canvas data-id="${d.id}"></canvas><b>${A.esc(d.name)}</b>${own?'<em>Owned</em>':d.chest?'<em>★ Chest only</em>':`<button class="buyb" data-buy="${d.id}" ${S.gold<d.cost?'disabled':''}><i class="coin"></i>${d.cost}</button>`}</div>`}).join('')}</div>`}
+  else if(tab==='houses'){const lv=A.level(),cur=S.home.house||'hut';
+    box.innerHTML=`<p class="sub">Buy a new house and move in. Each house keeps its own furniture, wallpaper and floor, and you can move back any time. Furniture you own can go in every house.</p><div class="houses">${A.HOUSES.map(hs=>{const own=S.home.housesOwned.includes(hs.id),lock=hs.lv&&lv<hs.lv,on=cur===hs.id;
+      return`<div class="hcard ${on?'on':''}"><canvas data-house="${hs.id}"></canvas><b>${A.esc(hs.name)}</b>${on?'<em>You live here</em>':own?`<button class="go" data-move="${hs.id}">Move in</button>`:lock?`<em>Reach level ${hs.lv} (${hs.cost} gold)</em>`:`<button class="buyb" data-house-buy="${hs.id}" ${S.gold<hs.cost?'disabled':''}><i class="coin"></i>${hs.cost}</button>`}</div>`}).join('')}</div>`;
+    for(const c of box.querySelectorAll('canvas[data-house]')){const k=fitCanvas(c,120,80),x=c.getContext('2d');x.setTransform(k,0,0,k,0,0);A.HOUSES.find(z=>z.id===c.dataset.house).ext(x,120,80)}
+    for(const b of box.querySelectorAll('[data-move]'))b.onclick=()=>{A.moveHouse(b.dataset.move);sel=-1;A.sfx('go');renderAll()};
+    for(const b of box.querySelectorAll('[data-house-buy]'))b.onclick=()=>{const hs=A.HOUSES.find(z=>z.id===b.dataset.houseBuy);if(S.gold<hs.cost||(hs.lv&&A.level()<hs.lv)||S.home.housesOwned.includes(hs.id))return;S.gold-=hs.cost;S.home.housesOwned.push(hs.id);A.moveHouse(hs.id);sel=-1;A.sfx('buy');A.toast(`<b>Welcome to your ${A.esc(hs.name)}!</b> Place your furniture in it.`);A.metaTrophies();renderAll()};return}
   else if(tab==='walls'){const row=(L,key,own)=>L.map(([n,col,cost],i)=>{const has=S.home[own].includes(i),on=S.home[key]===i;return`<button class="wsw" data-${key}="${i}" aria-pressed="${on}" ${!has&&S.gold<cost?'disabled':''}><i style="background:${col}"></i>${n}<em>${on?'Using':has?'Owned':cost+' gold'}</em></button>`}).join('');
     box.innerHTML=`<h3 class="uhead">Wallpaper</h3><div class="wlist">${row(A.WALLS,'wall','walls')}</div><h3 class="uhead">Floor</h3><div class="wlist">${row(A.FLOORS,'floor','floors')}</div>`}
   else{const p=S.look.pet;if(!p||p==='none'){box.innerHTML='<p class="sub">You don’t have a pet with you. Get one in the shop: pets live here with you, level up as you play games, and learn tricks.</p><button class="go" id="hshop">Open the shop</button>';$('hshop').onclick=()=>{$('home').hidden=true;A.openShop()};return}
@@ -70,7 +76,7 @@ function renderPane(){const box=$('hpane');for(const b of $('htabs').children)b.
   for(const b of box.querySelectorAll('[data-buy]'))b.onclick=()=>{const d=A.HOME.find(z=>z.id===b.dataset.buy);if(S.gold<d.cost||S.home.owned.includes(d.id))return;S.gold-=d.cost;S.home.owned.push(d.id);A.sfx('buy');place(d.id);A.toast(`<b>${A.esc(d.name)}</b> is in your room. Tap it to move it.`);renderAll()};
   for(const b of box.querySelectorAll('[data-wall],[data-floor]')){b.onclick=()=>{const key=b.dataset.wall!=null?'wall':'floor',i=+b.dataset[key],own=key+'s',L=key==='wall'?A.WALLS:A.FLOORS;
     if(!S.home[own].includes(i)){if(S.gold<L[i][2])return;S.gold-=L[i][2];S.home[own].push(i);A.sfx('buy')}S.home[key]=i;A.save();renderAll()}}}
-function renderAll(){$('goldv4').textContent=S.gold;renderPane();renderCtl()}
+function renderAll(){$('goldv4').textContent=S.gold;$('hname').textContent='My '+A.house().name.toLowerCase();renderPane();renderCtl()}
 for(const b of $('htabs').children)b.onclick=()=>{tab=b.dataset.t;renderPane()};
 A.openHome=newId=>{for(const s of document.querySelectorAll('body > section'))s.hidden=s.id!=='home';$('home').scrollTop=0;sel=-1;
   if(newId&&!S.home.placed.some(p=>p.id===newId))place(newId);tab=newId?'mine':tab;fit();renderAll();if(!raf)raf=requestAnimationFrame(draw)};
