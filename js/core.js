@@ -220,6 +220,7 @@ A.TROPHIES=[
   {id:'sail',name:'Set sail',desc:'Get on the boat on the main screen',gold:40,test:()=>(S.stat.sailed||0)>=1},
   {id:'foes25',name:'Harbour hero',desc:'Beat 25 crabs, sharks or pirates on the main screen',gold:120,test:()=>(S.stat.foes||0)>=25},
   {id:'pirate3',name:'Pirate hunter',desc:'Sink 3 pirate ships',gold:120,test:()=>(S.stat.pirates||0)>=3},
+  {id:'kraken2',name:'Kraken slayer',desc:'Beat the kraken out at sea',gold:200,test:()=>(S.stat.krakens||0)>=1},
   {id:'house3',name:'Property owner',desc:'Own 3 houses',gold:150,test:()=>(S.home.housesOwned||[]).length>=3},
   {id:'petbrawl',name:'Pack leader',desc:'Win Pet Brawl',gold:100,test:e=>e.game==='petbrawl'&&e.place===1},
   {id:'pingpong',name:'Table champ',desc:'Win a Pier Ping Pong match',gold:80,test:e=>e.game==='pingpong'&&e.place===1},

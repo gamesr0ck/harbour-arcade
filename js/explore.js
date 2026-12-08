@@ -50,6 +50,9 @@ for(let i=0;i<5;i++)crabs.push({L:LAND[0],...spotIn(LAND[0]),alive:true,t:0,h:0,
 for(let k=1;k<LAND.length;k++)for(let i=0;i<2;i++)crabs.push({L:LAND[k],...spotIn(LAND[k]),alive:true,t:0,h:0,wx:0,wz:0,flat:0});
 for(let i=0;i<6;i++)sharks.push({...seaSpot(),h:rnd(0,6),alive:true,t:0,cd:0,flat:0});
 for(const [x,z] of[[-800,1100],[850,1700],[-750,2150]])pirates.push({x,z,cx:x,cz:z,h:0,a:rnd(0,6),hp:3,alive:true,t:0,cd:2,sink:0,flash:0});
+const gulls=[],jellies=[],KRAKEN={x:-260,z:2260,hp:10,max:10,alive:true,t:0,cd:2,slam:0,sx:0,sz:0,sink:0,flash:0};
+for(const [hx,hz] of[[0,520],[0,860],[620,1080],[260,2080],[-640,520]])gulls.push({hx,hz,x:hx,y:110,z:hz,a:rnd(0,6),mode:'circle',t:rnd(2,5),alive:true,vx:0,vy:0,vz:0,flap:0});
+for(let i=0;i<9;i++)jellies.push({...seaSpot(),ph:rnd(0,6),alive:true,t:0,h:rnd(0,6)});
 const where=()=>ship.on?{x:ship.x,z:ship.z}:{x:me.x,z:me.z};
 
 function day(){const d=A.today();if(!S.xplr||S.xplr.day!==d)S.xplr={day:d,gold:0};return S.xplr}
@@ -63,8 +66,8 @@ function knockout(){A.sfx('lose');A.toast('<b>Knocked out!</b> Back to the start
   Object.assign(me,{x:0,z:30,y:0,vy:0,ground:true});balls=[]}
 function fire(){if(ship.cd>0)return;ship.cd=.55;const fx=Math.sin(ship.h),fz=Math.cos(ship.h),sp=520;
   balls.push({x:ship.x+fx*50,y:22,z:ship.z+fz*50,vx:fx*sp+ship.vx*.5,vy:80,vz:fz*sp+ship.vz*.5,own:1,t:0});A.sfx('boom');burst(ship.x+fx*52,24,ship.z+fz*52,10,['#fff','#ddd','#999'],50)}
-function pirateShot(p){const tg={x:ship.x+ship.vx*.6,z:ship.z+ship.vz*.6},T=1.25,G=400;const sx=p.x+Math.sin(p.h)*30,sz=p.z+Math.cos(p.h)*30;
-  balls.push({x:sx,y:22,z:sz,vx:(tg.x-sx)/T+rnd(-25,25),vy:(10-22+.5*G*T*T)/T,vz:(tg.z-sz)/T+rnd(-25,25),own:0,t:0});A.sfx('boom');burst(sx,24,sz,8,['#fff','#999'],40)}
+function pirateShot(p,ink){const tg={x:ship.x+ship.vx*.6,z:ship.z+ship.vz*.6},T=1.25,G=400;const sx=p.x+Math.sin(p.h)*30,sz=p.z+Math.cos(p.h)*30;
+  balls.push({x:sx,y:22,z:sz,vx:(tg.x-sx)/T+rnd(-25,25),vy:(10-22+.5*G*T*T)/T,vz:(tg.z-sz)/T+rnd(-25,25),own:0,t:0,ink});A.sfx(ink?'splash':'boom');burst(sx,24,sz,8,ink?['#3a2a5a','#6b4a9a']:['#fff','#999'],40)}
 
 const foesOn=()=>S.foes!==false;
 function updEnemies(dt){if(!foesOn()){balls=balls.filter(b=>b.own);for(const b of balls){b.t+=dt;b.vy-=400*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;if(b.y<0){b.dead=1;A.sfx('splash')}}balls=balls.filter(b=>!b.dead&&b.t<4);return}const p=where(),lvl=Math.min(1.4,1+(A.level?A.level()-1:0)*.01);
@@ -86,9 +89,32 @@ function updEnemies(dt){if(!foesOn()){balls=balls.filter(b=>b.own);for(const b o
     if(!blocked(nx,nz,30)){q.x=nx;q.z=nz}else q.h+=dt*3;
     q.cd-=dt;if(near&&d<440&&q.cd<=0){q.cd=rnd(2.3,3.2)/lvl;pirateShot(q)}
     if(ship.on&&d<64)hurt(q.x,q.z)}
+  // seagulls circle over their home and dive at you; jump into one to bop it
+  for(const g of gulls){g.flap+=dt*12;if(!g.alive){g.t-=dt;if(g.t<=0)Object.assign(g,{alive:true,mode:'circle',x:g.hx,y:110,z:g.hz,t:3});continue}
+    const L=landAt(g.hx,g.hz),here=!ship.on&&L&&inRect(L,me.x,me.z,-4)&&Math.hypot(me.x-g.hx,me.z-g.hz)<260;
+    if(g.mode==='circle'){g.a+=dt*1.3;const tx=g.hx+Math.cos(g.a)*70,tz=g.hz+Math.sin(g.a)*70;g.x+=(tx-g.x)*Math.min(1,dt*3);g.z+=(tz-g.z)*Math.min(1,dt*3);g.y+=(110-g.y)*Math.min(1,dt*2);
+      g.t-=dt;if(here&&g.t<=0){g.mode='dive';const d=Math.hypot(me.x-g.x,me.y+14-g.y,me.z-g.z)||1,sp=230*lvl;g.vx=(me.x-g.x)/d*sp;g.vy=(me.y+14-g.y)/d*sp;g.vz=(me.z-g.z)/d*sp;A.sfx('click')}}
+    else if(g.mode==='dive'){g.x+=g.vx*dt;g.y+=g.vy*dt;g.z+=g.vz*dt;if(g.y<=8){g.y=6;g.mode='dazed';g.t=1.8}else if(Math.hypot(g.x-g.hx,g.z-g.hz)>320){g.mode='up';g.vy=120}}
+    else if(g.mode==='dazed'){g.t-=dt;if(g.t<=0){g.mode='up'}}
+    else{g.y+=120*dt;g.x+=g.vx*.3*dt;g.z+=g.vz*.3*dt;if(g.y>=105){g.mode='circle';g.t=rnd(2.5,4.5)}}
+    if(!ship.on&&g.mode==='dazed'&&Math.hypot(g.x-me.x,g.z-me.z)<20&&me.y<22&&me.vy<-40&&me.y>1){g.alive=false;g.t=25;me.vy=330;me.ground=false;A.sfx('stomp');burst(g.x,g.y,g.z,16,['#fff','#ddd','#ffc93c'],80);reward(3,g.x,g.y+30,g.z,'Gull bopped!')}
+    else if(!ship.on&&(g.mode==='dive'||g.mode==='up')&&Math.hypot(g.x-me.x,g.y-(me.y+14),g.z-me.z)<30){if(!me.ground){g.alive=false;g.t=25;me.vy=Math.max(me.vy,250);A.sfx('stomp');burst(g.x,g.y,g.z,16,['#fff','#ddd','#ffc93c'],80);reward(3,g.x,g.y+30,g.z,'Gull bopped!')}else if(g.mode==='dive'){hurt(g.x,g.z);g.mode='up';g.vy=120}}}
+  // jellyfish drift and sting the boat
+  for(const j of jellies){if(!j.alive){j.t-=dt;if(j.t<=0)Object.assign(j,seaSpot(p),{alive:true});continue}
+    j.ph+=dt;j.h+=dt*rnd(-.4,.4);const nx=j.x+Math.sin(j.h)*18*dt,nz=j.z+Math.cos(j.h)*18*dt;if(blocked(nx,nz,10))j.h+=Math.PI;else{j.x=nx;j.z=nz}
+    if(ship.on&&Math.hypot(ship.x-j.x,ship.z-j.z)<34)hurt(j.x,j.z)}
+  // the kraken: a boss in the far sea. Tentacles slam the boat when close, and it squirts ink from further away
+  {const q=KRAKEN;q.flash=Math.max(0,q.flash-dt);if(!q.alive){q.sink+=dt;q.t-=dt;if(q.t<=0)Object.assign(q,{alive:true,hp:q.max,sink:0,cd:3})}
+   else{const d=Math.hypot(ship.x-q.x,ship.z-q.z);q.cd-=dt;
+    if(q.slam>0){q.slam-=dt;if(q.slam<=.35&&!q.hit){q.hit=1;burst(q.sx,0,q.sz,16,['#fff','#bfe9ee'],90);A.sfx('splash');if(ship.on&&Math.hypot(ship.x-q.sx,ship.z-q.sz)<60)hurt(q.sx,q.sz)}}
+    else if(ship.on&&d<260&&q.cd<=0){q.slam=1.1;q.hit=0;q.sx=ship.x;q.sz=ship.z;q.cd=rnd(1.8,2.6)/lvl}
+    else if(ship.on&&d<560&&q.cd<=0){q.cd=rnd(2.2,3)/lvl;pirateShot({x:q.x,z:q.z,h:ang(ship.x-q.x,ship.z-q.z)},1)}}}
   // cannonballs
   for(const b of balls){b.t+=dt;b.vy-=400*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
     if(b.own){for(const s of sharks)if(s.alive&&Math.hypot(b.x-s.x,b.z-s.z)<30&&b.y<30){s.alive=false;s.t=30;b.dead=1;burst(s.x,10,s.z,18,['#fff','#9fd4e0','#6b8a99'],80);A.sfx('stomp');reward(4,s.x,50,s.z,'Shark scared off!');break}
+      if(!b.dead)for(const j of jellies)if(j.alive&&Math.hypot(b.x-j.x,b.z-j.z)<26&&b.y<30){j.alive=false;j.t=20;b.dead=1;burst(j.x,6,j.z,14,['#ff9ad5','#fff','#c38aff'],70);A.sfx('stomp');reward(2,j.x,40,j.z,'Jellyfish popped!');break}
+      if(!b.dead&&KRAKEN.alive&&Math.hypot(b.x-KRAKEN.x,b.z-KRAKEN.z)<70&&b.y<100){const q=KRAKEN;b.dead=1;q.hp--;q.flash=.25;burst(b.x,b.y,b.z,14,['#c38aff','#6b4a9a','#fff'],90);A.sfx('hit');
+        if(q.hp<=0){q.alive=false;q.sink=0;q.t=90;A.sfx('win');reward(40,q.x,140,q.z,'Kraken defeated!');S.stat.krakens=(S.stat.krakens||0)+1;A.save();A.metaTrophies&&A.metaTrophies()}}
       if(!b.dead)for(const q of pirates)if(q.alive&&Math.hypot(b.x-q.x,b.z-q.z)<44&&b.y<70){b.dead=1;q.hp--;q.flash=.25;burst(b.x,b.y,b.z,14,['#ffc93c','#e8602c','#333'],90);A.sfx('hit');
         if(q.hp<=0){q.alive=false;q.sink=0;q.t=45;A.sfx('win');reward(15,q.x,90,q.z,'Pirate ship sunk!');S.stat.pirates=(S.stat.pirates||0)+1}break}}
     else if(ship.on&&Math.hypot(b.x-ship.x,b.z-ship.z)<36&&b.y<40){b.dead=1;burst(b.x,b.y,b.z,14,['#ffc93c','#e8602c','#333'],90);hurt(b.x-b.vx,b.z-b.vz)}
@@ -158,6 +184,31 @@ function drawCrab(c,k,t){const p=P(k.x,0,k.z);if(!p)return;const s=p.s,fl=k.aliv
 function drawShark(c,k,t){const p=P(k.x,-3,k.z);if(!p)return;c.fillStyle='#0e2f3a55';c.beginPath();c.ellipse(p.x,p.y,26*p.s,8*p.s,0,0,7);c.fill();
   const [ax,az]=at(k.x,k.z,k.h,0,-12),[bx,bz]=at(k.x,k.z,k.h,0,10),[tx,tz]=at(k.x,k.z,k.h,0,-8);const a=P(ax,0,az),b=P(bx,0,bz),tp=P(tx,26+Math.sin(t*4+k.x)*2,tz);if(!a||!b||!tp)return;
   c.fillStyle='#5d7380';c.beginPath();c.moveTo(a.x,a.y);c.lineTo(tp.x,tp.y);c.lineTo(b.x,b.y);c.closePath();c.fill();c.strokeStyle='#d9f4f2aa';c.lineWidth=Math.max(1,2*p.s);c.beginPath();c.ellipse(p.x,p.y,18*p.s,5*p.s,0,0,7);c.stroke()}
+function drawGull(c,g){const gp=P(g.x,0,g.z);if(gp&&g.y>4){c.fillStyle='#00000025';c.beginPath();c.ellipse(gp.x,gp.y,10*gp.s,3.5*gp.s,0,0,7);c.fill()}
+  const p=P(g.x,g.y,g.z);if(!p)return;const s=p.s,w=Math.sin(g.flap)*8*s,dv=g.mode==='dive';
+  c.strokeStyle='#e9eef2';c.lineWidth=Math.max(1.5,4*s);c.lineCap='round';c.beginPath();c.moveTo(p.x-18*s,p.y-w);c.quadraticCurveTo(p.x-8*s,p.y-6*s-w*.5,p.x,p.y);c.quadraticCurveTo(p.x+8*s,p.y-6*s-w*.5,p.x+18*s,p.y-w);c.stroke();c.lineCap='butt';
+  c.fillStyle='#fff';c.beginPath();c.ellipse(p.x,p.y,7*s,5*s,0,0,7);c.fill();c.fillStyle=dv?'#e8602c':'#ffc93c';c.beginPath();c.moveTo(p.x-2*s,p.y+1*s);c.lineTo(p.x+2*s,p.y+1*s);c.lineTo(p.x,p.y+6*s);c.fill();
+  c.fillStyle='#111';for(const d of[-1,1]){c.beginPath();c.arc(p.x+d*2.6*s,p.y-1.5*s,1.2*s,0,7);c.fill()}
+  if(g.mode==='dazed'){c.fillStyle='#ffe48a';for(let i=0;i<3;i++){const a=performance.now()/250+i*2.1;c.beginPath();c.arc(p.x+Math.cos(a)*12*s,p.y-12*s+Math.sin(a)*3*s,2.2*s,0,7);c.fill()}}
+  if(dv){c.strokeStyle='#c0392b';c.lineWidth=Math.max(1,1.2*s);c.beginPath();c.moveTo(p.x-5*s,p.y-5*s);c.lineTo(p.x-1*s,p.y-3*s);c.moveTo(p.x+5*s,p.y-5*s);c.lineTo(p.x+1*s,p.y-3*s);c.stroke()}}
+function drawJelly(c,j,t){const y=4+Math.sin(j.ph*2)*4,p=P(j.x,y,j.z);if(!p)return;const s=p.s;
+  c.strokeStyle='#ff9ad5aa';c.lineWidth=Math.max(1,1.6*s);for(let i=-2;i<=2;i++){c.beginPath();c.moveTo(p.x+i*4*s,p.y);c.quadraticCurveTo(p.x+i*5*s+Math.sin(t*3+i)*3*s,p.y+8*s,p.x+i*4*s,p.y+14*s);c.stroke()}
+  c.fillStyle='#ff9ad5cc';c.beginPath();c.ellipse(p.x,p.y,13*s,11*s,0,Math.PI,0);c.fill();c.fillStyle='#ffffff88';c.beginPath();c.ellipse(p.x-4*s,p.y-6*s,3*s,2*s,0,0,7);c.fill();
+  c.fillStyle='#5a1a40';for(const d of[-1,1]){c.beginPath();c.arc(p.x+d*4*s,p.y-3*s,1.4*s,0,7);c.fill()}}
+function drawKraken(c,q,t){const dn=q.alive?0:q.sink*30,base=P(q.x,-4,q.z);if(!base)return;c.globalAlpha=q.alive?1:Math.max(0,1-q.sink/2.5);const col=q.flash>0?'#fff':'#7d4fb0',dark='#5a3486';
+  c.fillStyle='#14505c88';c.beginPath();c.ellipse(base.x,base.y,90*base.s,26*base.s,0,0,7);c.fill();
+  // tentacles around the head
+  c.lineCap='round';for(let i=0;i<6;i++){const a=i*1.047+.3,tx=q.x+Math.cos(a)*80,tz=q.z+Math.sin(a)*50,h=60+Math.sin(t*2+i)*20-dn,b0=P(tx,-4,tz),b1=P(tx+Math.sin(t*1.5+i)*20,h,tz),b2=P(tx+Math.cos(t*1.7+i)*30,h*1.6,tz);if(!b0||!b1||!b2)continue;
+    c.strokeStyle=dark;c.lineWidth=Math.max(3,16*b0.s);c.beginPath();c.moveTo(b0.x,b0.y);c.quadraticCurveTo(b1.x,b1.y,b2.x,b2.y);c.stroke();c.strokeStyle=col;c.lineWidth=Math.max(2,10*b0.s);c.stroke()}
+  // slamming tentacle
+  if(q.alive&&q.slam>0){const k=q.slam>.35?(1.1-q.slam)/.75:1,hy=q.slam>.35?200*(1-k)+20:20,b0=P(q.x,10,q.z),tip=P(q.x+(q.sx-q.x)*k,hy,q.z+(q.sz-q.z)*k),mid=P((q.x+q.sx)/2,160,(q.z+q.sz)/2);
+    if(b0&&tip&&mid){c.strokeStyle=dark;c.lineWidth=Math.max(4,22*b0.s);c.beginPath();c.moveTo(b0.x,b0.y);c.quadraticCurveTo(mid.x,mid.y,tip.x,tip.y);c.stroke();c.strokeStyle=col;c.lineWidth=Math.max(3,14*b0.s);c.stroke()}
+    const w=P(q.sx,0,q.sz);if(w&&q.slam>.35){c.strokeStyle='#ff5a6e';c.lineWidth=2;c.beginPath();c.ellipse(w.x,w.y,60*w.s,18*w.s,0,0,7);c.stroke()}}
+  c.lineCap='butt';
+  const h=P(q.x,70-dn+Math.sin(t*1.5)*5,q.z);if(h){const s=h.s;c.fillStyle=col;c.beginPath();c.ellipse(h.x,h.y,48*s,62*s,0,Math.PI,0);c.ellipse(h.x,h.y,48*s,20*s,0,0,Math.PI);c.fill();
+    c.fillStyle='#fff';for(const d of[-1,1]){c.beginPath();c.ellipse(h.x+d*18*s,h.y-8*s,10*s,12*s,0,0,7);c.fill()}c.fillStyle='#111';for(const d of[-1,1]){c.beginPath();c.arc(h.x+d*16*s,h.y-6*s,5*s,0,7);c.fill()}
+    if(q.alive){const hp=P(q.x,170-dn,q.z);if(hp){const bw=110*hp.s;c.fillStyle='#0008';c.fillRect(hp.x-bw/2,hp.y,bw,8*hp.s);c.fillStyle='#ff5a6e';c.fillRect(hp.x-bw/2,hp.y,bw*q.hp/q.max,8*hp.s)}}}
+  c.globalAlpha=1}
 function drawHeart(c,x,y,r,full){c.fillStyle=full?'#ff5a6e':'#ffffff40';c.beginPath();c.moveTo(x,y+r*.9);c.bezierCurveTo(x-r*1.4,y-r*.1,x-r*.6,y-r*1.1,x,y-r*.35);c.bezierCurveTo(x+r*.6,y-r*1.1,x+r*1.4,y-r*.1,x,y+r*.9);c.fill()}
 
 A.drawExplore=(now,cv)=>{
@@ -195,8 +246,11 @@ A.drawExplore=(now,cv)=>{
     const m=P(...(([a,b])=>[a,126+bob-(q.alive?0:q.sink*30),b])(at(q.x,q.z,q.h,0,8)));if(m){c.fillStyle='#111';c.fillRect(m.x,m.y-12*m.s,16*m.s,10*m.s);c.fillStyle='#fff';c.beginPath();c.arc(m.x+8*m.s,m.y-7*m.s,2.5*m.s,0,7);c.fill()}
     if(q.alive&&q.hp<3){const hp=P(q.x,150+bob,q.z);if(hp)for(let i=0;i<3;i++){c.fillStyle=i<q.hp?'#ff5a6e':'#0006';c.fillRect(hp.x+(i-1.5)*10*hp.s,hp.y,8*hp.s,5*hp.s)}}c.globalAlpha=1}})}
   if(foesOn()){for(const s of sharks)if(s.alive&&vis(s.z))items.push({z:s.z,f:()=>drawShark(c,s,t)});
+  for(const g of gulls)if(g.alive&&vis(g.z))items.push({z:g.z,f:()=>drawGull(c,g)});
+  for(const j of jellies)if(j.alive&&vis(j.z))items.push({z:j.z,f:()=>drawJelly(c,j,t)});
+  if((KRAKEN.alive||KRAKEN.sink<2.5)&&vis(KRAKEN.z))items.push({z:KRAKEN.z,f:()=>drawKraken(c,KRAKEN,t)});
   for(const k2 of crabs)if(vis(k2.z)&&(k2.alive||k2.flat<1.2))items.push({z:k2.z,f:()=>drawCrab(c,k2,t)});}
-  for(const b of balls)if(vis(b.z))items.push({z:b.z,f:()=>{shadow(c,b.x,-4,b.z,6);const p=P(b.x,b.y,b.z);if(p){c.fillStyle='#1a1a1a';c.beginPath();c.arc(p.x,p.y,Math.max(2,6*p.s),0,7);c.fill()}}});
+  for(const b of balls)if(vis(b.z))items.push({z:b.z,f:()=>{shadow(c,b.x,-4,b.z,6);const p=P(b.x,b.y,b.z);if(p){c.fillStyle=b.ink?'#3a2a5a':'#1a1a1a';c.beginPath();c.arc(p.x,p.y,Math.max(2,(b.ink?8:6)*p.s),0,7);c.fill()}}});
   for(const kk of sc.spots){if(sc.found.includes(kk))continue;const s=SPOTS[kk],dd=Math.hypot(me.x-s.x,me.z-s.z,(me.y-s.y)*.5);if(dd>150)continue;
     items.push({z:s.z,f:()=>{const a=(1-dd/150)*(.5+.5*Math.sin(t*6+kk));for(let i=0;i<5;i++){const an=t*2+i*1.256,p=P(s.x+Math.cos(an)*10,s.y+10+Math.sin(t*3+i)*4,s.z+Math.sin(an)*10);if(p){c.fillStyle=`rgba(255,240,170,${a})`;c.fillRect(p.x-2*p.s*2,p.y-2*p.s*2,4*p.s*2,4*p.s*2)}}
       if(dd<70){c.globalAlpha=.25+.6*(1-dd/70);box(c,{x:s.x,z:s.z,w:20,d:14,y0:s.y,top:s.y+12,plain:1},'#a8432f');box(c,{x:s.x,z:s.z,w:22,d:16,y0:s.y+12,top:s.y+17,plain:1},'#c8553d');c.globalAlpha=1}}})}
@@ -232,5 +286,5 @@ const active=e=>!$('hub').hidden&&$('modal').hidden&&!(e.target&&/INPUT|TEXTAREA
 addEventListener('keydown',e=>{const k=KM[e.code];if(!k||!active(e))return;e.preventDefault();if(k==='jump'&&!K.jump)edge=true;if(k==='act'&&!K.act)actEdge=true;K[k]=true});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)K[k]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false});
-A.__explore={me,K,ship,crabs,sharks,pirates,balls,LAND,press(){edge=true},act(){actEdge=true},get hearts(){return hearts},get action(){return actNow},SPOTS,CR,find,step};
+A.__explore={me,K,ship,crabs,sharks,pirates,gulls,jellies,KRAKEN,balls,LAND,press(){edge=true},act(){actEdge=true},get hearts(){return hearts},get action(){return actNow},SPOTS,CR,find,step};
 })();
