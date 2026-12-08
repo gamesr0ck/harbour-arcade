@@ -71,7 +71,22 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Quick Draw Fishing | Four anglers, 10 rounds: strike the moment the "!" appears. Too early and you sit out the round. | 5 per fish plus place bonus |
 | Tightrope Walk | Keep your balance on a rope between masts while gusts push you. 3 hearts. | 1 per 4 m |
 | Sled Slalom | 60 s downhill: pass gates for +1 s, missed gates cost 3 s, rocks and snowmen stun you. | 2 per gate plus 1 per 200 m |
+| Boss Rush | Five bosses in a row (Kraken, Crab King, Storm Gull, Ghost Ship, Leviathan); hearts carry over, +1 heart after each win. Harpoons also pop the Ghost Ship's wisps. Power-ups work. | 35 per boss, plus 100 + 12 per heart for clearing all 5 |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
+
+## Everyday extras (`js/extras.js`, `js/home.js`)
+
+- **Daily challenge**: one featured game a day (same for everyone on that date). Goal: top 2 in CPU games, otherwise reach 60% of your best. Prize: 50 gold + 10 per streak day (up to 7) and a mystery chest. Streak counts consecutive days.
+- **Quests**: three small goals a day (play N games, win against CPUs, set a personal best, play a named game, finish a tournament, beat bosses, open a chest...). Claim each for gold and XP; claiming all three gives a bonus mystery chest.
+- **Mystery chests**: 30% chance after a CPU win, plus daily challenge, all quests and a tournament gold cup. Open from "Mystery chests" on the arcade screen: a random coat, hat, face, pet or home furniture you don't own yet (Common / Rare / Epic), sometimes a pet treat. Five pieces of furniture only come from chests.
+- **Tournament**: 5 random CPU games in a row. 10 / 6 / 3 / 1 points for 1st to 4th. 40+ points = gold cup (150 gold + chest), 28+ silver (90), 15+ bronze (50).
+- **Two players on one screen**: Crab Pong, Lobster Hockey, Crab Soccer, Crab Sumo and Beach Volley have a "Me vs CPU / 2 players" choice. Player 2's on-screen buttons appear above the game; keyboard: Player 1 arrows + Enter, Player 2 W A S D + Space. No upgrades or power-ups in 2-player games, so it is fair.
+- **Personal bests**: shown on every game card and start card; a "New record!" banner on the results card when you beat it.
+- **How-to-play pictures**: a 3-second card (game picture, its buttons, two tips) before each game; tap or any button skips it. Can be turned off on the start card.
+- **Sound and music**: made with Web Audio (no files). Sound and music buttons in the arcade header; mute button on every game screen.
+- **Search and favourites**: search box and All / Favourites / Vs CPUs / On my own / 2 players filters above the games list; tap the star on a card to favourite it (favourites go first).
+- **My home**: a room to decorate (Home button). Buy furniture, wallpaper and floors with gold; tap a thing to pick it up, then tap a spot or use the arrow buttons to move it. Your climber and pet live there.
+- **Pet levels**: the pet you have with you earns pet XP from every game (levels 1 to 10). Each level adds 1% gold and a better chance that your pet finds bonus gold after a game, and unlocks a trick (tap your pet at home).
 
 ## CPU difficulty
 

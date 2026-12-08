@@ -12,6 +12,14 @@ try{
     S.gold=Math.max(0,+S.gold||0);S.xp=Math.max(0,+S.xp||0);
   }
 }catch(e){}
+// Newer save fields (sound, favourites, daily challenge, quests, chests, home, pet levels): fill in for older saves.
+{const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  if(typeof S.mute!=='boolean')S.mute=false;if(typeof S.music!=='boolean')S.music=true;if(typeof S.intro!=='boolean')S.intro=true;
+  if(!Array.isArray(S.fav))S.fav=[];if(!(S.chests>=0))S.chests=0;S.chests=Math.floor(S.chests);
+  if(!obj(S.daily))S.daily={};S.daily=Object.assign({day:0,done:false,streak:0,last:0},S.daily);
+  if(!obj(S.quests))S.quests={};S.quests=Object.assign({day:0,list:[],bonus:false},S.quests);if(!Array.isArray(S.quests.list))S.quests.list=[];
+  if(!obj(S.home))S.home={};S.home=Object.assign({owned:[],placed:[],wall:0,floor:0,walls:[0],floors:[0]},S.home);for(const k of['owned','placed','walls','floors'])if(!Array.isArray(S.home[k]))S.home[k]=k==='walls'||k==='floors'?[0]:[];
+  if(!obj(S.petxp))S.petxp={};if(!obj(S.two))S.two={};}
 A.S=S;
 // On-screen buttons are shown by default so every game works with just a mouse or touch.
 if(S.pad===undefined)S.pad=true;
@@ -88,7 +96,7 @@ for(const u of A.UPG)if(!(S.upg[u.id]>=0))S.upg[u.id]=0;
 A.levelOf=xp=>{let lv=1,need=100;while(xp>=need){xp-=need;lv++;need=100+40*(lv-1)}return{lv,into:xp,need}};
 A.level=()=>A.levelOf(S.xp).lv;
 A.gainXP=n=>{const from=A.level();S.xp+=n;const to=A.level();let gold=0;for(let l=from+1;l<=to;l++)gold+=20*l;S.gold+=gold;return{xp:n,from,to,gold}};
-A.stats=()=>({jump:1+S.upg.jump*.07,speed:1+S.upg.speed*.07,luck:1+S.upg.luck*.15+(A.level()-1)*.01,magnet:[0,40,65,90][S.upg.magnet]||0,hearts:S.upg.heart||0,air:S.upg.air||0,ice:S.upg.ice||0,storm:S.upg.storm||0,shield:S.upg.shield||0,turbo:S.upg.turbo||0,zap:S.upg.zap||0,net:S.upg.net||0,mega:S.upg.mega||0,reflect:S.upg.reflect||0,map:S.upg.map||0,ink:S.upg.ink||0,deep:S.upg.deep||0,start:S.upg.start||0,aura:S.upg.aura||0,thunder:S.upg.thunder||0,autoice:S.upg.autoice||0,sticky:S.upg.sticky||0,wave:S.upg.wave||0,gull:S.upg.gull||0,trap:S.upg.trap||0,tornado:S.upg.tornado||0,decoy:S.upg.decoy||0,sandstorm:S.upg.sandstorm||0,jinx:S.upg.jinx||0,melt:S.upg.melt||0,clover:S.upg.clover||0,fog:S.upg.fog||0,anchor:S.upg.anchor||0,bees:S.upg.bees||0,frostbite:S.upg.frostbite||0,lightning:S.upg.lightning||0,mud:S.upg.mud||0,siren:S.upg.siren||0,thaw:S.upg.thaw||0,crabs:S.upg.crabs||0,shrink:S.upg.shrink||0,blizzard:S.upg.blizzard||0,nap:S.upg.nap||0,vortex:S.upg.vortex||0,quicksand:S.upg.quicksand||0,stink:S.upg.stink||0,echo:S.upg.echo||0,globe:S.upg.globe||0,rain:S.upg.rain||0,hypno:S.upg.hypno||0,peel:S.upg.peel||0,shock:S.upg.shock||0,revenge:S.upg.revenge||0,double:S.upg.double||0,whirl:S.upg.whirl||0,hunter:S.upg.hunter||0});
+A.stats=()=>({jump:1+S.upg.jump*.07,speed:1+S.upg.speed*.07,luck:1+S.upg.luck*.15+(A.level()-1)*.01+(A.petBonus?A.petBonus():0),magnet:[0,40,65,90][S.upg.magnet]||0,hearts:S.upg.heart||0,air:S.upg.air||0,ice:S.upg.ice||0,storm:S.upg.storm||0,shield:S.upg.shield||0,turbo:S.upg.turbo||0,zap:S.upg.zap||0,net:S.upg.net||0,mega:S.upg.mega||0,reflect:S.upg.reflect||0,map:S.upg.map||0,ink:S.upg.ink||0,deep:S.upg.deep||0,start:S.upg.start||0,aura:S.upg.aura||0,thunder:S.upg.thunder||0,autoice:S.upg.autoice||0,sticky:S.upg.sticky||0,wave:S.upg.wave||0,gull:S.upg.gull||0,trap:S.upg.trap||0,tornado:S.upg.tornado||0,decoy:S.upg.decoy||0,sandstorm:S.upg.sandstorm||0,jinx:S.upg.jinx||0,melt:S.upg.melt||0,clover:S.upg.clover||0,fog:S.upg.fog||0,anchor:S.upg.anchor||0,bees:S.upg.bees||0,frostbite:S.upg.frostbite||0,lightning:S.upg.lightning||0,mud:S.upg.mud||0,siren:S.upg.siren||0,thaw:S.upg.thaw||0,crabs:S.upg.crabs||0,shrink:S.upg.shrink||0,blizzard:S.upg.blizzard||0,nap:S.upg.nap||0,vortex:S.upg.vortex||0,quicksand:S.upg.quicksand||0,stink:S.upg.stink||0,echo:S.upg.echo||0,globe:S.upg.globe||0,rain:S.upg.rain||0,hypno:S.upg.hypno||0,peel:S.upg.peel||0,shock:S.upg.shock||0,revenge:S.upg.revenge||0,double:S.upg.double||0,whirl:S.upg.whirl||0,hunter:S.upg.hunter||0});
 
 A.BODIES=[['#ffc93c','Mustard'],['#e8602c','Tangerine'],['#2a9d8f','Sea green'],['#5b7fd1','Harbour blue'],['#c46a8a','Rose'],['#7b9e62','Kelp'],['#f4f1e8','Sail white'],['#4a4f73','Night'],['#2f5fa8','Sailor stripes',120,'stripes'],['#e8602c','Sunset fade',220,'fade'],['#d9b23c','Gold leaf',450,'gold'],['#2a9d8f','Polka dots',160,'dots'],['#c8553d','Rainbow',380,'rainbow'],['#2b2a5c','Galaxy',300,'galaxy'],['#7b9e62','Camo',140,'camo'],['#c8553d','Lava',320,'lava'],['#9ad0f0','Frost',240,'frost'],['#f4f1e8','Zebra',180,'zebra'],['#c8553d','Checker',200,'checker'],['#c46a8a','Hearts',170,'hearts'],['#f2a541','Leopard',230,'leopard'],['#2a9d8f','Scales',260,'scales'],['#14303a','Tuxedo',190,'tux'],['#2b2a5c','Starry night',280,'stars'],['#2a8a96','Ocean waves',210,'waves'],['#e8466a','Candy stripe',190,'candy'],['#9aa7b4','Robot plates',270,'robot'],['#7b9e62','Flower power',150,'flowers'],['#5b7fd1','Lightning',240,'bolt'],['#c46a8a','Mermaid',300,'mermaid'],['#f2a541','Sunrise',260,'sunrise'],['#f2a541','Tiger',230,'tiger'],['#2b2a5c','Starry night',270,'starry'],['#f4f1e8','Lighthouse',200,'lighthouse'],['#ff8fb1','Coral reef',220,'coral'],['#c8553d','Tartan',190,'plaid'],['#2b2a5c','Neon',280,'neon'],['#33415c','Pinstripe',180,'pinstripe'],['#7b9e62','Watermelon',200,'melon']];
 A.HATS=[
@@ -116,8 +124,8 @@ A.FACES=[{id:'plain',name:'Plain',cost:0},{id:'smile',name:'Smile',cost:0},{id:'
 A.register=g=>A.games.push(g);
 // Trophies: checked after every game in shell.js. ev = {game, place, score, cleared}
 if(!S.trophies||typeof S.trophies!=='object')S.trophies={};if(!S.stat||typeof S.stat!=='object')S.stat={};
-S.stat=Object.assign({plays:0,wins:0,played:[]},S.stat);
-const CPU=A.CPU_GAMES=['climb','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw'];
+S.stat=Object.assign({plays:0,wins:0,played:[],quests:0,chests:0,cups:0,daily:0,rush:0,duo:0,tours:0},S.stat);
+const CPU=A.CPU_GAMES=['climb','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw','rush'];
 A.TROPHIES=[
   {id:'first',name:'First splash',desc:'Finish any game',gold:25,test:e=>true},
   {id:'win1',name:'Beat the CPUs',desc:'Win any game against CPUs',gold:50,test:e=>CPU.includes(e.game)&&e.place===1},
@@ -198,11 +206,23 @@ A.TROPHIES=[
   {id:'rich',name:'Treasure chest',desc:'Have 1000 gold at once',gold:100,test:()=>S.gold>=1000},
   {id:'shop',name:'Dressed up',desc:'Own 15 hats, faces, coats or pets',gold:120,test:()=>S.owned.length>=17},
   {id:'all',name:'Arcade regular',desc:'Play every game at least once',gold:250,test:()=>A.games.filter(g=>!g.hidden).every(g=>S.stat.played.includes(g.id))},
+  {id:'daily1',name:'Daily player',desc:'Finish a daily challenge',gold:60,test:()=>S.stat.daily>=1},
+  {id:'streak7',name:'Week of wins',desc:'Reach a 7-day daily challenge streak',gold:250,test:()=>S.daily.streak>=7},
+  {id:'quest10',name:'Quest master',desc:'Claim 10 quests',gold:150,test:()=>S.stat.quests>=10},
+  {id:'chest1',name:'Ooh, shiny',desc:'Open a mystery chest',gold:40,test:()=>S.stat.chests>=1},
+  {id:'chest25',name:'Chest collector',desc:'Open 25 mystery chests',gold:200,test:()=>S.stat.chests>=25},
+  {id:'tour1',name:'Tournament champ',desc:'Win a gold cup in a tournament',gold:180,test:()=>S.stat.cups>=1},
+  {id:'rush3',name:'Boss basher',desc:'Beat 3 bosses in one Boss Rush',gold:120,test:()=>S.stat.rush>=3},
+  {id:'rush5',name:'Monster tamer',desc:'Beat all 5 bosses in Boss Rush',gold:300,test:()=>S.stat.rush>=5},
+  {id:'home5',name:'Home sweet home',desc:'Put 5 things in your home',gold:80,test:()=>S.home.placed.length>=5},
+  {id:'pet5',name:'Best friends',desc:'Get a pet to level 5',gold:120,test:()=>Object.values(S.petxp).some(x=>A.petLevelOf&&A.petLevelOf(x).lv>=5)},
+  {id:'duo',name:'Couch buddies',desc:'Play a 2-player game',gold:40,test:()=>S.stat.duo>=1},
   {id:'max',name:'Fully charged',desc:'Max out any upgrade',gold:150,test:()=>A.UPG.some(u=>S.upg[u.id]>=u.cost.length)}
 ];
 A.checkTrophies=ev=>{S.stat.plays++;if(!S.stat.played.includes(ev.game))S.stat.played.push(ev.game);if(CPU.includes(ev.game)&&ev.place===1)S.stat.wins++;
   const got=[];for(const t of A.TROPHIES)if(!S.trophies[t.id]){let ok=false;try{ok=t.test(ev)}catch(e){}if(ok){S.trophies[t.id]=Date.now();S.gold+=Math.round(t.gold*(1+.25*(S.upg.hunter||0)));got.push(t)}}return got};
 
+A.checkMeta=()=>{const got=[];for(const t of A.TROPHIES)if(!S.trophies[t.id]&&t.test.length===0){let ok=false;try{ok=t.test()}catch(e){}if(ok){S.trophies[t.id]=Date.now();S.gold+=Math.round(t.gold*(1+.25*(S.upg.hunter||0)));got.push(t)}}return got};
 A.rnd=(a,b)=>a+Math.random()*(b-a);
 A.clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 A.shade=(hex,t)=>{const n=parseInt(hex.slice(1),16),f=t<0?0:255,k=Math.abs(t);
@@ -450,7 +470,7 @@ A.CRATES=['#c8553d','#f2a541','#2a7f8f','#33415c','#e9dcc0','#7b9e62'];
 // Entities get e.frozen and e.slow timers; games read A-side factor via P.factor(e).
 A.makePowers=(env,o)=>{
   const st=env.stats,me=o.me,rivals=o.rivals,pos=o.pos,FREEZE=(10+3*st.deep)*(1+.25*(st.frostbite||0)),ME_FREEZE=3*(1-.2*(st.thaw||0)),SLOW=6;
-  const P={mud:[],bees:[],ice:st.ice,storm:st.storm,shield:st.shield,turbo:st.turbo,zap:st.zap,mega:st.mega,ink:st.ink,whirl:st.whirl,shots:[],goo:[],peels:[],fx:[],t:0,cpuIce:rivals.map(()=>o.cpuIce??1)};
+  const P={mud:[],bees:[],ice:st.ice,storm:st.storm,shield:st.shield,turbo:st.turbo,zap:st.zap,mega:st.mega,ink:st.ink,whirl:st.whirl,shots:[],goo:[],peels:[],fx:[],t:0,cpuIce:rivals.map(()=>env.two?0:(o.cpuIce??1))};
   const all=[me,...rivals];for(const e of all){e.frozen=0;e.slow=0;e.turbo=0;e.zap=false;e.ink=0}if(st.start&&o.headStart!==false)me.turbo=1.5*st.start;
   function fire(from,tgt){const p=pos(from);P.shots.push({x:p.x,y:p.y-14,from,tgt,t:0})}
   P.factor=e=>e.frozen>0?0:(e.slow>0?.5:1)*(e.turbo>0?1.6:1)*(e.ink>0?-.6:1);

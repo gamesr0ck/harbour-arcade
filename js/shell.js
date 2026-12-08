@@ -1,71 +1,137 @@
 // Runs one game at a time: canvas, fixed-step loop, input, pause, results and gold payout.
+// Also: how-to-play intros, personal-best banners, two players on one screen, tournaments and sounds.
 (()=>{
 const A=Arcade,W=A.W,$=id=>document.getElementById(id);
-const hub=$('hub'),play=$('play'),fig=$('fig'),cv=$('cv'),ctx=cv.getContext('2d'),ov=$('ov'),card=$('card'),pad=$('pad'),statsEl=$('stats');
-let def=null,inst=null,state='idle',acc=0,last=0,dpr=1,scale=1,viewH=600,edge=false,hudKey='';
+const hub=$('hub'),play=$('play'),fig=$('fig'),cv=$('cv'),ctx=cv.getContext('2d'),ov=$('ov'),card=$('card'),pad=$('pad'),pad2=$('pad2'),statsEl=$('stats');
+let def=null,inst=null,state='idle',acc=0,last=0,dpr=1,scale=1,viewH=600,edge=false,edge2=false,hudKey='',introT=null;
 const pedge={ice:false,storm:false,turbo:false,zap:false,mega:false,ink:false,whirl:false};
-const keys={left:false,right:false,up:false,down:false,jump:false};
-const env={taps:[],keys,W,get viewH(){return viewH},pressed(){const e=edge;edge=false;return e},used(k){const e=pedge[k];pedge[k]=false;return e},finish,get stats(){return A.stats()},get look(){return A.S.look},get best(){return A.S.best[def.id]||0}};
+const keys={left:false,right:false,up:false,down:false,jump:false},keys2={left:false,right:false,up:false,down:false,jump:false};
+const isTwo=()=>!!(def&&def.twoP&&A.S.two[def.id]&&!A.seq);
+// In 2-player games nobody gets upgrades or power-ups, so it is a fair fight.
+const FAIR=()=>{const s=A.stats(),o={};for(const k in s)o[k]=0;o.jump=o.speed=o.luck=1;return o};
+const env={taps:[],keys,keys2,W,get viewH(){return viewH},get two(){return isTwo()},pressed(){const e=edge;edge=false;return e},pressed2(){const e=edge2;edge2=false;return e},used(k){const e=pedge[k];pedge[k]=false;return e},finish,get stats(){return isTwo()?FAIR():A.stats()},get look(){return A.S.look},get best(){return A.S.best[def.id]||0}};
+A.P2LOOK={body:'#5b7fd1',hat:'cap',face:'smile'};
 
 function resize(){const r=fig.getBoundingClientRect();if(!r.width)return;dpr=Math.min(devicePixelRatio||1,2);
   cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);scale=cv.width/W;viewH=cv.height/scale}
 const ro=new ResizeObserver(()=>{resize();draw()});ro.observe(fig);
 
 const LABEL={left:['◀','Move left'],right:['▶','Move right'],up:['▲','Move up'],down:['▼','Move down']};
-function buildPad(){
-  const st=A.stats(),pw=def.powers?['ice','storm','turbo','zap','mega','ink','whirl'].filter(k=>st[k]>0):[],PN={ice:'Ice',storm:'Storm',turbo:'Turbo',zap:'Zap',mega:'Mega',ink:'Ink',whirl:'Whirl'};
-  pad.innerHTML=(pw.length?`<div class="pwrow">${pw.map(k=>`<button data-p="${k}" class="pw">${PN[k]}</button>`).join('')}</div>`:'')+def.pad.map(k=>k==='jump'?`<button data-k="jump" class="jump">${def.jumpLabel||'Jump'}</button>`:`<button data-k="${k}" aria-label="${LABEL[k][1]}">${LABEL[k][0]}</button>`).join('');
-  for(const btn of pad.querySelectorAll('button[data-p]'))btn.addEventListener('pointerdown',e=>{e.preventDefault();pedge[btn.dataset.p]=true});
-  for(const btn of pad.querySelectorAll('button[data-k]')){const k=btn.dataset.k;
-    const on=e=>{e.preventDefault();if(k==='jump'&&!keys.jump)edge=true;keys[k]=true;btn.classList.add('on');try{btn.setPointerCapture(e.pointerId)}catch(_){}};
-    const off=()=>{keys[k]=false;btn.classList.remove('on')};
+function jumpSound(){if(state!=='play')return;A.sfx(!def.jumpLabel||def.jumpLabel==='Jump'?'jump':'click')}
+function bindKeys(root,K,two){
+  for(const btn of root.querySelectorAll('button[data-k]')){const k=btn.dataset.k;
+    const on=e=>{e.preventDefault();if(state==='intro'){begin();return}if(k==='jump'&&!K.jump){if(two)edge2=true;else edge=true;jumpSound()}K[k]=true;btn.classList.add('on');try{btn.setPointerCapture(e.pointerId)}catch(_){}};
+    const off=()=>{K[k]=false;btn.classList.remove('on')};
     btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointercancel',off);
-    btn.addEventListener('lostpointercapture',off);btn.addEventListener('contextmenu',e=>e.preventDefault())}
+    btn.addEventListener('lostpointercapture',off);btn.addEventListener('contextmenu',e=>e.preventDefault())}}
+function padHTML(list,lbl){return list.map(k=>k==='jump'?`<button data-k="jump" class="jump">${lbl||'Jump'}</button>`:`<button data-k="${k}" aria-label="${LABEL[k][1]}">${LABEL[k][0]}</button>`).join('')}
+function buildPad(){
+  const two=isTwo(),st=A.stats(),pw=def.powers&&!two?['ice','storm','turbo','zap','mega','ink','whirl'].filter(k=>st[k]>0):[],PN={ice:'Ice',storm:'Storm',turbo:'Turbo',zap:'Zap',mega:'Mega',ink:'Ink',whirl:'Whirl'};
+  pad.innerHTML=(two?'<div class="plbl">Player 1</div>':'')+(pw.length?`<div class="pwrow">${pw.map(k=>`<button data-p="${k}" class="pw">${PN[k]}</button>`).join('')}</div>`:'')+padHTML(def.pad,def.jumpLabel);
+  for(const btn of pad.querySelectorAll('button[data-p]'))btn.addEventListener('pointerdown',e=>{e.preventDefault();pedge[btn.dataset.p]=true});
+  bindKeys(pad,keys,false);
+  pad2.innerHTML=two?'<div class="plbl">Player 2</div>'+padHTML(def.pad,def.jumpLabel):'';pad2.hidden=!two;bindKeys(pad2,keys2,true);
 }
-cv.addEventListener('pointerdown',e=>{if(def&&def.grid&&state==='play'){const r=cv.getBoundingClientRect(),k=W/r.width;env.taps.push({x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k});e.preventDefault();return}
-  if(def&&def.tapJump&&state==='play'){e.preventDefault();edge=true;keys.jump=true}});
+cv.addEventListener('pointerdown',e=>{if(state==='intro'){e.preventDefault();begin();return}
+  if(def&&def.grid&&state==='play'){const r=cv.getBoundingClientRect(),k=W/r.width;env.taps.push({x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k});e.preventDefault();return}
+  if(def&&def.tapJump&&state==='play'){e.preventDefault();edge=true;keys.jump=true;jumpSound()}});
 addEventListener('pointerup',()=>{if(def&&def.tapJump)keys.jump=false});
 
-function clearKeys(){for(const k in keys)keys[k]=false;edge=false;pedge.ice=pedge.storm=pedge.turbo=pedge.zap=pedge.mega=pedge.ink=pedge.whirl=false;env.taps.length=0;for(const b of pad.querySelectorAll('.on'))b.classList.remove('on')}
+function clearKeys(){for(const k in keys)keys[k]=false;for(const k in keys2)keys2[k]=false;edge=edge2=false;for(const k in pedge)pedge[k]=false;env.taps.length=0;for(const b of document.querySelectorAll('.pad .on'))b.classList.remove('on')}
 function renderHud(force){if(!inst)return;const h=inst.hud();const k=JSON.stringify(h);if(!force&&k===hudKey)return;hudKey=k;
   statsEl.innerHTML=h.map(([l,v])=>`<div class="stat"><b>${A.esc(v)}</b><span>${A.esc(l)}</span></div>`).join('')}
 
+const TOUR_PTS=[0,10,6,3,1];
+function tourHead(){const q=A.seq;return q?`<div class="tourhd">&#127942; ${q.kind==='tour'?'Tournament':''} &middot; Game ${q.i+1} of ${q.list.length} &middot; ${q.pts} points</div>`:''}
 A.open=(id,picked)=>{
   const lm=A.S.mode&&A.S.mode[id];if(!picked&&lm&&A.games.some(g=>g.id===lm))id=lm;
   def=A.games.find(g=>g.id===id);if(!def)return;
-  hub.hidden=true;play.hidden=false;$('gname').textContent=def.name;buildPad();resize();clearKeys();
+  for(const s of document.querySelectorAll('body > section'))s.hidden=s!==play;
+  $('gname').textContent=def.name;buildPad();resize();clearKeys();A.music('play');
   A.curId=def.id;inst=def.create(env);state='menu';renderHud(true);
-  card.innerHTML=`<h2>${def.name}</h2><p>${def.blurb}</p><ul>${def.how.map(h=>`<li>${h}</li>`).join('')}${def.powers?powerLine():''}</ul>${def.modes?`<div class="modes">${def.modes.map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===def.id}">${l}</button>`).join('')}</div>`:''}${def.sizes?`<div class="sizelbl">Board size</div><div class="modes">${def.sizes.map(([s,l],i)=>`<button data-s="${i}" aria-pressed="${i===A.boardSize(def.sizeKey||def.id)}">${l}</button>`).join('')}</div>`:''}${A.CPU_GAMES.includes(def.id)?`<div class="sizelbl">How good are the CPUs?</div><div class="modes">${A.CPU_LV.map(([l],i)=>`<button data-c="${i}" aria-pressed="${i===A.cpuLvOf(def.id)}">${l}</button>`).join('')}</div><div class="sizelbl">Gold \u00d7${A.CPU_LV[A.cpuLvOf(def.id)][1].g}</div>`:''}<button class="go" id="go">Play</button><div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard. Tap ‹ Arcade to pause.':'P or Esc pauses'}</div><button class="padsw" id="padsw">${A.S.pad?'Hide on-screen buttons':'Show on-screen buttons (play without a keyboard)'}</button>`;
+  const best=A.S.best[def.id]||0,two=isTwo(),cpuG=A.CPU_GAMES.includes(def.id);
+  card.innerHTML=`${tourHead()}<h2>${def.name}</h2><p>${def.blurb}</p><ul>${def.how.map(h=>`<li>${h}</li>`).join('')}${def.powers&&!two?powerLine():''}</ul>`
+    +(best?`<p class="pbline">&#127941; Your best: <b>${A.esc(def.fmt(best))}</b></p>`:'')
+    +(def.twoP&&!A.seq?`<div class="sizelbl">Who is playing?</div><div class="modes"><button data-two="0" aria-pressed="${!two}">Me vs CPU</button><button data-two="1" aria-pressed="${two}">2 players</button></div>`:'')
+    +(two?`<p class="twohint">Player 1 is you (${def.topdown||def.id==='pong'?'bottom':'left'}): arrow keys + Enter. Player 2 (${def.topdown||def.id==='pong'?'top':'right'}): W A S D + Space. Or use the buttons: Player 2's are above the game.</p>`:'')
+    +(def.modes&&!A.seq?`<div class="modes">${def.modes.map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===def.id}">${l}</button>`).join('')}</div>`:'')
+    +(def.sizes?`<div class="sizelbl">Board size</div><div class="modes">${def.sizes.map(([s,l],i)=>`<button data-s="${i}" aria-pressed="${i===A.boardSize(def.sizeKey||def.id)}">${l}</button>`).join('')}</div>`:'')
+    +(cpuG&&!two?`<div class="sizelbl">How good are the CPUs?</div><div class="modes">${A.CPU_LV.map(([l],i)=>`<button data-c="${i}" aria-pressed="${i===A.cpuLvOf(def.id)}">${l}</button>`).join('')}</div><div class="sizelbl">Gold ×${A.CPU_LV[A.cpuLvOf(def.id)][1].g}</div>`:'')
+    +`<button class="go" id="go">Play</button><div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard. Tap ‹ Arcade to pause.':'P or Esc pauses'}</div>`
+    +`<div class="cardopts"><button class="padsw" id="padsw">${A.S.pad?'Hide on-screen buttons':'Show on-screen buttons (play without a keyboard)'}</button><button class="padsw" id="introsw">${A.S.intro?'Turn off how-to-play pictures':'Turn on how-to-play pictures'}</button>${A.seq?'<button class="padsw" id="quitseq">Quit the tournament</button>':''}</div>`;
   ov.hidden=false;$('go').onclick=start;$('go').focus();$('padsw').onclick=()=>{A.S.pad=!A.S.pad;A.save();A.applyPad();A.open(def.id,true)};
+  $('introsw').onclick=()=>{A.S.intro=!A.S.intro;A.save();A.open(def.id,true)};
+  if($('quitseq'))$('quitseq').onclick=()=>{A.seq=null;close()};
+  for(const b of card.querySelectorAll('[data-two]'))b.onclick=()=>{A.S.two[def.id]=b.dataset.two==='1';A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-c]'))b.onclick=()=>{A.S.cpuLv=A.S.cpuLv||{};A.S.cpuLv[def.id]=+b.dataset.c;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-s]'))b.onclick=()=>{A.S.size=A.S.size||{};A.S.size[def.sizeKey||def.id]=+b.dataset.s;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-m]'))b.onclick=()=>{if(b.dataset.m===def.id)return;const g=def.modes[0][0];A.S.mode=A.S.mode||{};A.S.mode[g]=b.dataset.m;A.save();A.open(b.dataset.m,true)};
 };
-function powerLine(){const st=A.stats(),p=[];if(st.ice)p.push(`E: ice blast \u00d7${st.ice}`);if(st.storm)p.push(`Q: storm cloud \u00d7${st.storm}`);if(st.turbo)p.push(`R: turbo \u00d7${st.turbo}`);if(st.zap)p.push(`F: lightning \u00d7${st.zap}`);if(st.mega)p.push(`G: mega freeze \u00d7${st.mega}`);if(st.ink)p.push(`V: ink \u00d7${st.ink}`);if(st.whirl)p.push(`T: whirlpool \u00d7${st.whirl}`);if(st.shield)p.push(`shield blocks ${st.shield}`);
+function powerLine(){const st=A.stats(),p=[];if(st.ice)p.push(`E: ice blast ×${st.ice}`);if(st.storm)p.push(`Q: storm cloud ×${st.storm}`);if(st.turbo)p.push(`R: turbo ×${st.turbo}`);if(st.zap)p.push(`F: lightning ×${st.zap}`);if(st.mega)p.push(`G: mega freeze ×${st.mega}`);if(st.ink)p.push(`V: ink ×${st.ink}`);if(st.whirl)p.push(`T: whirlpool ×${st.whirl}`);if(st.shield)p.push(`shield blocks ${st.shield}`);
   return`<li>${p.length?'Power-ups: '+p.join(', '):'Buy power-ups in the arcade to freeze your rivals'}</li>`}
-function start(){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();resize();clearKeys();A.curId=def.id;inst=def.create(env);ov.hidden=true;state='play';acc=0;last=performance.now();renderHud(true);cv.focus&&cv.focus()}
-function close(){state='idle';inst=null;def=null;clearKeys();play.hidden=true;hub.hidden=false;A.refreshHub&&A.refreshHub()}
+
+// How-to-play picture: the game's picture, its buttons and the two most important tips, for 3 seconds (tap to skip).
+function intro(){
+  state='intro';clearKeys();const two=isTwo();
+  const keysPic=def.grid?'<span class="kk wide">Tap the squares</span>':(def.pad.length?def.pad.map(k=>`<span class="kk${k==='jump'?' wide':''}">${k==='jump'?(def.jumpLabel||'Jump'):LABEL[k][0]}</span>`).join(''):'')+(def.tapJump?'<span class="kk wide">or tap the game</span>':'');
+  card.innerHTML=`<div class="intro"><div class="ilbl">How to play</div><canvas id="ithumb"></canvas><h2>${def.name}</h2><div class="ikeys">${keysPic}</div><ul>${def.how.slice(0,2).map(h=>`<li>${h}</li>`).join('')}</ul>${two?'<p class="twohint">Player 2 uses the buttons above the game, or W A S D + Space</p>':''}<div class="ibar"><i></i></div><div class="hint">Tap or press any button to start now</div></div>`;
+  ov.hidden=false;const c=$('ithumb'),d=Math.min(devicePixelRatio||1,2);c.width=240*d;c.height=172*d;const x=c.getContext('2d');x.setTransform(d*2,0,0,d*2,0,0);try{def.thumb(x,120,86)}catch(e){}
+  card.querySelector('.intro').onclick=begin;
+  clearTimeout(introT);introT=setTimeout(begin,3000)}
+function begin(){if(state!=='intro')return;clearTimeout(introT);state='menu';A.sfx('go');run()}
+function start(){if(A.S.intro&&state==='menu'){intro();return}run()}
+function run(){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();resize();clearKeys();A.curId=def.id;inst=def.create(env);ov.hidden=true;state='play';acc=0;last=performance.now();renderHud(true);cv.focus&&cv.focus();A.music('play')}
+function close(){clearTimeout(introT);state='idle';inst=null;def=null;A.seq=null;clearKeys();play.hidden=true;hub.hidden=false;A.music('hub');A.refreshHub&&A.refreshHub()}
 $('back').onclick=()=>{if(state==='play'){pause();return}close()};
+$('gmute').onclick=()=>{A.setMute(!A.S.mute);renderMute()};
+function renderMute(){const b=$('gmute');b.innerHTML=A.S.mute?'&#128263;':'&#128266;';b.setAttribute('aria-label',A.S.mute?'Sound is off. Tap to turn it on':'Sound is on. Tap to mute');b.setAttribute('aria-pressed',String(!A.S.mute))}
+A.renderMute=renderMute;renderMute();
 // Buttons on a card that pops up mid-game ignore taps and keys for a moment, so a tap or key meant for the game can't hit them.
 function armCard(first){const bs=[...card.querySelectorAll('button')];for(const b of bs)b.disabled=true;card.classList.add('arming');
   setTimeout(()=>{for(const b of bs)b.disabled=false;card.classList.remove('arming');const f=first&&$(first);if(f&&!ov.hidden)f.focus()},900)}
 
+// Tournament: 5 random CPU games in a row. Points for each place; a cup at the end.
+A.startTour=()=>{const L=A.games.filter(g=>!g.hidden&&g.id!=='rush'&&A.CPU_GAMES.includes(g.id)).map(g=>g.id);const list=[];
+  while(list.length<5&&L.length)list.push(L.splice(Math.floor(Math.random()*L.length),1)[0]);
+  A.seq={kind:'tour',list,i:0,pts:0,res:[]};A.open(list[0],true)};
+function cupOf(p){return p>=40?['gold','Gold cup',150,'#ffc93c']:p>=28?['silver','Silver cup',90,'#d8dde2']:p>=15?['bronze','Bronze cup',50,'#d08a4a']:['none','No cup this time',20,'#9aa7b4']}
+
 function finish(r){
   if(state!=='play')return;state='over';
-  const lucky=A.stats().double>0&&Math.random()<.08*A.stats().double,gold=Math.max(0,Math.round((r.gold*(A.CPU_GAMES.includes(def.id)?A.cpu().g:1)+5*A.stats().map)*A.stats().luck))*(lucky?2:1);A.S.gold+=gold;
-  const prev=A.S.best[def.id]||0,nb=r.score>prev;if(nb)A.S.best[def.id]=r.score;
-  const lvl=A.gainXP(20+([0,30,15,5][r.place]||0)+Math.min(60,Math.round(gold/2))+(nb?10:0)),li=A.levelOf(A.S.xp);const troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared});A.save();A.lastGain=(A.lastGain||0)+gold;
+  const two=isTwo(),cpuG=A.CPU_GAMES.includes(def.id);let gold,lucky=false,nb=false,prev=A.S.best[def.id]||0,lvl,troph=[],extra={lines:[],gold:0,chests:0};
+  if(two){gold=10;A.S.gold+=gold;A.S.stat.duo++;lvl=A.gainXP(15);troph=A.checkTrophies({game:def.id,place:0,score:0});}
+  else{
+    lucky=A.stats().double>0&&Math.random()<.08*A.stats().double;gold=Math.max(0,Math.round((r.gold*(cpuG?A.cpu().g:1)+5*A.stats().map)*A.stats().luck))*(lucky?2:1);A.S.gold+=gold;
+    nb=r.score>prev;if(nb)A.S.best[def.id]=r.score;
+    lvl=A.gainXP(20+([0,30,15,5][r.place]||0)+Math.min(60,Math.round(gold/2))+(nb?10:0));
+    extra=A.afterGame({game:def.id,place:r.place,score:r.score,gold,nb,cpu:cpuG});
+    troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared});
+  }
+  // tournament bookkeeping
+  let tourHTML='',tourBtns='',last=false;const q=A.seq;
+  if(q&&!two){const pts=TOUR_PTS[r.place]||0;q.pts+=pts;q.res.push({id:def.id,place:r.place,pts});q.i++;last=q.i>=q.list.length;
+    if(last){const [k,name,g,col]=cupOf(q.pts);A.S.gold+=g;A.S.stat.tours++;if(k==='gold'){A.S.stat.cups++;A.S.chests++}A.questEvent('tour');troph=troph.concat(A.checkMeta());
+      tourHTML=`<div class="cup" style="--cup:${col}"><i></i><b>${name}</b><span>${q.pts} points from 5 games &middot; +${g} gold${k==='gold'?' and a mystery chest':''}</span></div><ol class="tres">${q.res.map(x=>`<li>${A.esc((A.games.find(g=>g.id===x.id)||{}).name||x.id)}: ${['','1st','2nd','3rd','4th'][x.place]||'-'} (+${x.pts})</li>`).join('')}</ol>`}
+    else tourHTML=`<p class="tourline">&#127942; Tournament: +${pts} points. ${q.pts} points after ${q.i} of ${q.list.length} games.</p>`}
+  A.save();A.lastGain=(A.lastGain||0)+gold+extra.gold;
   renderHud(true);
+  const li=A.levelOf(A.S.xp),won=two?null:(r.place===1||(!cpuG&&nb));
   setTimeout(()=>{if(state!=='over')return;
-    card.innerHTML=`<h2>${r.title}</h2><div class="big">${r.big}</div>${r.extra||''}${(r.lines||[]).map(l=>`<p>${l}</p>`).join('')}
-      <p class="earn"><i class="coin"></i>+${gold} gold${lucky?' (Golden touch \u00d72!)':''}</p><p class="xpline">+${lvl.xp} XP &middot; Level ${li.lv} <span class="xpmini"><i style="width:${Math.round(li.into/li.need*100)}%"></i></span> ${li.into}/${li.need}</p>${lvl.to>lvl.from?`<p class="lvup"><b>Level up!</b> You are now level ${lvl.to} (+${lvl.gold} gold, +${lvl.to-lvl.from}% gold from games)</p>`:''}${troph.map(t=>`<p class="troph"><b>Trophy!</b> ${t.name} (+${Math.round(t.gold*(1+.25*(A.S.upg.hunter||0)))} gold)</p>`).join('')}
-      <p class="hint">${nb&&prev>0?'New best!':'Best: '+def.fmt(Math.max(prev,r.score))} &middot; You have ${A.S.gold} gold</p>
-      <div class="row"><button class="go" id="again">Play again</button><button class="alt" id="tohub">Arcade</button></div>`;
-    ov.hidden=false;$('again').onclick=start;$('tohub').onclick=close;armCard('again')},r.delay??900);
+    if(two)A.sfx('win');else if(nb&&prev>0)A.sfx('record');else if(won)A.sfx('win');else if(cpuG&&r.place>1)A.sfx('lose');else A.sfx('coin');
+    if(lvl.to>lvl.from)setTimeout(()=>A.sfx('level'),700);
+    const rec=!two&&nb&&prev>0?`<div class="record">New record!<small>was ${A.esc(def.fmt(prev))}</small></div>`:'';
+    card.innerHTML=`${rec}<h2>${r.title}</h2><div class="big">${r.big}</div>${r.extra||''}${(r.lines||[]).map(l=>`<p>${l}</p>`).join('')}${tourHTML}
+      <p class="earn"><i class="coin"></i>+${gold} gold${lucky?' (Golden touch ×2!)':''}${two?' (2-player game)':''}</p>${extra.lines.join('')}<p class="xpline">+${lvl.xp} XP &middot; Level ${li.lv} <span class="xpmini"><i style="width:${Math.round(li.into/li.need*100)}%"></i></span> ${li.into}/${li.need}</p>${lvl.to>lvl.from?`<p class="lvup"><b>Level up!</b> You are now level ${lvl.to} (+${lvl.gold} gold, +${lvl.to-lvl.from}% gold from games)</p>`:''}${troph.map(t=>`<p class="troph"><b>Trophy!</b> ${t.name} (+${Math.round(t.gold*(1+.25*(A.S.upg.hunter||0)))} gold)</p>`).join('')}
+      ${two?'':`<p class="hint">${nb&&prev>0?'&#127941; New personal best!':nb?'&#127941; First score set: '+A.esc(def.fmt(r.score)):'&#127941; Best: '+A.esc(def.fmt(Math.max(prev,r.score)))} &middot; You have ${A.S.gold} gold</p>`}
+      <div class="row">${q&&!two?(last?'<button class="go" id="tohub">Back to the arcade</button><button class="alt" id="newtour">New tournament</button>':'<button class="go" id="next">Next game &#9654;</button><button class="alt" id="tohub">Quit</button>'):'<button class="go" id="again">Play again</button><button class="alt" id="tohub">Arcade</button>'}</div>`;
+    ov.hidden=false;if($('again'))$('again').onclick=run;$('tohub').onclick=close;
+    if($('next'))$('next').onclick=()=>A.open(q.list[q.i],true);if($('newtour'))$('newtour').onclick=()=>A.startTour();
+    if(last)A.seq=null;
+    armCard($('next')?'next':$('again')?'again':'tohub')},r.delay??900);
 }
 
 function pause(){if(state!=='play')return;state='paused';clearKeys();
-  card.innerHTML=`<h2>Paused</h2><div class="row"><button class="go" id="res">Resume</button><button class="alt" id="quit">Arcade</button></div>`;
+  card.innerHTML=`<h2>Paused</h2><div class="row"><button class="go" id="res">Resume</button><button class="alt" id="quit">${A.seq?'Quit tournament':'Arcade'}</button></div>`;
   ov.hidden=false;$('res').onclick=resume;$('quit').onclick=close;armCard('res')}
 function resume(){if(state==='paused'){state='play';ov.hidden=true;last=performance.now();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}}
 
@@ -78,20 +144,26 @@ function loop(now){
   draw()}catch(err){acc=0;console.warn('Game frame error',err)}
 }
 
+const K1={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Enter:'jump',NumpadEnter:'jump',ShiftRight:'jump',Slash:'jump',Period:'jump'};
+const K2={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'jump',ShiftLeft:'jump',KeyF:'jump'};
+function twoKey(e,down){if(!isTwo()||state!=='play')return false;let k=K1[e.code],K=keys,two=false;if(!k){k=K2[e.code];K=keys2;two=true}if(!k)return false;
+  if(!def.topdown&&k==='up'){k='jump'}e.preventDefault();if(down){if(k==='jump'&&!K.jump){if(two)edge2=true;else edge=true;jumpSound()}K[k]=true}else K[k]=false;return true}
 addEventListener('keydown',e=>{
   if(play.hidden)return;
   const onBtn=e.target&&e.target.tagName==='BUTTON';
-  if((e.code==='Space'||e.code==='Enter')&&!onBtn&&(state==='menu'||state==='over'&&!ov.hidden&&!card.classList.contains('arming'))){e.preventDefault();start();return}
+  if(state==='intro'){e.preventDefault();begin();return}
+  if((e.code==='Space'||e.code==='Enter')&&!onBtn&&(state==='menu'||state==='over'&&!ov.hidden&&!card.classList.contains('arming'))){e.preventDefault();const b=$('next')||$('again');if(state==='over'&&b)b.click();else if(state==='menu')start();return}
   if((e.code==='Space'||e.code==='Enter')&&card.classList.contains('arming')){e.preventDefault();return}
   if(e.code==='KeyP'||e.code==='Escape'){state==='paused'?resume():pause();return}
   if(state!=='play')return;
+  if(twoKey(e,true))return;
   if(e.code==='Enter'||e.code==='Tab'){e.preventDefault();return}
   if(def.gridKeys){const gi=['KeyQ','KeyW','KeyE','KeyA','KeyS','KeyD','KeyZ','KeyX','KeyC'].indexOf(e.code);const ni=['Numpad7','Numpad8','Numpad9','Numpad4','Numpad5','Numpad6','Numpad1','Numpad2','Numpad3'].indexOf(e.code);const c=gi>=0?gi:ni;if(c>=0){e.preventDefault();if(!e.repeat)env.taps.push({cell:c});return}}
   const pk={KeyE:'ice',Digit1:'ice',KeyQ:'storm',Digit2:'storm',KeyR:'turbo',Digit3:'turbo',KeyF:'zap',Digit4:'zap',KeyG:'mega',Digit5:'mega',KeyV:'ink',Digit6:'ink',KeyT:'whirl',Digit7:'whirl'}[e.code];if(pk){e.preventDefault();if(!e.repeat)pedge[pk]=true;return}
   const td=def.topdown;
   const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump'}[e.code];
-  if(!k)return;e.preventDefault();if(k==='jump'&&!keys.jump)edge=true;keys[k]=true});
-addEventListener('keyup',e=>{const td=def&&def.topdown;
+  if(!k)return;e.preventDefault();if(k==='jump'&&!keys.jump){edge=true;if(!e.repeat)jumpSound()}keys[k]=true});
+addEventListener('keyup',e=>{if(twoKey(e,false))return;const td=def&&def.topdown;
   const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump'}[e.code];
   if(k){keys[k]=false;if(state==='play')e.preventDefault()}});
 addEventListener('blur',()=>{clearKeys();pause()});
@@ -99,5 +171,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 requestAnimationFrame(loop);
 
 // Hook for automated tests
-window.__arc={keys,env,get state(){return state},get inst(){return inst},start,close,pause,tick(dt){inst.update(dt)},press(){edge=true}};
+window.__arc={keys,keys2,env,get state(){return state},get inst(){return inst},start,begin,run,close,pause,tick(dt){inst.update(dt)},press(){edge=true},press2(){edge2=true}};
 })();

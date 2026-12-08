@@ -35,7 +35,7 @@ function renderBodies(){
   $('bodies').innerHTML=A.BODIES.map(([c,n,cost,pat],i)=>{const key='c:'+(pat||c),own=!cost||S.owned.includes(key),on=S.look.body===c&&(S.look.coat||'')===(pat||'');
     return`<button style="background:${pat?SWBG[pat](c):c}" aria-label="${n}${own?'':', '+cost+' gold'}" title="${n}${own?'':' ('+cost+' gold)'}" aria-pressed="${on}" data-i="${i}" ${own?'':`data-cost="${cost}"`} ${!own&&S.gold<cost?'disabled':''}></button>`}).join('');
   for(const b of $('bodies').children)b.onclick=()=>{const [c,,cost,pat]=A.BODIES[+b.dataset.i],key='c:'+(pat||c);
-    if(cost&&!S.owned.includes(key)){if(S.gold<cost)return;S.gold-=cost;S.owned.push(key)}
+    if(cost&&!S.owned.includes(key)){if(S.gold<cost)return;S.gold-=cost;S.owned.push(key);A.sfx('buy')}
     S.look.body=c;S.look.coat=pat||'';A.save();renderAll()};
 }
 function renderFaces(){
@@ -44,7 +44,7 @@ function renderFaces(){
     return`<button data-f="${f.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${!own&&S.gold<f.cost?'disabled':''}><canvas></canvas>${f.name}<em>${on?'Wearing':own?'Owned':`Buy for ${f.cost} gold`}</em></button>`}).join('');
   for(const b of box.children){const cv=b.querySelector('canvas'),d=fitCanvas(cv,60,46),c=cv.getContext('2d');
     c.setTransform(d*2.2,0,0,d*2.2,0,0);c.translate(13.6,30);A.drawAvatar(c,{...S.look,face:b.dataset.f,hat:'none',pet:'none'},1,0,false);
-    b.onclick=()=>{const f=A.FACES.find(x=>x.id===b.dataset.f);if(f.cost&&!S.owned.includes('f:'+f.id)){if(S.gold<f.cost)return;S.gold-=f.cost;S.owned.push('f:'+f.id)}
+    b.onclick=()=>{const f=A.FACES.find(x=>x.id===b.dataset.f);if(f.cost&&!S.owned.includes('f:'+f.id)){if(S.gold<f.cost)return;S.gold-=f.cost;S.owned.push('f:'+f.id);A.sfx('buy')}
       S.look.face=f.id;A.save();renderAll()}}
 }
 function renderHats(){
@@ -56,28 +56,38 @@ function renderHats(){
     const cv=b.querySelector('canvas'),d=fitCanvas(cv,60,46),c=cv.getContext('2d');
     c.setTransform(d*1.5,0,0,d*1.5,0,0);c.translate(20,30);A.drawAvatar(c,{...S.look,hat:b.dataset.h,pet:'none'},1,0,false);
     b.onclick=()=>{const h=A.HATS.find(x=>x.id===b.dataset.h);
-      if(h.lv){if(A.level()<h.lv)return}else if(!S.owned.includes(h.id)){if(S.gold<h.cost)return;S.gold-=h.cost;S.owned.push(h.id)}
+      if(h.lv){if(A.level()<h.lv)return}else if(!S.owned.includes(h.id)){if(S.gold<h.cost)return;S.gold-=h.cost;S.owned.push(h.id);A.sfx('buy')}
       S.look.hat=h.id;A.save();renderAll()};
   }
 }
 function renderPets(){
   const box=$('pets');
   box.innerHTML=A.PETS.map(f=>{const lock=f.lv&&A.level()<f.lv,own=!lock&&(!f.cost||S.owned.includes('p:'+f.id)),on=(S.look.pet||'none')===f.id;
-    return`<button data-p="${f.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${lock||(!own&&S.gold<f.cost)?'disabled':''}><canvas></canvas>${f.name}<em>${on?'With you':own?'Owned':lock?`Reach level ${f.lv}`:`Buy for ${f.cost} gold`}</em></button>`}).join('');
+    return`<button data-p="${f.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${lock||(!own&&S.gold<f.cost)?'disabled':''}><canvas></canvas>${f.name}<em>${on?'With you':own?'Owned':lock?`Reach level ${f.lv}`:`Buy for ${f.cost} gold`}${own&&f.id!=='none'?' \u00b7 Lv '+A.petLv(f.id):''}</em></button>`}).join('');
   for(const b of box.children){const cv=b.querySelector('canvas'),d=fitCanvas(cv,60,46),c=cv.getContext('2d');
     c.setTransform(d*2,0,0,d*2,0,0);c.translate(15,['gull','dragon','ghost','jelly','bee','owl','phoenix','comet','ufo','parrot','starwhale','icedragon','manta'].includes(b.dataset.p)?36:20);A.drawPet(c,b.dataset.p,1);
-    b.onclick=()=>{const f=A.PETS.find(x=>x.id===b.dataset.p);if(f.lv&&A.level()<f.lv)return;if(f.cost&&!S.owned.includes('p:'+f.id)){if(S.gold<f.cost)return;S.gold-=f.cost;S.owned.push('p:'+f.id)}
+    b.onclick=()=>{const f=A.PETS.find(x=>x.id===b.dataset.p);if(f.lv&&A.level()<f.lv)return;if(f.cost&&!S.owned.includes('p:'+f.id)){if(S.gold<f.cost)return;S.gold-=f.cost;S.owned.push('p:'+f.id);A.sfx('buy')}
       S.look.pet=f.id;A.save();renderAll()}}
 }
 function renderLocker(){renderBodies();renderHats();renderFaces();renderPets();renderGames()}
+let gf='all';
 function renderGames(){
-  const list=A.games.filter(g=>!g.hidden).map(g=>({id:g.id,name:g.name,tag:g.tag,best:S.best[g.id]?'Best: '+g.fmt(S.best[g.id]):'Not played yet',thumb:g.thumb}));
+  const daily=A.dailyInfo().game.id,fav=S.fav;
+  const list=A.games.filter(g=>!g.hidden).map(g=>({id:g.id,name:g.name,tag:g.tag,best:S.best[g.id]?'\u{1F3C5} Best: '+g.fmt(S.best[g.id]):'Not played yet',thumb:g.thumb,cpu:A.CPU_GAMES.includes(g.id),two:!!g.twoP}));
   list.push({id:'classic',name:'Tide Climb classic',tag:'The original: falling containers and a rising tide. No gold, just bragging rights.',best:'Original game',thumb:classicThumb});
-  $('glist').innerHTML=list.map(g=>`<button class="gcard" data-g="${g.id}"><canvas></canvas><div><b>${g.name}</b><span>${g.tag}</span><small>${A.esc(g.best)}</small></div></button>`).join('');
-  [...$('glist').children].forEach((b,i)=>{const cv=b.querySelector('canvas'),r=cv.getBoundingClientRect(),cw=r.width||120,ch=r.height||86,d=fitCanvas(cv,cw,ch),c=cv.getContext('2d');
-    c.setTransform(d*cw/120,0,0,d*ch/86,0,0);list[i].thumb(c,120,86);
+  list.sort((a,b)=>(fav.includes(b.id)-fav.includes(a.id)));
+  $('glist').innerHTML=list.map(g=>`<div class="gwrap" data-g="${g.id}" data-n="${A.esc((g.name+' '+g.tag).toLowerCase())}" data-cpu="${g.cpu?1:0}" data-two="${g.two?1:0}"><button class="gcard" data-g="${g.id}"><canvas></canvas><div><b>${g.name}</b><span>${g.tag}</span><small>${A.esc(g.best)}</small>${g.id===daily?'<small class="dbadge">☀ Today’s challenge</small>':''}${g.two?'<small class="dbadge two">2 players</small>':''}</div></button><button class="star" data-fav="${g.id}" aria-pressed="${fav.includes(g.id)}" aria-label="${fav.includes(g.id)?'Remove from':'Add to'} favourites">${fav.includes(g.id)?'★':'☆'}</button></div>`).join('');
+  [...$('glist').children].forEach((w,i)=>{const b=w.querySelector('.gcard'),cv=b.querySelector('canvas'),r=cv.getBoundingClientRect(),cw=r.width||120,ch=r.height||86,d=fitCanvas(cv,cw,ch),c=cv.getContext('2d');
+    c.setTransform(d*cw/120,0,0,d*ch/86,0,0);try{list[i].thumb(c,120,86)}catch(e){}
     b.onclick=()=>b.dataset.g==='classic'?openClassic():A.open(b.dataset.g)});
-}
+  for(const st of $('glist').querySelectorAll('.star'))st.onclick=()=>{const id=st.dataset.fav,i=S.fav.indexOf(id);if(i>=0)S.fav.splice(i,1);else S.fav.push(id);A.save();A.sfx('click');renderGames()};
+  filterGames()}
+function filterGames(){const q=$('gsearch').value.trim().toLowerCase();let n=0;
+  for(const b of $('gfilt').children)b.setAttribute('aria-selected',String(b.dataset.f===gf));
+  for(const w of $('glist').children){const id=w.dataset.g,ok=(!q||w.dataset.n.includes(q))&&(gf==='all'||gf==='fav'&&S.fav.includes(id)||gf==='cpu'&&w.dataset.cpu==='1'||gf==='solo'&&w.dataset.cpu==='0'||gf==='two'&&w.dataset.two==='1');w.hidden=!ok;if(ok)n++}
+  const none=$('gnone');none.hidden=n>0;none.textContent=gf==='fav'&&!q?'No favourites yet. Tap the ☆ star on a game to add it here.':'No games match. Try another word.'}
+$('gsearch').addEventListener('input',filterGames);
+for(const b of $('gfilt').children)b.onclick=()=>{gf=b.dataset.f;filterGames()};
 function classicThumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffb07a');g.addColorStop(1,'#ffe2b0');c.fillStyle=g;c.fillRect(0,0,w,h);
   A.drawCrate(c,{x:20,y:40,w:40,h:22,c:'#33415c'});A.drawCrate(c,{x:66,y:8,w:34,h:20,c:'#c8553d'});c.fillStyle='#00000018';c.fillRect(66,28,34,60);
   c.fillStyle='#1f6f80d9';c.fillRect(0,64,w,30);c.strokeStyle='#d9f4f2';c.lineWidth=2;c.beginPath();for(let x=0;x<=w;x+=6)c.lineTo(x,64+Math.sin(x*.15)*2);c.stroke();
@@ -87,9 +97,21 @@ function renderUpg(){
     return(u.auto&&!A.UPG[ui-1].auto?`<h3 class="uhead">Automatic, against CPUs</h3><p class="sub">These work by themselves in every power-up game. No button needed.</p>`:'')+(u.power&&!A.UPG[ui-1].power?`<h3 class="uhead">Power-ups against CPUs</h3><p class="sub">Work in Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint, Snowball Showdown, Splash Dive, Cube Paint (both modes), Hot Puffer, Musical Crates, Kraken Showdown, King of the Pier, Lobster Hockey, Cannon Clash, Crab Soccer, Treasure Hunt, Coin Rain, Beach Volley, Pelican Gobble, Eel Trails, Crab Pong, Fish Keepaway and Crab Sumo.</p>`:'')+`<div class="urow"><div><b>${u.name}</b><p>${u.desc}</p><div class="pips" aria-label="Level ${lv} of ${n}">${Array.from({length:n},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div></div>
       <button class="buyb" data-u="${u.id}" ${max||S.gold<cost?'disabled':''}>${max?'Maxed':`<i class="coin"></i>${cost}`}</button></div>`}).join('');
   for(const b of $('upgs').querySelectorAll('.buyb'))b.onclick=()=>{const u=A.UPG.find(x=>x.id===b.dataset.u),lv=S.upg[u.id],cost=u.cost[lv];
-    if(lv>=u.cost.length||S.gold<cost)return;S.gold-=cost;S.upg[u.id]++;A.save();renderAll()};
+    if(lv>=u.cost.length||S.gold<cost)return;S.gold-=cost;S.upg[u.id]++;A.sfx('buy');A.save();renderAll()};
 }
-function renderGold(){$('goldv').textContent=$('goldv2').textContent=$('goldv3').textContent=S.gold;if(S.gold>shown)for(const p of [purse,spurse]){p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}shown=S.gold}
+function renderToday(){
+  const d=A.dailyInfo(),g=d.game;
+  $('dailyc').innerHTML=`<h3>\u2600 Daily challenge</h3><div class="drow"><canvas id="dthumb"></canvas><div><b>${g.name}</b><span>${A.esc(d.goal)}</span><span class="streak">&#128293; Streak: ${d.streak} day${d.streak===1?'':'s'}</span></div></div>${d.done?'<p class="ddone">Done for today! Come back tomorrow for a new one.</p>':`<p class="dprize">Prize: <i class="coin"></i> ${d.prize} gold + a mystery chest</p>`}<button class="go" id="dailygo">${d.done?'Play it again':'Play today\u2019s game'}</button>`;
+  const c=$('dthumb'),dd=fitCanvas(c,96,69),x=c.getContext('2d');x.setTransform(dd*.8,0,0,dd*.8,0,0);try{g.thumb(x,120,86)}catch(e){}
+  $('dailygo').onclick=()=>A.open(g.id,true);
+  const Q=A.quests();
+  $('qlist').innerHTML=Q.map((q,i)=>`<div class="qrow ${q.claimed?'claimed':''}"><div><b>${A.esc(q.text)}</b><div class="qbar"><i style="width:${Math.round(Math.min(1,q.p/q.n)*100)}%"></i></div><span>${Math.min(q.p,q.n)} / ${q.n} &middot; ${q.gold} gold + ${q.xp} XP</span></div>${q.claimed?'<em>&#10003;</em>':`<button class="buyb" data-q="${i}" ${q.done?'':'disabled'}>Claim</button>`}</div>`).join('')+`<p class="sub qnote">${S.quests.bonus?'All quests done today. New ones tomorrow!':'Claim all three for a bonus mystery chest.'}</p>`;
+  for(const b of $('qlist').querySelectorAll('[data-q]'))b.onclick=()=>{const r=A.claimQuest(+b.dataset.q);if(!r)return;A.sfx('buy');A.toast(`<b>Quest claimed!</b> +${r.gold} gold, +${r.xp} XP${r.chest?' and a bonus mystery chest!':''}`);if(r.lv.to>r.lv.from){A.sfx('level');A.toast(`<b>Level up!</b> You are now level ${r.lv.to}`)}A.metaTrophies();renderAll()};
+  $('chestn').textContent=S.chests;$('chestgo').classList.toggle('has',S.chests>0);
+  const p=S.look.pet;$('petinfo').innerHTML=p&&p!=='none'?(()=>{const li=A.petLevelOf(S.petxp[p]||0);return`&#128062; ${A.esc(A.petName(p))} is pet level <b>${li.lv}</b>${li.need?` (${li.into}/${li.need} pet XP)`:' (max)'}: finds bonus gold after games and adds +${li.lv}% gold.`})():'Get a pet in the shop: pets level up as you play and find bonus gold.'}
+function renderMuteHd(){const m=$('mutehd'),u=$('musichd');m.innerHTML=S.mute?'&#128263;':'&#128266;';m.title=m.ariaLabel=S.mute?'Sound is off: tap to turn it on':'Sound is on: tap to mute';m.setAttribute('aria-pressed',String(!S.mute));u.innerHTML=S.music?'&#127925;':'<s>&#127925;</s>';u.title=u.ariaLabel=S.music?'Music is on: tap to turn it off':'Music is off: tap to turn it on';u.setAttribute('aria-pressed',String(S.music));u.disabled=S.mute;A.renderMute&&A.renderMute()}
+$('mutehd').onclick=()=>{A.setMute(!S.mute);renderMuteHd()};$('musichd').onclick=()=>{A.setMusic(!S.music);renderMuteHd()};
+function renderGold(){$('goldv').textContent=$('goldv2').textContent=$('goldv3').textContent=$('goldv4').textContent=S.gold;if(S.gold>shown)for(const p of [purse,spurse]){p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}shown=S.gold}
 let tf='all';
 function renderTrophies(){const T=A.TROPHIES,n=T.filter(t=>S.trophies[t.id]).length;$('tcount').textContent=n+' of '+T.length+' earned';$('tcount2').textContent=n+'/'+T.length;$('tbarf').style.width=Math.round(n/T.length*100)+'%';
   for(const b of $('ttabs').children)b.setAttribute('aria-pressed',String(b.dataset.f===tf));
@@ -98,7 +120,8 @@ function renderTrophies(){const T=A.TROPHIES,n=T.filter(t=>S.trophies[t.id]).len
 function renderLevel(){const li=A.levelOf(S.xp);$('lvv').textContent='Lv '+li.lv;$('xpf').style.width=Math.round(li.into/li.need*100)+'%';$('xpt').textContent=li.into+' / '+li.need+' XP'}
 function renderPad(){A.applyPad();const b=$('padtog');b.innerHTML='&#127918; Buttons: '+(S.pad?'On':'Off');b.setAttribute('aria-pressed',String(!!S.pad));b.title=S.pad?'On-screen buttons are shown under each game. Click to hide them if you use a keyboard.':'On-screen buttons are hidden. Click to show them so you can play without a keyboard.'}
 $('padtog').onclick=()=>{S.pad=!S.pad;A.save();renderPad()};
-function renderAll(){renderPad();renderLevel();renderGold();renderLocker();renderUpg();renderTrophies()}
+function renderAll(){renderPad();renderMuteHd();renderLevel();renderGold();renderLocker();renderUpg();renderTrophies();renderToday()}
+A.renderAll=()=>renderAll();
 A.refreshHub=renderAll;
 
 let tab='coats';
@@ -110,12 +133,30 @@ function openShop(){$('hub').hidden=true;$('shop').hidden=false;$('shop').scroll
 function closeShop(){$('shop').hidden=true;$('hub').hidden=false;renderAll()}
 $('shopgo').onclick=$('shophd').onclick=openShop;$('sback').onclick=closeShop;
 A.openShop=openShop;
+function chestModal(){const M=$('modal'),mc=$('mcard');M.hidden=false;
+  if(S.chests<=0){mc.innerHTML='<h2>No chests yet</h2><p>Win games against CPUs, finish the daily challenge, or claim all three quests to earn mystery chests.</p><div class="row"><button class="go" id="mclose">OK</button></div>';$('mclose').onclick=()=>{M.hidden=true};return}
+  mc.innerHTML=`<h2>Mystery chest</h2><div class="chest shake"><i></i></div><p>You have ${S.chests} chest${S.chests===1?'':'s'}.</p><div class="row"><button class="go" id="mopen">Open it!</button><button class="alt" id="mclose">Later</button></div>`;
+  $('mclose').onclick=()=>{M.hidden=true;renderAll()};
+  $('mopen').onclick=()=>{const it=A.openChest();if(!it)return;A.sfx('chest');const [rn,rc]=A.RARITY[it.r]||A.RARITY.common;if(it.r==='epic')setTimeout(()=>A.sfx('rare'),500);
+    mc.innerHTML=`<div class="chest open" style="--rar:${rc}"><i></i></div><p class="rar" style="background:${rc}">${rn}</p><canvas id="mprev"></canvas><h2>${A.esc(it.name)}</h2>${it.text?`<p>${A.esc(it.text)}</p>`:''}<div class="row">${['coat','hat','face','pet'].includes(it.kind)?'<button class="go" id="mwear">Wear it</button>':''}${it.kind==='home'?'<button class="go" id="mhome">Put it in my home</button>':''}${S.chests>0?`<button class="alt" id="magain">Open another (${S.chests})</button>`:''}<button class="alt" id="mclose">Close</button></div>`;
+    const c=$('mprev'),d=fitCanvas(c,120,90),x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);
+    if(it.kind==='home'){const h=A.HOME.find(z=>z.id===it.id);x.translate(60,h.wall?45:84);h.draw(x,0,0)}
+    else if(it.kind==='pet'){const fly=['gull','dragon','ghost','jelly','bee','owl','phoenix','comet','ufo','parrot','starwhale','icedragon','manta'].includes(it.id);x.translate(60,fly?118:64);x.scale(2.4,2.4);A.drawPet(x,it.id,1)}
+    else if(it.kind==='gold'||it.kind==='treat'){x.font='400 54px "Lilita One",sans-serif';x.textAlign='center';x.fillText(it.kind==='gold'?'\u{1FA99}':'\u{1F9B4}',60,66)}
+    else{const L={...S.look,pet:'none'};if(it.kind==='coat'){L.body=it.c;L.coat=it.pat||''}if(it.kind==='hat')L.hat=it.id;if(it.kind==='face')L.face=it.id;x.translate(60,84);x.scale(2.4,2.4);A.drawAvatar(x,L,1,0)}
+    A.metaTrophies();
+    if($('mwear'))$('mwear').onclick=()=>{A.wearChestItem(it);A.sfx('click');$('modal').hidden=true;renderAll()};
+    if($('mhome'))$('mhome').onclick=()=>{$('modal').hidden=true;A.openHome&&A.openHome(it.id)};
+    if($('magain'))$('magain').onclick=chestModal;$('mclose').onclick=()=>{M.hidden=true;renderAll()}}}
+$('chestgo').onclick=chestModal;A.chestModal=chestModal;
+$('tourgo').onclick=()=>A.startTour();$('rushgo').onclick=()=>A.open('rush',true);
 $('rnd').onclick=()=>{const L=A.games.filter(g=>!g.hidden);A.open(L[Math.floor(Math.random()*L.length)].id)};
 for(const b of $('ttabs').children)b.onclick=()=>{tf=b.dataset.f;renderTrophies()};
 function openTrophies(){$('hub').hidden=true;$('troph').hidden=false;$('troph').scrollTop=0;renderAll()}
 $('trogo').onclick=$('trophd').onclick=openTrophies;
 $('tback').onclick=()=>{$('troph').hidden=true;$('hub').hidden=false;renderAll()};
 function openClassic(){$('hub').hidden=true;$('classic').hidden=false;$('cframe').src='classic/index.html?pad='+(S.pad?1:0);setTimeout(()=>$('cframe').focus(),300)}
+$('homego').onclick=$('homehd').onclick=()=>A.openHome&&A.openHome();
 $('cback').onclick=()=>{$('cframe').src='about:blank';$('classic').hidden=true;$('hub').hidden=false;renderAll()};
 
 renderAll();requestAnimationFrame(stageLoop);

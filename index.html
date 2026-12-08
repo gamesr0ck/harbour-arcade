@@ -15,7 +15,10 @@
     <div class="lvl" id="lvl" title="Your level"><b id="lvv">Lv 1</b><span class="xpbar"><i id="xpf"></i></span><span id="xpt">0 / 100 XP</span></div>
     <button class="padtog" id="trophd">&#127942; Trophies <small id="tcount2"></small></button>
     <button class="padtog" id="shophd">&#128717; Shop</button>
+    <button class="padtog" id="homehd">&#127968; Home</button>
     <button class="padtog" id="padtog" aria-pressed="true">&#127918; Buttons: On</button>
+    <button class="padtog snd" id="mutehd" aria-pressed="true">&#128266; Sound</button>
+    <button class="padtog snd" id="musichd" aria-pressed="true">&#127925; Music</button>
     <div class="purse" id="purse" title="Gold"><i class="coin"></i><b id="goldv">0</b><span>gold</span></div>
   </header>
   <div class="grid">
@@ -24,11 +27,24 @@
       <div class="dress">
         <h2>Your climber</h2>
         <p class="sub">Coats, hats, faces, pets and upgrades are all in the shop. Spend the gold you win in games there.</p>
-        <div class="row lrow"><button class="go shopgo" id="shopgo">&#128717; Open the shop</button><button class="alt shopgo" id="trogo">&#127942; Trophies</button></div>
+        <div class="row lrow"><button class="go shopgo" id="shopgo">&#128717; Open the shop</button><button class="alt shopgo" id="homego">&#127968; My home</button><button class="alt shopgo" id="trogo">&#127942; Trophies</button></div>
+        <p class="petinfo" id="petinfo"></p>
+      </div>
+    </section>
+    <section class="today">
+      <div class="tcard panel daily" id="dailyc"></div>
+      <div class="tcard panel quests"><h3>Today&rsquo;s quests</h3><div id="qlist"></div></div>
+      <div class="tcard panel modesc">
+        <h3>Special modes</h3>
+        <button class="mbtn" id="tourgo"><b>&#127942; Tournament</b><span>5 random CPU games in a row. Points for every place, and a cup at the end.</span></button>
+        <button class="mbtn" id="rushgo"><b>&#128025; Boss Rush</b><span>Five bosses one after another. Your hearts carry over.</span></button>
+        <button class="mbtn chestb" id="chestgo"><b>&#127873; Mystery chests: <em id="chestn">0</em></b><span>Win games, finish the daily challenge and quests to earn them.</span></button>
       </div>
     </section>
     <section class="games">
-      <div class="ghead"><h2>Games</h2><button class="go rnd" id="rnd">&#127922; Play a random game</button></div>
+      <div class="ghead"><h2>Games</h2><input type="search" id="gsearch" placeholder="Search games" aria-label="Search games" autocomplete="off"><button class="go rnd" id="rnd">&#127922; Random game</button></div>
+      <nav class="tabs gfilt" id="gfilt"><button data-f="all">All</button><button data-f="fav">&#9733; Favourites</button><button data-f="cpu">Vs CPUs</button><button data-f="solo">On my own</button><button data-f="two">2 players</button></nav>
+      <p class="sub" id="gnone" hidden></p>
       <div class="glist" id="glist"></div>
     </section>
   </div>
@@ -71,12 +87,32 @@
   </section>
 </section>
 
+<section id="home" class="hub homes" hidden>
+  <header class="top">
+    <button class="back" id="hback" aria-label="Back to the arcade">&#8249; Arcade</button>
+    <h1>My home</h1>
+    <div class="purse" title="Gold"><i class="coin"></i><b id="goldv4">0</b><span>gold</span></div>
+  </header>
+  <div class="hgrid">
+    <div class="panel hroom">
+      <div class="roomwrap"><canvas id="roomc" aria-label="Your room"></canvas></div>
+      <div class="hctl" id="hctl"></div>
+    </div>
+    <section class="panel hshop">
+      <nav class="tabs" id="htabs"><button data-t="mine">My things</button><button data-t="buy">Buy furniture</button><button data-t="walls">Walls and floors</button><button data-t="pet">Pet</button></nav>
+      <div id="hpane"></div>
+    </section>
+  </div>
+</section>
+
 <section id="play" class="play" hidden>
   <header class="gtop">
     <button class="back" id="back" aria-label="Back to the arcade">&#8249; Arcade</button>
     <h1 id="gname"></h1>
     <div class="stats" id="stats"></div>
+    <button class="back gmute" id="gmute" aria-label="Mute">&#128266;</button>
   </header>
+  <div class="pad pad2" id="pad2" hidden></div>
   <div class="fig" id="fig">
     <canvas id="cv"></canvas>
     <div class="ov" id="ov"><div class="card" id="card"></div></div>
@@ -155,7 +191,11 @@
 <script src="js/games/quickdraw.js"></script>
 <script src="js/games/rope.js"></script>
 <script src="js/games/slalom.js"></script>
+<script src="js/games/bossrush.js"></script>
+<script src="js/extras.js"></script>
 <script src="js/shell.js"></script>
 <script src="js/hub.js"></script>
+<script src="js/home.js"></script>
+<div id="modal" class="modal" hidden><div class="mcard" id="mcard"></div></div>
 </body>
 </html>
