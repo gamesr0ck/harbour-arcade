@@ -265,3 +265,6 @@ p.daily{background:#ffc93c44}.questdone{background:#2a9d8f22}.chestline{backgrou
 .locker .lstage .stage{height:340px}@media(max-width:760px){.locker .lstage .stage{height:280px}}
 .pad .petb{flex:1.2;font-size:17px;background:#c46a8a66}
 .kk.pet{font-size:15px}
+.xpad .act{flex:1.3;font-size:16px;background:#ffc93c33}.xpad .act.dim{opacity:.45}
+.locker .lstage .stage{height:440px}@media(max-width:760px){.locker .lstage .stage{height:340px}}
+.xpad{gap:6px;padding:8px 6px}.xpad button{min-width:0;padding:0 4px}

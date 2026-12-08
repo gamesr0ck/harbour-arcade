@@ -26,7 +26,10 @@ const SFX={
   chest:()=>{noise(.25,.25);[392,523,659,784,1047].forEach((f,i)=>tone(f,.22,'square',.14,0,.25+i*.07))},
   rare:()=>[659,831,988,1319,1661,1976].forEach((f,i)=>tone(f,.3,'triangle',.3,0,i*.08)),
   hit:()=>{noise(.08,.25);tone(180,.1,'square',.2,-80)},
-  go:()=>{tone(523,.12,'square',.2);tone(784,.25,'square',.22,0,.12)}
+  go:()=>{tone(523,.12,'square',.2);tone(784,.25,'square',.22,0,.12)},
+  boom:()=>{noise(.3,.4);tone(110,.3,'sine',.45,-60)},
+  splash:()=>noise(.2,.16),
+  stomp:()=>{tone(220,.1,'square',.22,240);tone(440,.12,'square',.16,0,.06)}
 };
 let lastS={};
 A.sfx=n=>{if(S.mute||!SFX[n])return;const now=performance.now();if(now-(lastS[n]||0)<(n==='coin'?70:40))return;lastS[n]=now;try{SFX[n]()}catch(e){}};

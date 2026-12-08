@@ -121,7 +121,7 @@ function renderLevel(){const li=A.levelOf(S.xp);$('lvv').textContent='Lv '+li.lv
 function renderPad(){A.applyPad();const b=$('padtog');b.innerHTML='&#127918; Buttons: '+(S.pad?'On':'Off');b.setAttribute('aria-pressed',String(!!S.pad));b.title=S.pad?'On-screen buttons are shown under each game. Click to hide them if you use a keyboard.':'On-screen buttons are hidden. Click to show them so you can play without a keyboard.'}
 $('padtog').onclick=()=>{S.pad=!S.pad;A.save();renderPad()};
 function renderAll(){renderPad();renderMuteHd();renderLevel();renderGold();renderLocker();renderUpg();renderTrophies();renderToday()}
-A.renderAll=()=>renderAll();
+A.renderAll=()=>renderAll();A.renderGold=()=>renderGold();
 A.refreshHub=renderAll;
 
 let tab='coats';
