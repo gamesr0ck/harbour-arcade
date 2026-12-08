@@ -102,6 +102,50 @@ A.claimQuest=i=>{const q=S.quests.list[i];if(!q||q.claimed||q.p<q.n)return null;
 
 /* ---------- pets: levels and tricks ---------- */
 A.PET_TRICKS=[[1,'Wave'],[2,'Spin'],[4,'Hop'],[6,'Flip'],[8,'Dance'],[10,'Sparkle']];
+// Every kind of pet has its own tricks (name + animation), unlocked at pet levels 1, 2, 4, 6, 8 and 10.
+const TLV=[1,2,4,6,8,10];
+const FAM={
+  crab:[['Claw wave','wave'],['Sideways scuttle','scuttle'],['Claw clap','wiggle'],['Shell spin','spin'],['Crab dance','dance'],['Golden glow','sparkle']],
+  bird:[['Wing flap','wiggle'],['Loop the loop','loop'],['Hover hop','hop'],['Dive','flip'],['Barrel roll','spin'],['Feather shower','feathers']],
+  flipper:[['Flipper clap','wiggle'],['Belly slide','scuttle'],['Ball balance','hop'],['Backflip','flip'],['Big splash','splash'],['Bubble ring','bubbles']],
+  fish:[['Fin wiggle','wiggle'],['Swim circle','loop'],['Bubble blow','bubbles'],['Leap','flip'],['Puff up','grow'],['Rainbow splash','sparkle']],
+  dragon:[['Tail swish','wiggle'],['Roar','grow'],['Fly loop','loop'],['Fire breath','fire'],['Spiral','spin'],['Sparkle storm','sparkle']],
+  ice:[['Tail swish','wiggle'],['Roar','grow'],['Fly loop','loop'],['Frost breath','frost'],['Spiral','spin'],['Snow storm','snow']],
+  spooky:[['Wobble','wiggle'],['Vanish','vanish'],['Ink cloud','ink'],['Spin','spin'],['Bounce','hop'],['Glow','sparkle']],
+  hopper:[['Wave','wave'],['Big hop','hop'],['Spin','spin'],['Flip','flip'],['Dance','dance'],['Sparkle','sparkle']],
+  buzzy:[['Buzz','wiggle'],['Zoom','loop'],['Spin','spin'],['Hop','hop'],['Dance','dance'],['Sparkle','sparkle']],
+  cat:[['Paw wave','wave'],['Pounce','hop'],['Chase tail','spin'],['Backflip','flip'],['Stretch','grow'],['Purr glow','sparkle']]};
+const PETFAM={crab:'crab',hermit:'crab',lobster:'crab',goldcrab:'crab',robo:'buzzy',gull:'bird',puffin:'bird',owl:'bird',parrot:'bird',phoenix:'dragon',penguin:'flipper',seal:'flipper',otter:'flipper',walrus:'flipper',dolphin:'flipper',narwhal:'flipper',
+  shark:'fish',goldfish:'fish',clownfish:'fish',unicornfish:'fish',seahorse:'fish',manta:'fish',pufferfish:'fish',starwhale:'fish',dragon:'dragon',comet:'dragon',icedragon:'ice',
+  ghost:'spooky',octopus:'spooky',minikraken:'spooky',jelly:'spooky',seaserpent:'spooky',axolotl:'hopper',snail:'spooky',frog:'hopper',starfish:'hopper',turtle:'hopper',duck:'buzzy',bee:'buzzy',ufo:'buzzy',cat:'cat'};
+A.petTricks=id=>(FAM[PETFAM[id]]||FAM.hopper).map(([n,a],i)=>[TLV[i],n,a]);
+// Battle moves for Pet Brawl: each pet attacks its own way.
+// dmg = x of the base charge hit, area = also hits rivals this close to the target, stun/ink/slow/poison seconds, shield/heal help you, knock pushes away, range = hits from afar.
+const MOVES={
+  pinch:{name:'Claw pinch',desc:'a huge pinch on one rival',dmg:1.4,stun:.8,col:'#d9563c'},
+  peck:{name:'Dive peck',desc:'swoops in from the sky and pecks twice',dmg:1.2,stun:.5,range:1,col:'#f4f1e8'},
+  slide:{name:'Belly slide',desc:'slides into a rival and knocks everyone nearby flying',dmg:.9,area:70,knock:260,col:'#bfe9ee'},
+  fire:{name:'Fire breath',desc:'burns the target and everyone near it',dmg:.8,area:60,poison:3,col:'#e8602c'},
+  frost:{name:'Frost breath',desc:'freezes the target solid for 2.5 seconds',dmg:.7,stun:2.5,col:'#9ad0f0'},
+  ink:{name:'Ink squirt',desc:'covers rivals in ink so they go the wrong way',dmg:.6,area:70,ink:3,col:'#2b2140'},
+  boo:{name:'Boo!',desc:'scares rivals so they run slowly for a while',dmg:.5,area:90,slow:4,range:1,col:'#e6ecf0'},
+  sting:{name:'Sting',desc:'a sting that keeps hurting for a few seconds',dmg:.6,poison:4,col:'#ffd23c'},
+  shell:{name:'Shell guard',desc:'bites, then guards you: no damage for 3 seconds',dmg:.6,shield:3,col:'#7b9e62'},
+  zap:{name:'Laser zap',desc:'zaps from far away and stuns',dmg:1,stun:1,range:1,col:'#7fd3c6'},
+  spikes:{name:'Spike burst',desc:'pokes every rival around it',dmg:.8,area:80,col:'#f2a541'},
+  splash:{name:'Tidal splash',desc:'a big wave that knocks rivals back and slows them',dmg:.7,area:80,knock:200,slow:2,col:'#2a8a96'},
+  horn:{name:'Horn charge',desc:'a hard horn hit that knocks the rival far away',dmg:1.3,knock:320,col:'#ffe48a'},
+  chomp:{name:'Mega chomp',desc:'the biggest single bite of all',dmg:1.7,col:'#9aa7b4'},
+  heal:{name:'Healing hug',desc:'bites, then heals you 20 HP',dmg:.6,heal:20,col:'#ff8fb1'},
+  tongue:{name:'Tongue grab',desc:'pulls a rival in and stuns them',dmg:.8,stun:1.4,range:1,col:'#e8466a'},
+  squeeze:{name:'Coil squeeze',desc:'wraps up a rival and stuns them for a long time',dmg:1,stun:2.2,col:'#2a6f8f'},
+  pounce:{name:'Pounce',desc:'leaps on a rival and stuns them',dmg:1.1,stun:1.2,col:'#f2a541'},
+  squeak:{name:'Squeak!',desc:'a squeak so loud every rival is stunned for a moment',dmg:.3,area:999,stun:.8,range:1,col:'#ffd23c'},
+  bubble:{name:'Bubble trap',desc:'traps a rival in a bubble for 2 seconds',dmg:.6,stun:2,col:'#bfe9ee'}};
+const PETMOVE={crab:'pinch',hermit:'shell',lobster:'pinch',goldcrab:'pinch',robo:'zap',gull:'peck',puffin:'peck',owl:'peck',parrot:'peck',phoenix:'fire',penguin:'slide',seal:'slide',otter:'slide',walrus:'slide',dolphin:'splash',narwhal:'horn',
+  shark:'chomp',goldfish:'bubble',clownfish:'splash',unicornfish:'horn',seahorse:'bubble',manta:'slide',pufferfish:'spikes',starwhale:'splash',dragon:'fire',comet:'fire',icedragon:'frost',
+  ghost:'boo',octopus:'ink',minikraken:'ink',jelly:'sting',seaserpent:'squeeze',axolotl:'heal',snail:'shell',frog:'tongue',starfish:'spikes',turtle:'shell',duck:'squeak',bee:'sting',ufo:'zap',cat:'pounce'};
+A.petMove=id=>({id:PETMOVE[id]||'pinch',...MOVES[PETMOVE[id]||'pinch']});
 A.petLevelOf=xp=>{let lv=1,need=40;xp=xp||0;while(lv<10&&xp>=need){xp-=need;lv++;need=40*lv}return{lv,into:lv>=10?0:xp,need:lv>=10?0:need}};
 A.petLv=id=>A.petLevelOf(S.petxp[id||S.look.pet]||0).lv;
 A.petBonus=()=>{const p=S.look.pet;return p&&p!=='none'?.01*A.petLv(p):0};
@@ -231,6 +275,6 @@ A.afterGame=ev=>{const lines=[],day=A.today();let gold=0,chests=0;
   if(ev.cpu&&ev.place===1&&Math.random()<.3){chests++;lines.push('<p class="chestline"><b>You found a mystery chest!</b></p>')}
   const pet=S.look.pet;if(pet&&pet!=='none'){const lv=A.petLv(pet),pg=A.gainPetXP(10+Math.round(ev.gold/4));
     if(Math.random()<.06+.04*lv){const f=2*lv+Math.floor(Math.random()*(4+lv));gold+=f;lines.push(`<p class="petline">${A.esc(A.petName(pet))} grabbed ${f} gold for you!</p>`)}
-    if(pg&&pg.to>pg.from){const tr=A.PET_TRICKS.find(t=>t[0]===pg.to);lines.push(`<p class="petline"><b>${A.esc(A.petName(pet))} reached pet level ${pg.to}!</b>${tr?' New trick: '+tr[1]+'.':''}</p>`)}}
+    if(pg&&pg.to>pg.from){const tr=A.petTricks(pet).find(t=>t[0]===pg.to);lines.push(`<p class="petline"><b>${A.esc(A.petName(pet))} reached pet level ${pg.to}!</b>${tr?' New trick: '+tr[1]+'.':''}</p>`)}}
   S.chests+=chests;S.gold+=gold;return{lines,gold,chests}};
 })();

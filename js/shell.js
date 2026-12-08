@@ -53,11 +53,11 @@ A.open=(id,picked)=>{
   card.innerHTML=`${tourHead()}<h2>${def.name}</h2><p>${def.blurb}</p><ul>${def.how.map(h=>`<li>${h}</li>`).join('')}${def.powers&&!two?powerLine():''}</ul>`
     +(best?`<p class="pbline">&#127941; Your best: <b>${A.esc(def.fmt(best))}</b></p>`:'')
     +(def.twoP&&!A.seq?`<div class="sizelbl">Who is playing?</div><div class="modes"><button data-two="0" aria-pressed="${!two}">Me vs CPU</button><button data-two="1" aria-pressed="${two}">2 players</button></div>`:'')
-    +(two?`<p class="twohint">Player 1 is you (${def.topdown||def.id==='pong'?'bottom':'left'}): arrow keys + Enter. Player 2 (${def.topdown||def.id==='pong'?'top':'right'}): W A S D + Space. Or use the buttons: Player 2's are above the game.</p>`:'')
+    +(two?`<p class="twohint">Player 1 is you (${def.topdown||def.id==='pong'?'bottom':'left'}): arrow keys + Enter or M. Player 2 (${def.topdown||def.id==='pong'?'top':'right'}): W A S D + Space. Or use the buttons: Player 2's are above the game.</p>`:'')
     +(def.modes&&!A.seq?`<div class="modes">${def.modes.map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===def.id}">${l}</button>`).join('')}</div>`:'')
     +(def.sizes?`<div class="sizelbl">Board size</div><div class="modes">${def.sizes.map(([s,l],i)=>`<button data-s="${i}" aria-pressed="${i===A.boardSize(def.sizeKey||def.id)}">${l}</button>`).join('')}</div>`:'')
     +(cpuG&&!two?`<div class="sizelbl">How good are the CPUs?</div><div class="modes">${A.CPU_LV.map(([l],i)=>`<button data-c="${i}" aria-pressed="${i===A.cpuLvOf(def.id)}">${l}</button>`).join('')}</div><div class="sizelbl">Gold ×${A.CPU_LV[A.cpuLvOf(def.id)][1].g}</div>`:'')
-    +`<button class="go" id="go">Play</button><div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard. Tap ‹ Arcade to pause.':'P or Esc pauses'}</div>`
+    +`<button class="go" id="go">Play</button><div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard (Space or M jumps). Tap ‹ Arcade to pause.':'P or Esc pauses'}</div>`
     +`<div class="cardopts"><button class="padsw" id="padsw">${A.S.pad?'Hide on-screen buttons':'Show on-screen buttons (play without a keyboard)'}</button><button class="padsw" id="introsw">${A.S.intro?'Turn off how-to-play pictures':'Turn on how-to-play pictures'}</button>${A.seq?'<button class="padsw" id="quitseq">Quit the tournament</button>':''}</div>`;
   ov.hidden=false;$('go').onclick=start;$('go').focus();$('padsw').onclick=()=>{A.S.pad=!A.S.pad;A.save();A.applyPad();A.open(def.id,true)};
   $('introsw').onclick=()=>{A.S.intro=!A.S.intro;A.save();A.open(def.id,true)};
@@ -144,7 +144,7 @@ function loop(now){
   draw()}catch(err){acc=0;console.warn('Game frame error',err)}
 }
 
-const K1={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Enter:'jump',NumpadEnter:'jump',ShiftRight:'jump',Slash:'jump',Period:'jump'};
+const K1={KeyM:'jump',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Enter:'jump',NumpadEnter:'jump',ShiftRight:'jump',Slash:'jump',Period:'jump'};
 const K2={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'jump',ShiftLeft:'jump',KeyF:'jump'};
 function twoKey(e,down){if(!isTwo()||state!=='play')return false;let k=K1[e.code],K=keys,two=false;if(!k){k=K2[e.code];K=keys2;two=true}if(!k)return false;
   if(!def.topdown&&k==='up'){k='jump'}e.preventDefault();if(down){if(k==='jump'&&!K.jump){if(two)edge2=true;else edge=true;jumpSound()}K[k]=true}else K[k]=false;return true}
@@ -162,10 +162,10 @@ addEventListener('keydown',e=>{
   if(def.pad.includes('pet')&&(e.code==='KeyX'||e.code==='KeyC')){e.preventDefault();keys.pet=true;return}
   const pk={KeyE:'ice',Digit1:'ice',KeyQ:'storm',Digit2:'storm',KeyR:'turbo',Digit3:'turbo',KeyF:'zap',Digit4:'zap',KeyG:'mega',Digit5:'mega',KeyV:'ink',Digit6:'ink',KeyT:'whirl',Digit7:'whirl'}[e.code];if(pk){e.preventDefault();if(!e.repeat)pedge[pk]=true;return}
   const td=def.topdown;
-  const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump'}[e.code];
+  const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump',KeyM:'jump'}[e.code];
   if(!k)return;e.preventDefault();if(k==='jump'&&!keys.jump){edge=true;if(!e.repeat)jumpSound()}keys[k]=true});
 addEventListener('keyup',e=>{if(twoKey(e,false))return;if(e.code==='KeyX'||e.code==='KeyC')keys.pet=false;const td=def&&def.topdown;
-  const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump'}[e.code];
+  const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump',KeyM:'jump'}[e.code];
   if(k){keys[k]=false;if(state==='play')e.preventDefault()}});
 addEventListener('blur',()=>{clearKeys();pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});

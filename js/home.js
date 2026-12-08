@@ -28,12 +28,17 @@ function draw(now){
   if(!S.home.placed.length){c.font='800 13px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#0e2f3a99';c.fillText('Empty room! Buy furniture, then place it.',RW/2,RH-10)}
 }
 function hl(c,o){const d=o.d,p=o.p,top=d.wall?p.y-d.h/2:p.y-d.h;c.strokeStyle='#e8602c';c.lineWidth=2;c.setLineDash([5,4]);c.strokeRect(p.x-d.w/2-4,top-4,d.w+8,d.h+8);c.setLineDash([])}
-function drawPet(){const c=ctx,t=pet.t,k=pet.trick;c.save();c.translate(pet.x,pet.y);c.scale(1.6,1.6);
-  if(k==='Spin')c.rotate(t*Math.PI*3);else if(k==='Hop')c.translate(0,-Math.abs(Math.sin(t*7))*14);else if(k==='Flip'){c.translate(0,-Math.sin(Math.min(1,t)*Math.PI)*18);c.rotate(Math.min(1,t)*Math.PI*2)}
-  else if(k==='Dance'){c.translate(Math.sin(t*14)*6,0);c.scale(1+Math.sin(t*20)*.1,1-Math.sin(t*20)*.1)}else if(k==='Wave')c.rotate(Math.sin(t*12)*.25);
+function drawPet(){const c=ctx,t=pet.t,k=pet.anim;c.save();c.translate(pet.x,pet.y);c.scale(1.6,1.6);
+  if(k==='spin')c.rotate(t*Math.PI*3);else if(k==='hop')c.translate(0,-Math.abs(Math.sin(t*7))*14);else if(k==='flip'){c.translate(0,-Math.sin(Math.min(1,t)*Math.PI)*18);c.rotate(Math.min(1,t)*Math.PI*2)}
+  else if(k==='dance'){c.translate(Math.sin(t*14)*6,0);c.scale(1+Math.sin(t*20)*.1,1-Math.sin(t*20)*.1)}else if(k==='wave')c.rotate(Math.sin(t*12)*.25);
+  else if(k==='wiggle')c.translate(Math.sin(t*40)*2,0);else if(k==='scuttle')c.translate(Math.sin(t*4.5)*22,0);
+  else if(k==='loop'){const a=Math.min(1,t/1.2)*Math.PI*2;c.translate(Math.sin(a)*14,-(1-Math.cos(a))*12);c.rotate(-a)}
+  else if(k==='grow'){const g=1+Math.sin(Math.min(1,t/1.2)*Math.PI)*.6;c.scale(g,g)}else if(k==='vanish')c.globalAlpha=Math.abs(Math.cos(t*2.2));
   A.drawPet(c,S.look.pet,pet.face);c.restore()}
-function petTrick(name){const lv=A.petLv();const ok=A.PET_TRICKS.filter(t=>t[0]<=lv);if(!ok.length)return;const tr=name||ok[Math.floor(Math.random()*ok.length)][1];pet.trick=tr;pet.t=0;
-  if(tr==='Sparkle')for(let i=0;i<24;i++)sparks.push({x:pet.x,y:pet.y-10,vx:A.rnd(-60,60),vy:A.rnd(-90,-10),t:0,c:['#ffe48a','#7fd3c6','#ff8fb1'][i%3]});A.sfx(tr==='Sparkle'?'rare':'jump')}
+const PART={sparkle:['#ffe48a','#7fd3c6','#ff8fb1'],feathers:['#f4f1e8','#d8dde2','#fff'],splash:['#2a8a96','#bfe9ee','#7fd3c6'],bubbles:['#bfe9ee','#ffffff','#9ad0f0'],fire:['#e8602c','#ffc93c','#c8553d'],frost:['#bfe9ee','#ffffff','#9ad0f0'],snow:['#ffffff','#e6f6f8','#bfe9ee'],ink:['#2b2140','#4a3f66','#2b2140']};
+function petTrick(name){const lv=A.petLv(),L=A.petTricks(S.look.pet).filter(t=>t[0]<=lv);if(!L.length)return;const tr=(name&&L.find(t=>t[1]===name))||L[Math.floor(Math.random()*L.length)];pet.trick=tr[1];pet.anim=tr[2];pet.t=0;
+  const P=PART[tr[2]];if(P){const breath=tr[2]==='fire'||tr[2]==='frost';for(let i=0;i<28;i++)sparks.push({x:pet.x+(breath?pet.face*14:0),y:pet.y-10,vx:breath?pet.face*A.rnd(60,160):A.rnd(-60,60),vy:breath?A.rnd(-40,20):A.rnd(-110,-10),t:0,c:P[i%3]})}
+  A.sfx(tr[2]==='sparkle'?'rare':tr[2]==='fire'||tr[2]==='frost'?'hit':'jump')}
 
 function toRoom(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*RW/r.width,y:(e.clientY-r.top)*RH/r.height}}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();const p=toRoom(e);
@@ -68,7 +73,7 @@ function renderPane(){const box=$('hpane');for(const b of $('htabs').children)b.
     box.innerHTML=`<h3 class="uhead">Wallpaper</h3><div class="wlist">${row(A.WALLS,'wall','walls')}</div><h3 class="uhead">Floor</h3><div class="wlist">${row(A.FLOORS,'floor','floors')}</div>`}
   else{const p=S.look.pet;if(!p||p==='none'){box.innerHTML='<p class="sub">You don’t have a pet with you. Get one in the shop: pets live here with you, level up as you play games, and learn tricks.</p><button class="go" id="hshop">Open the shop</button>';$('hshop').onclick=()=>{$('home').hidden=true;A.openShop()};return}
     const li=A.petLevelOf(S.petxp[p]||0);
-    box.innerHTML=`<h3 class="uhead">${A.esc(A.petName(p))}: level ${li.lv}</h3><div class="qbar big"><i style="width:${li.need?Math.round(li.into/li.need*100):100}%"></i></div><p class="sub">${li.need?`${li.into} / ${li.need} pet XP to level ${li.lv+1}. `:'Max level! '}Pets earn XP from every game you play with them. Each level adds 1% gold and a better chance to find bonus gold after a game.</p><h3 class="uhead">Tricks</h3><div class="tricks">${A.PET_TRICKS.map(([lv,n])=>`<button class="${lv<=li.lv?'go':'alt'}" data-trick="${n}" ${lv<=li.lv?'':'disabled'}>${n}${lv>li.lv?` (level ${lv})`:''}</button>`).join('')}</div>`;
+    box.innerHTML=`<h3 class="uhead">${A.esc(A.petName(p))}: level ${li.lv}</h3><div class="qbar big"><i style="width:${li.need?Math.round(li.into/li.need*100):100}%"></i></div><p class="sub">${li.need?`${li.into} / ${li.need} pet XP to level ${li.lv+1}. `:'Max level! '}Pets earn XP from every game you play with them. Each level adds 1% gold and a better chance to find bonus gold after a game.</p><h3 class="uhead">Battle move in Pet Brawl</h3><p class="sub"><b>${A.esc(A.petMove(p).name)}</b>: ${A.esc(A.petMove(p).desc)}.</p><h3 class="uhead">${A.esc(A.petName(p))}\u2019s tricks</h3><div class="tricks">${A.petTricks(p).map(([lv,n])=>`<button class="${lv<=li.lv?'go':'alt'}" data-trick="${n}" ${lv<=li.lv?'':'disabled'}>${n}${lv>li.lv?` (level ${lv})`:''}</button>`).join('')}</div>`;
     for(const b of box.querySelectorAll('[data-trick]'))b.onclick=()=>petTrick(b.dataset.trick);return}
   for(const c of box.querySelectorAll('canvas[data-id]'))thumb(c,A.HOME.find(z=>z.id===c.dataset.id));
   for(const b of box.querySelectorAll('[data-place]'))b.onclick=()=>{place(b.dataset.place);renderAll()};

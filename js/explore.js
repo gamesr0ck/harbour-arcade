@@ -91,7 +91,7 @@ for(const b of document.querySelectorAll('#xpad button')){const k=b.dataset.x;
   const on=e=>{e.preventDefault();if(k==='jump'&&!K.jump)edge=true;K[k]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}};
   const off=()=>{K[k]=false;b.classList.remove('on')};
   b.addEventListener('pointerdown',on);for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,off);b.addEventListener('contextmenu',e=>e.preventDefault())}
-const KM={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'jump'};
+const KM={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'jump',KeyM:'jump'};
 const active=e=>!$('hub').hidden&&$('modal').hidden&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))&&!(e.target&&e.target.tagName==='BUTTON'&&e.code==='Space');
 addEventListener('keydown',e=>{const k=KM[e.code];if(!k||!active(e))return;e.preventDefault();if(k==='jump'&&!K.jump)edge=true;K[k]=true});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)K[k]=false});

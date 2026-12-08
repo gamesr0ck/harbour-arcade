@@ -89,6 +89,8 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 - **3D harbour and secret chests**: the climber picture on the arcade screen is a 3D dock drawn by a small hand-made renderer in `js/explore.js` (camera behind the climber). Walk with ◀ ▲ ▼ ▶ and Jump under it, or arrow keys / WASD / Space, and jump onto container stacks. Three secret chests hide there each day, on the dock or on top of crates; a glint shows when you are close, and walking onto one adds a mystery chest.
 - **My home**: a room to decorate (Home button). Buy furniture, wallpaper and floors with gold; tap a thing to pick it up, then tap a spot or use the arrow buttons to move it. Your climber and pet live there.
 - **Houses**: in My home, the Houses tab sells 7 homes (Beach hut free; Houseboat 400; Treehouse 600, level 5; Lighthouse 900, level 10; Sand castle 1500, level 15; Underwater dome 2200, level 20; Space station 3500, level 30). Each has its own look and keeps its own furniture, wallpaper and floor; move between them any time.
+- **Pet tricks and battle moves**: each kind of pet has its own 6 tricks (crabs scuttle and clap, birds loop and shower feathers, dragons breathe fire, ghosts vanish...) and its own Pet Brawl move (`A.petTricks`, `A.petMove` in `js/extras.js`), shown on the Pet tab in My home.
+- **M key** jumps (or throws/acts) in every game and on the 3D dock, like Space.
 - **Pet levels**: the pet you have with you earns pet XP from every game (levels 1 to 10). Each level adds 1% gold and a better chance that your pet finds bonus gold after a game, and unlocks a trick (tap your pet at home).
 
 ## CPU difficulty
