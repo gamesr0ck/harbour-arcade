@@ -19,7 +19,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Lighthouse Keeper | Flash the sweeping beam when it lights a boat to guide it off the rocks. Earlier is worth more. | 1 per point |
 | Harbour Regatta | Top-down boat race up the channel against three CPU boats. Dodge buoys and rocks, hit boost pads. | 45 / 28 / 16 / 6 for 1st to 4th |
 | Pier Tug-of-War | Tap as fast as you can in three rounds against Pip, Marlo and Juno. | 15 per round won, plus 20 for all three |
-| Dock Sprint | 100 m dash against three CPUs: alternate left and right to run, jump the crates. | 45 / 28 / 16 / 6 for 1st to 4th |
+| Dock Sprint | Auto-run 100 m race vs 3 CPUs, like Harbour Regatta: Up/Down switch lanes to dodge crates, Space/M for a short hop, yellow arrows give a speed burst. | 45 / 28 / 16 / 6 for 1st to 4th |
 | Crane Drop | Drop swinging containers onto a stack; overhangs are cut off. | 1 per floor, plus 2 per perfect drop |
 | Signal Flags | Watch the flag sequence, then repeat it with the arrows. | 3 per round |
 | Snowball Showdown | Snowball fight against three CPUs on a frozen dock; throws auto-aim at the nearest rival. | 2 per hit, plus 35 / 20 / 10 / 3 for 1st to 4th |
