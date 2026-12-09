@@ -20,7 +20,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Harbour Regatta | Top-down boat race up the channel against three CPU boats. Dodge buoys and rocks, hit boost pads. | 45 / 28 / 16 / 6 for 1st to 4th |
 | Pier Tug-of-War | Tap as fast as you can in three rounds against Pip, Marlo and Juno. | 15 per round won, plus 20 for all three |
 | Dock Sprint | Auto-run 100 m race vs 3 CPUs, like Harbour Regatta: Up/Down switch lanes to dodge crates, Space/M for a short hop, yellow arrows give a speed burst. | 45 / 28 / 16 / 6 for 1st to 4th |
-| Crane Drop | Drop swinging containers onto a stack; overhangs are cut off. | 1 per floor, plus 2 per perfect drop |
+| Crane Drop | Drop swinging containers onto a stack; overhangs are cut off. Special containers: gold (+3 gold), ice (next one slides), heavy (slow swing). 5 perfect drops in a row widen the stack. Scene changes at 10/20/30 floors (sunset, night, storm). Race mode: 60 s vs Marlo's CPU crane (split screen). | Solo: 1 per floor, 2 per perfect, 3 per gold container. Race: floors + gold + 30 for a win |
 | Signal Flags | Watch the flag sequence, then repeat it with the arrows. | 3 per round |
 | Snowball Showdown | Snowball fight against three CPUs on a frozen dock; throws auto-aim at the nearest rival. | 2 per hit, plus 35 / 20 / 10 / 3 for 1st to 4th |
 | Crab Bonk | Whack-the-crab on a 3×3 grid of sand holes (tap, or Q W E / A S D / Z X C). Don't bonk the turtles. | Half your points |
@@ -37,8 +37,8 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Gull Glide | Flap through gaps between ship masts; coins on the way. Extra hearts survive a bump. | 2 per mast, plus 1 per coin |
 | King of the Pier | Stand alone in a glowing ring (it moves every 8 s) to score, shove CPUs out with dashes. Power-ups work. | 1 per 8 points, plus 40 / 22 / 12 / 4 for 1st to 4th |
 | Treasure Dig | Dig a 6×8 beach; numbers show chests touching that square; crabs cost a heart. Clear a beach for +10 s. Shell magnet makes chests sparkle. | 4 per chest, plus 10 per beach cleared |
-| Lobster Hockey | Table hockey on ice, one on one vs a CPU. First to 5 goals (or most after 2 minutes). Each win brings a tougher rival (Pip, Marlo, then Juno). Power-ups work. | 12 per goal, plus 40 for a win |
-| Pier Bowling | 5 frames, 2 rolls each: lock your spot, lock your angle, roll a coconut at 10 bottle pins. Strike +10, spare +5. | Half your score |
+| Lobster Hockey | Table hockey on ice. Modes: 1 vs 1 (rival gets tougher as you win), 2 vs 2 with Kai (or player 2), goalie shootout (5 shots each, then sudden death), tournament vs Pip, Zip, Nix and Bram for the Lobster Cup. Options: 1 or 3 pucks, classic or crazy rink (bumper, cracks, snow piles). Hold Dash for a slap shot. | 12 per goal, plus 40 for a win; cup 150 |
+| Pier Bowling | Lock your spot, lock your angle, roll, and hold left/right to spin. 5 or 10 frames, vs CPUs (Pip, Marlo, Juno take turns on a scoreboard), or 6 pin challenges. Lanes: smooth, bumpy, oily, crab. Balls from the shop: bowling ball, pineapple (splits), puffer ball (big). | half your score, plus place bonus vs CPUs; 12 per challenge |
 | Seal Show | Head beach balls to keep them in the air; a new ball joins every 12 s (up to 5). 3 splashes allowed. | 1 per 2.5 bounces |
 | Cannon Clash | Four ships vs three CPUs: sail left/right to dodge, Up switches target, Space fires. 4 hits sinks a ship (you get 5). Power-ups work. | 50 / 28 / 14 / 5 for 1st to 4th, plus 3 per hit landed |
 | Pearl Diver | Sink ever deeper; grab pearls (gold = 5) and air bubbles, dodge stinging jellyfish before your air runs out. | 1 per pearl, plus 1 per 10 m |
