@@ -78,6 +78,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Cargo Drop | Falling-block puzzle in a ship's hold: slide, turn (Space/M), Down drops faster, Up drops straight down. Full rows clear; 4 at once is a "full ship". Speeds up every 8 rows. | 2 per row plus 1 per 300 points (max 150) |
 | Shell Merge | Slide-and-join puzzle on a 4x4 tide pool: matching creatures join into the next one up (sand, pebble, shell ... kraken). Ends when nothing can move. | 1 per 60 points (max 150) |
 | Beach Tennis | Top-down tennis, real scoring (15/30/40, deuce), first to 3 games. Start card picks 1 vs 1 or 2 vs 2 (you + CPU partner Pip vs Marlo and Juno), via `sizes` + `sizeLabel`. Hold Left/Right to aim, Up to lob. 2-player: P2 is the opponent in 1 vs 1 or your partner in 2 vs 2. Power-ups work. | 3 per point won plus 50 for a win |
+| Beach Football | American football, 3 vs 3 (you, Kai and Bo vs Pip, Marlo and Juno), 3 drives each. On offence you carry the ball (Spin dodges a tackle, teammates block); on defence you tackle their runner (Dive reaches further). 4 tries to reach the end zone; touchdown 7. Power-ups work. | 15 per touchdown plus 45 for a win |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
 ## Everyday extras (`js/extras.js`, `js/home.js`)
