@@ -74,6 +74,9 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Boss Rush | Five bosses in a row (Kraken, Crab King, Storm Gull, Ghost Ship, Leviathan); hearts carry over, +1 heart after each win. Harpoons also pop the Ghost Ship's wisps. Power-ups work. | 35 per boss, plus 100 + 12 per heart for clearing all 5 |
 | Pet Brawl | Free-for-all vs three CPUs on the beach: throw shells (auto-aim), your pet bites nearby rivals by itself and the Pet button (or X) sends it on a charge that stuns. Pet level makes bites stronger and more often. CPUs have pets too. Last one standing (or most HP after 90 s) wins. Power-ups work. | 45 / 25 / 12 / 4 for 1st to 4th, plus 8 per knockout and 1.5 per hit |
 | Pier Ping Pong | Side-view table tennis on the pier, first to 7. Move left and right, tap Swing when the ball is near (it has to bounce on your side first). Serve with Swing. Vs a CPU (Pip, Marlo, Juno, getting harder as you win) or a friend in 2-player. Power-ups work. | 6 per point, plus 40 for a win |
+| Beach Karts | Top-down kart race, 3 laps of an oval beach track vs 3 CPUs. The kart drives itself, you steer; sand slows you, yellow arrows boost. Power-ups work. | 45 / 28 / 16 / 6 |
+| Cargo Drop | Falling-block puzzle in a ship's hold: slide, turn (Space/M), Down drops faster, Up drops straight down. Full rows clear; 4 at once is a "full ship". Speeds up every 8 rows. | 2 per row plus 1 per 300 points (max 150) |
+| Shell Merge | Slide-and-join puzzle on a 4x4 tide pool: matching creatures join into the next one up (sand, pebble, shell ... kraken). Ends when nothing can move. | 1 per 60 points (max 150) |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 
 ## Everyday extras (`js/extras.js`, `js/home.js`)
@@ -167,6 +170,10 @@ Everything you buy lives on a separate **Shop** screen ("Open the shop" on the a
     - Shell armour (armor): +1 bubble shield per level at the start.
     - Second wind (wind): turbo (2 s per level) when a freeze wears off.
     - Lucky comet (comet): +5 gold every 30/20 s.
+    - Calm mind (calm): ink on you wears off faster.
+    - Time warp (warp): every 25/18 s rivals slowed 3 s and you get a 3 s turbo.
+    - Rocket boots (rocket): cancels a slow with a turbo (8/6 s cooldown).
+  - More automatic upgrades against CPUs: Hot pepper (pepper, a rival goes the wrong way 2 s), Hailstorm (hail, all slowed + one frozen), Puffer mines (mine, dropped behind you; touching one freezes a rival 2 s).
   - **Deep freeze** (2 levels): your ice freezes 3 seconds longer per level.
   - **Mirror shield** (passive): ice your shield blocks bounces back at the thrower.
   - **Bubble shield** (up to 2): CPUs throw ice back at you (3-second freeze); each shield level blocks one.
