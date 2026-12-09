@@ -56,7 +56,8 @@ A.open=(id,picked)=>{
     +(two?`<p class="twohint">Player 1 is you (${def.topdown||def.id==='pong'?'bottom':'left'}): arrow keys + Enter or M. Player 2 (${def.topdown||def.id==='pong'?'top':'right'}): W A S D + Space. Or use the buttons: Player 2's are above the game.</p>`:'')
     +(def.modes&&!A.seq?`<div class="modes">${def.modes.map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===def.id}">${l}</button>`).join('')}</div>`:'')
     +(def.sizes?`<div class="sizelbl">${def.sizeLabel||'Board size'}</div><div class="modes">${def.sizes.map(([s,l],i)=>`<button data-s="${i}" aria-pressed="${i===A.boardSize(def.sizeKey||def.id)}">${l}</button>`).join('')}</div>`:'')
-    +(cpuG&&!two?`<div class="sizelbl">How good are the CPUs?</div><div class="modes">${A.CPU_LV.map(([l],i)=>`<button data-c="${i}" aria-pressed="${i===A.cpuLvOf(def.id)}">${l}</button>`).join('')}</div><div class="sizelbl">Gold ×${A.CPU_LV[A.cpuLvOf(def.id)][1].g}</div>`:'')
+    +(def.opts&&!A.seq?def.opts.map(o=>`<div class="sizelbl">${o.label}</div><div class="modes">${o.items.map((l,i)=>`<button data-o="${o.key}" data-oi="${i}" aria-pressed="${i===A.opt(o.key)}">${l}</button>`).join('')}</div>`).join(''):'')
+    +(cpuG&&!two&&(!def.cpuIf||def.cpuIf())?`<div class="sizelbl">How good are the CPUs?</div><div class="modes">${A.CPU_LV.map(([l],i)=>`<button data-c="${i}" aria-pressed="${i===A.cpuLvOf(def.id)}">${l}</button>`).join('')}</div><div class="sizelbl">Gold ×${A.CPU_LV[A.cpuLvOf(def.id)][1].g}</div>`:'')
     +`<button class="go" id="go">Play</button><div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard (Space or M jumps). Tap ‹ Arcade to pause.':'P or Esc pauses'}</div>`
     +`<div class="cardopts"><button class="padsw" id="padsw">${A.S.pad?'Hide on-screen buttons':'Show on-screen buttons (play without a keyboard)'}</button><button class="padsw" id="introsw">${A.S.intro?'Turn off how-to-play pictures':'Turn on how-to-play pictures'}</button>${A.seq?'<button class="padsw" id="quitseq">Quit the tournament</button>':''}</div>`;
   ov.hidden=false;$('go').onclick=start;$('go').focus();$('padsw').onclick=()=>{A.S.pad=!A.S.pad;A.save();A.applyPad();A.open(def.id,true)};
@@ -64,6 +65,7 @@ A.open=(id,picked)=>{
   if($('quitseq'))$('quitseq').onclick=()=>{A.seq=null;close()};
   for(const b of card.querySelectorAll('[data-two]'))b.onclick=()=>{A.S.two[def.id]=b.dataset.two==='1';A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-c]'))b.onclick=()=>{A.S.cpuLv=A.S.cpuLv||{};A.S.cpuLv[def.id]=+b.dataset.c;A.save();A.open(def.id,true)};
+  for(const b of card.querySelectorAll('[data-o]'))b.onclick=()=>{A.S.opt=A.S.opt||{};A.S.opt[b.dataset.o]=+b.dataset.oi;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-s]'))b.onclick=()=>{A.S.size=A.S.size||{};A.S.size[def.sizeKey||def.id]=+b.dataset.s;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-m]'))b.onclick=()=>{if(b.dataset.m===def.id)return;const g=def.modes[0][0];A.S.mode=A.S.mode||{};A.S.mode[g]=b.dataset.m;A.save();A.open(b.dataset.m,true)};
 };
