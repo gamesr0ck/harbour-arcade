@@ -159,6 +159,14 @@ Everything you buy lives on a separate **Shop** screen ("Open the shop" on the a
     - **Stink bomb** (2 levels): slows and confuses every rival near you, every 9 s (6 s).
     - **Echo charm** (3 levels): 30% chance per level that a power-up you use keeps its charge.
     - **Sticky trail** (2 levels): you leave seaweed goo that slows rivals who step in it.
+  - **Automatic helpers** (help you instead of hitting CPUs; own shop heading, `helper:true`, run in a wrapper at the end of `A.makePowers`):
+    - Turbo burst (boost): 3-second turbo every 16/11/7 s.
+    - Starfish star (star): every 24/16 s, 3 s where nothing can freeze, slow or ink you, plus turbo.
+    - Power refill (refill): +1 charge of a random button power you own every 22/14 s.
+    - Fresh water (cleanse): washes off slow and ink every 6/3 s.
+    - Shell armour (armor): +1 bubble shield per level at the start.
+    - Second wind (wind): turbo (2 s per level) when a freeze wears off.
+    - Lucky comet (comet): +5 gold every 30/20 s.
   - **Deep freeze** (2 levels): your ice freezes 3 seconds longer per level.
   - **Mirror shield** (passive): ice your shield blocks bounces back at the thrower.
   - **Bubble shield** (up to 2): CPUs throw ice back at you (3-second freeze); each shield level blocks one.

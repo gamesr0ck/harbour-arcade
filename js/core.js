@@ -87,6 +87,13 @@ A.UPG=[
   {id:'quicksand',power:true,auto:true,name:'Quicksand',desc:'Automatic: a random rival sinks into quicksand and slows down, every 12 seconds (8 at level 2)',cost:[210,420]},
   {id:'stink',power:true,auto:true,name:'Stink bomb',desc:'Automatic: a stink cloud slows and confuses every rival near you, every 9 seconds (6 at level 2)',cost:[230,460]},
   {id:'echo',power:true,auto:true,name:'Echo charm',desc:'Automatic: 30% chance per level that a power-up you use does not use up a charge',cost:[200,400,600]},
+  {id:'boost',power:true,auto:true,helper:true,name:'Turbo burst',desc:'Automatic: you get a 3-second turbo every 16 seconds (11, then 7 at higher levels)',cost:[180,360,540]},
+  {id:'star',power:true,auto:true,helper:true,name:'Starfish star',desc:'Automatic: every 24 seconds (16 at level 2) you glow for 3 seconds: nothing can freeze or slow you and you run faster',cost:[260,520]},
+  {id:'refill',power:true,auto:true,helper:true,name:'Power refill',desc:'Automatic: one of your button power-ups gets an extra charge every 22 seconds (14 at level 2)',cost:[220,440]},
+  {id:'cleanse',power:true,auto:true,helper:true,name:'Fresh water',desc:'Automatic: washes off slow and ink on you every 6 seconds (3 at level 2)',cost:[150,300]},
+  {id:'armor',power:true,auto:true,helper:true,name:'Shell armour',desc:'Automatic: start every power-up game with one free bubble shield per level',cost:[160,320,480]},
+  {id:'wind',power:true,auto:true,helper:true,name:'Second wind',desc:'Automatic: when a CPU freeze wears off you get a turbo (2 seconds per level)',cost:[150,300,450]},
+  {id:'comet',power:true,auto:true,helper:true,name:'Lucky comet',desc:'Automatic: a comet drops 5 gold on you every 30 seconds (20 at level 2) during power-up games',cost:[240,480]},
   {id:'deep',power:true,name:'Deep freeze',desc:'Your ice blast freezes rivals 3 seconds longer per level',cost:[150,300]},
   {id:'reflect',power:true,name:'Mirror shield',desc:'Ice your shield blocks bounces back and freezes the thrower',cost:[250]},
   {id:'shield',power:true,name:'Bubble shield',desc:'CPUs throw ice too! Each level blocks one hit per game',cost:[90,200,340]}
@@ -96,7 +103,7 @@ for(const u of A.UPG)if(!(S.upg[u.id]>=0))S.upg[u.id]=0;
 A.levelOf=xp=>{let lv=1,need=100;while(xp>=need){xp-=need;lv++;need=100+40*(lv-1)}return{lv,into:xp,need}};
 A.level=()=>A.levelOf(S.xp).lv;
 A.gainXP=n=>{const from=A.level();S.xp+=n;const to=A.level();let gold=0;for(let l=from+1;l<=to;l++)gold+=20*l;S.gold+=gold;return{xp:n,from,to,gold}};
-A.stats=()=>({jump:1+S.upg.jump*.07,speed:1+S.upg.speed*.07,luck:1+S.upg.luck*.15+(A.level()-1)*.01+(A.petBonus?A.petBonus():0),magnet:[0,40,65,90][S.upg.magnet]||0,hearts:S.upg.heart||0,air:S.upg.air||0,ice:S.upg.ice||0,storm:S.upg.storm||0,shield:S.upg.shield||0,turbo:S.upg.turbo||0,zap:S.upg.zap||0,net:S.upg.net||0,mega:S.upg.mega||0,reflect:S.upg.reflect||0,map:S.upg.map||0,ink:S.upg.ink||0,deep:S.upg.deep||0,start:S.upg.start||0,aura:S.upg.aura||0,thunder:S.upg.thunder||0,autoice:S.upg.autoice||0,sticky:S.upg.sticky||0,wave:S.upg.wave||0,gull:S.upg.gull||0,trap:S.upg.trap||0,tornado:S.upg.tornado||0,decoy:S.upg.decoy||0,sandstorm:S.upg.sandstorm||0,jinx:S.upg.jinx||0,melt:S.upg.melt||0,clover:S.upg.clover||0,fog:S.upg.fog||0,anchor:S.upg.anchor||0,bees:S.upg.bees||0,frostbite:S.upg.frostbite||0,lightning:S.upg.lightning||0,mud:S.upg.mud||0,siren:S.upg.siren||0,thaw:S.upg.thaw||0,crabs:S.upg.crabs||0,shrink:S.upg.shrink||0,blizzard:S.upg.blizzard||0,nap:S.upg.nap||0,vortex:S.upg.vortex||0,quicksand:S.upg.quicksand||0,stink:S.upg.stink||0,echo:S.upg.echo||0,globe:S.upg.globe||0,rain:S.upg.rain||0,hypno:S.upg.hypno||0,peel:S.upg.peel||0,shock:S.upg.shock||0,revenge:S.upg.revenge||0,double:S.upg.double||0,whirl:S.upg.whirl||0,hunter:S.upg.hunter||0});
+A.stats=()=>({jump:1+S.upg.jump*.07,speed:1+S.upg.speed*.07,luck:1+S.upg.luck*.15+(A.level()-1)*.01+(A.petBonus?A.petBonus():0),magnet:[0,40,65,90][S.upg.magnet]||0,hearts:S.upg.heart||0,air:S.upg.air||0,ice:S.upg.ice||0,storm:S.upg.storm||0,shield:S.upg.shield||0,turbo:S.upg.turbo||0,zap:S.upg.zap||0,net:S.upg.net||0,mega:S.upg.mega||0,reflect:S.upg.reflect||0,map:S.upg.map||0,ink:S.upg.ink||0,deep:S.upg.deep||0,start:S.upg.start||0,aura:S.upg.aura||0,thunder:S.upg.thunder||0,autoice:S.upg.autoice||0,sticky:S.upg.sticky||0,wave:S.upg.wave||0,gull:S.upg.gull||0,trap:S.upg.trap||0,tornado:S.upg.tornado||0,decoy:S.upg.decoy||0,sandstorm:S.upg.sandstorm||0,jinx:S.upg.jinx||0,melt:S.upg.melt||0,clover:S.upg.clover||0,fog:S.upg.fog||0,anchor:S.upg.anchor||0,bees:S.upg.bees||0,frostbite:S.upg.frostbite||0,lightning:S.upg.lightning||0,mud:S.upg.mud||0,siren:S.upg.siren||0,thaw:S.upg.thaw||0,crabs:S.upg.crabs||0,shrink:S.upg.shrink||0,blizzard:S.upg.blizzard||0,nap:S.upg.nap||0,vortex:S.upg.vortex||0,quicksand:S.upg.quicksand||0,stink:S.upg.stink||0,echo:S.upg.echo||0,boost:S.upg.boost||0,star:S.upg.star||0,refill:S.upg.refill||0,cleanse:S.upg.cleanse||0,armor:S.upg.armor||0,wind:S.upg.wind||0,comet:S.upg.comet||0,globe:S.upg.globe||0,rain:S.upg.rain||0,hypno:S.upg.hypno||0,peel:S.upg.peel||0,shock:S.upg.shock||0,revenge:S.upg.revenge||0,double:S.upg.double||0,whirl:S.upg.whirl||0,hunter:S.upg.hunter||0});
 
 A.BODIES=[['#ffc93c','Mustard'],['#e8602c','Tangerine'],['#2a9d8f','Sea green'],['#5b7fd1','Harbour blue'],['#c46a8a','Rose'],['#7b9e62','Kelp'],['#f4f1e8','Sail white'],['#4a4f73','Night'],['#2f5fa8','Sailor stripes',120,'stripes'],['#e8602c','Sunset fade',220,'fade'],['#d9b23c','Gold leaf',450,'gold'],['#2a9d8f','Polka dots',160,'dots'],['#c8553d','Rainbow',380,'rainbow'],['#2b2a5c','Galaxy',300,'galaxy'],['#7b9e62','Camo',140,'camo'],['#c8553d','Lava',320,'lava'],['#9ad0f0','Frost',240,'frost'],['#f4f1e8','Zebra',180,'zebra'],['#c8553d','Checker',200,'checker'],['#c46a8a','Hearts',170,'hearts'],['#f2a541','Leopard',230,'leopard'],['#2a9d8f','Scales',260,'scales'],['#14303a','Tuxedo',190,'tux'],['#2b2a5c','Starry night',280,'stars'],['#2a8a96','Ocean waves',210,'waves'],['#e8466a','Candy stripe',190,'candy'],['#9aa7b4','Robot plates',270,'robot'],['#7b9e62','Flower power',150,'flowers'],['#5b7fd1','Lightning',240,'bolt'],['#c46a8a','Mermaid',300,'mermaid'],['#f2a541','Sunrise',260,'sunrise'],['#f2a541','Tiger',230,'tiger'],['#2b2a5c','Starry night',270,'starry'],['#f4f1e8','Lighthouse',200,'lighthouse'],['#ff8fb1','Coral reef',220,'coral'],['#c8553d','Tartan',190,'plaid'],['#2b2a5c','Neon',280,'neon'],['#33415c','Pinstripe',180,'pinstripe'],['#7b9e62','Watermelon',200,'melon']];
 A.HATS=[
@@ -584,10 +591,23 @@ A.makePowers=(env,o)=>{
   };
   // Small screen-space bar listing charges left; call outside the world transform.
   P.drawBar=(ctx,x,y)=>{if(P.flash>0){P.flash-=1/60;ctx.fillStyle='#fff6d055';ctx.fillRect(0,0,A.W,4000)}
-    const items=[['Ice',P.ice,'#bfe9ee'],['Storm',P.storm,'#9aa8bd'],['Turbo',P.turbo,'#ffc93c'],['Zap',P.zap,'#ffe48a'],['Mega',P.mega,'#bfe9ee'],['Ink',P.ink,'#b9a6e0'],['Whirl',P.whirl,'#7fd3c6'],['Shield',P.shield,'#9ad0f0']].filter(i=>st[i[0].toLowerCase()]>0);
+    const items=[['Ice',P.ice,'#bfe9ee'],['Storm',P.storm,'#9aa8bd'],['Turbo',P.turbo,'#ffc93c'],['Zap',P.zap,'#ffe48a'],['Mega',P.mega,'#bfe9ee'],['Ink',P.ink,'#b9a6e0'],['Whirl',P.whirl,'#7fd3c6'],['Shield',P.shield,'#9ad0f0']].filter(i=>st[i[0].toLowerCase()]>0||i[0]==='Shield'&&i[1]>0);
     if(!items.length)return;ctx.font='800 11px Nunito,sans-serif';ctx.textAlign='left';let xx=x;
     for(const [n,c,col] of items){const txt=n+' '+c,w=ctx.measureText(txt).width+14;ctx.fillStyle='#0e2f3aa8';ctx.beginPath();ctx.roundRect(xx,y,w,18,9);ctx.fill();
       ctx.fillStyle=c>0?col:'#ffffff55';ctx.fillText(txt,xx+7,y+13);xx+=w+4}};
+  // automatic helpers: power-ups that work for you by themselves
+  if(st.armor&&!env.two)P.shield+=st.armor;
+  const _up=P.update,_dr=P.draw,BTN=['ice','storm','turbo','zap','mega','ink','whirl'];me.star=0;
+  P.update=(dt,active)=>{const wasF=me.frozen>0;_up(dt,active);if(!active||env.two||me.out)return;
+    const tick=(k,every)=>{P[k]=(P[k]??every)-dt;if(P[k]<=0){P[k]=every;return true}return false};
+    if(st.boost&&tick('hbT',[16,11,7][st.boost-1]||7)&&me.frozen<=0){me.turbo=Math.max(me.turbo,3);P.fx.push({t:0,txt:'Turbo burst!',e:me})}
+    if(st.star&&tick('hsT',st.star>1?16:24)){me.star=3;P.fx.push({t:0,txt:'Star power!',e:me})}
+    if(st.refill&&tick('hrT',st.refill>1?14:22)){const own=BTN.filter(k=>st[k]>0);if(own.length){const k=own[Math.random()*own.length|0];P[k]++;P.fx.push({t:0,txt:'+1 '+k[0].toUpperCase()+k.slice(1),e:me})}}
+    if(st.cleanse&&tick('hcT',st.cleanse>1?3:6)&&(me.slow>0||me.ink>0)){me.slow=0;me.ink=0;P.fx.push({t:0,txt:'Washed clean!',e:me})}
+    if(st.wind&&wasF&&me.frozen<=0){me.turbo=Math.max(me.turbo,2*st.wind);P.fx.push({t:0,txt:'Second wind!',e:me})}
+    if(st.comet&&tick('hmT',st.comet>1?20:30)){A.S.gold+=5;A.save();P.fx.push({t:0,txt:'Comet! +5 gold',e:me})}
+    if(me.star>0){me.star-=dt;me.frozen=0;me.slow=0;me.ink=0;me.turbo=Math.max(me.turbo,.1)}};
+  P.draw=ctx=>{_dr(ctx);if(me.star>0&&!me.out){const p=pos(me),t=performance.now()/1000;ctx.save();ctx.globalAlpha=.35+.25*Math.sin(t*12);ctx.fillStyle='#ffe48a';ctx.beginPath();ctx.arc(p.x,p.y-14,24,0,7);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff';for(let i=0;i<5;i++){const a=t*4+i*1.256;ctx.fillRect(p.x+Math.cos(a)*22-2,p.y-14+Math.sin(a)*22-2,4,4)}ctx.restore()}};
   return P;
 };
 })();
