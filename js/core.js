@@ -245,7 +245,7 @@ A.TROPHIES=[
   {id:'merge',name:'Shark tank',desc:'Score 5,000 in Shell Merge',gold:80,test:e=>e.game==='merge'&&e.score>=5000},
   {id:'tennis',name:'Game, set and match',desc:'Win a Beach Tennis match',gold:80,test:e=>e.game==='tennis'&&e.place===1},
   {id:'football',name:'Touchdown!',desc:'Win a Beach Football game',gold:80,test:e=>e.game==='football'&&e.place===1},
-  {id:'island',name:'Island hero',desc:'Beat the Crab King in Island Quest',gold:150,test:e=>e.game==='island'&&e.cleared},
+  {id:'island',name:'Island hero',desc:'Beat Captain Blackfin and save the islands in Island Quest',gold:150,test:e=>e.game==='island'&&e.cleared},
   {id:'roofrace',name:'Roof champion',desc:'Win a Rooftop Dash race against the CPUs',gold:80,test:e=>e.game==='run'&&e.place===1},
   {id:'duo',name:'Couch buddies',desc:'Play a 2-player game',gold:40,test:()=>S.stat.duo>=1},
   {id:'max',name:'Fully charged',desc:'Max out any upgrade',gold:150,test:()=>A.UPG.some(u=>S.upg[u.id]>=u.cost.length)}
