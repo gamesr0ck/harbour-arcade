@@ -10,8 +10,8 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 | Game | What you do | Gold |
 | --- | --- | --- |
-| Clock Climb | 60-second race up a fixed stack of containers against three CPU climbers (Pip, Marlo, Juno). Highest climber at time-up wins. | Half your height in metres, plus 40 / 25 / 15 / 5 for 1st to 4th |
-| Rooftop Dash | Auto-runner across warehouse roofs. Jump gaps and chimneys, grab coins. | 1 per coin, plus 1 per 20 m |
+| Clock Climb | 60-second race up a tower against three CPU climbers (Pip, Marlo, Juno). Pick the tower on the start card: Containers, Lighthouse (moving ledges) or Ice tower (slippery). Checkpoint flags every 25 m catch you if you fall; grab coins and +5 s clocks. Highest climber at time-up wins. | Half your height in metres, plus 1 per coin, plus 40 / 25 / 15 / 5 for 1st to 4th |
+| Rooftop Dash | Auto-runner across warehouse roofs. Solo run, or race Pip, Marlo and Juno to the 300 m flag (picked on the start card). Free double jump, Down to slide under washing lines, signs and crane hooks, grab a chimney or wall and jump to wall-jump, stomp pigeons for coins. Grappling hook and Jetpack upgrades save you. | Solo: 1 per coin, plus 1 per 20 m. Race: 1 per coin plus 40 / 25 / 14 / 6 |
 | Starfall Pier | Catch falling stars in your net, dodge anchors. 3 lives. | Half your star score |
 | Raft Rumble | Top-down bumper brawl on a shrinking raft against three CPUs. Last one dry wins. | 12 per knockout, plus 40 / 22 / 12 / 4 for 1st to 4th |
 | Shell Scramble | Top-down beach race against three CPUs to grab the most shells in 45 seconds. Crabs stun you and knock a shell loose. | 2 per shell, plus 30 / 18 / 10 / 3 for 1st to 4th |
@@ -28,7 +28,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 | Buoy Bounce | Auto-bouncing climb up floating buoys; springs, moving buoys and rotten planks; screen wraps. | 1 per 5 m, plus coins |
 | Bubble Pop | Tap rising bubbles; touching same-colour bubbles pop together (chain² points). Avoid urchins. | 1 per 6 points |
 | Splash Dive | Diving contest vs three CPUs: flip in the air, finish before the water. 3 dives each. | 40 / 25 / 15 / 5 for 1st to 4th, plus half your total |
-| Cube Paint | Paint cubes your colour against three CPUs. Two modes, picked on the start card: **Floor grid** (walk over a top-down floor) or **Jump board** (side-on rows of floating cubes; land on a cube to paint it, jump up through cubes, Down to drop). Paint bombs colour a whole patch. Most cubes after 60 s wins. | Floor: 1 per 3 cubes; board: 1 per 2 cubes; plus 35 / 20 / 10 / 3 for 1st to 4th |
+| Cube Paint | Paint cubes your colour against three CPUs. Two modes, picked on the start card: **Floor grid** (walk over a top-down floor) or **Jump board** (side-on rows of floating cubes; land on a cube to paint it, jump up through cubes, Down to drop). Floor grid has board shapes (Square, Ring, Plus, Diamond, Holes; fall in a hole and you respawn) and pick-ups: paint bombs colour a patch, the big brush paints wide for 8 s, the roller paints a whole row. Painting new cubes without stopping builds a combo; every 8 gives a free splat. Most cubes after 60 s wins. | Floor: 1 per 3 cubes; board: 1 per 2 cubes; plus 35 / 20 / 10 / 3 for 1st to 4th |
 | Hot Puffer | Hot-potato tag with a pufferfish about to pop, against three CPUs. Last one standing wins. | 45 / 25 / 12 / 4 for 1st to 4th |
 | Kraken Showdown | Boss fight: throw harpoons at the Kraken's eye (30 HP), dodge warned tentacle slams and falling ink. Power-ups work on the Kraken. | Win: 80 + 10 per heart left + time bonus; lose: 2 per hit |
 | Musical Crates | Musical chairs vs three CPUs: when the music stops, grab one of the crates; whoever misses out is out. | 45 / 25 / 12 / 4 for 1st to 4th |

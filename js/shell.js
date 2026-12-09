@@ -104,7 +104,7 @@ function finish(r){
   if(two){gold=10;A.S.gold+=gold;A.S.stat.duo++;lvl=A.gainXP(15);troph=A.checkTrophies({game:def.id,place:0,score:0});}
   else{
     lucky=A.stats().double>0&&Math.random()<.08*A.stats().double;gold=Math.max(0,Math.round((r.gold*(cpuG?A.cpu().g:1)+5*A.stats().map)*A.stats().luck))*(lucky?2:1);A.S.gold+=gold;
-    nb=r.score>prev;if(nb)A.S.best[def.id]=r.score;
+    nb=!r.noBest&&r.score>prev;if(nb)A.S.best[def.id]=r.score;
     lvl=A.gainXP(20+([0,30,15,5][r.place]||0)+Math.min(60,Math.round(gold/2))+(nb?10:0));
     extra=A.afterGame({game:def.id,place:r.place,score:r.score,gold,nb,cpu:cpuG});
     troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared});
@@ -124,7 +124,7 @@ function finish(r){
     const rec=!two&&nb&&prev>0?`<div class="record">New record!<small>was ${A.esc(def.fmt(prev))}</small></div>`:'';
     card.innerHTML=`${rec}<h2>${r.title}</h2><div class="big">${r.big}</div>${r.extra||''}${(r.lines||[]).map(l=>`<p>${l}</p>`).join('')}${tourHTML}
       <p class="earn"><i class="coin"></i>+${gold} gold${lucky?' (Golden touch ×2!)':''}${two?' (2-player game)':''}</p>${extra.lines.join('')}<p class="xpline">+${lvl.xp} XP &middot; Level ${li.lv} <span class="xpmini"><i style="width:${Math.round(li.into/li.need*100)}%"></i></span> ${li.into}/${li.need}</p>${lvl.to>lvl.from?`<p class="lvup"><b>Level up!</b> You are now level ${lvl.to} (+${lvl.gold} gold, +${lvl.to-lvl.from}% gold from games)</p>`:''}${troph.map(t=>`<p class="troph"><b>Trophy!</b> ${t.name} (+${Math.round(t.gold*(1+.25*(A.S.upg.hunter||0)))} gold)</p>`).join('')}
-      ${two?'':`<p class="hint">${nb&&prev>0?'&#127941; New personal best!':nb?'&#127941; First score set: '+A.esc(def.fmt(r.score)):'&#127941; Best: '+A.esc(def.fmt(Math.max(prev,r.score)))} &middot; You have ${A.S.gold} gold</p>`}
+      ${two||r.noBest?'':`<p class="hint">${nb&&prev>0?'&#127941; New personal best!':nb?'&#127941; First score set: '+A.esc(def.fmt(r.score)):'&#127941; Best: '+A.esc(def.fmt(Math.max(prev,r.score)))} &middot; You have ${A.S.gold} gold</p>`}
       <div class="row">${q&&!two?(last?'<button class="go" id="tohub">Back to the arcade</button><button class="alt" id="newtour">New tournament</button>':'<button class="go" id="next">Next game &#9654;</button><button class="alt" id="tohub">Quit</button>'):'<button class="go" id="again">Play again</button><button class="alt" id="tohub">Arcade</button>'}</div>`;
     ov.hidden=false;if($('again'))$('again').onclick=run;$('tohub').onclick=close;
     if($('next'))$('next').onclick=()=>A.open(q.list[q.i],true);if($('newtour'))$('newtour').onclick=()=>A.startTour();
