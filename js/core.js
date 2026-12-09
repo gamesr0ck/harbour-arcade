@@ -138,7 +138,7 @@ A.register=g=>A.games.push(g);
 // Trophies: checked after every game in shell.js. ev = {game, place, score, cleared}
 if(!S.trophies||typeof S.trophies!=='object')S.trophies={};if(!S.stat||typeof S.stat!=='object')S.stat={};
 S.stat=Object.assign({plays:0,wins:0,played:[],quests:0,chests:0,cups:0,daily:0,rush:0,duo:0,tours:0},S.stat);
-const CPU=A.CPU_GAMES=['climb','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw','rush','petbrawl','pingpong','karts'];
+const CPU=A.CPU_GAMES=['climb','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw','rush','petbrawl','pingpong','karts','tennis'];
 A.TROPHIES=[
   {id:'first',name:'First splash',desc:'Finish any game',gold:25,test:e=>true},
   {id:'win1',name:'Beat the CPUs',desc:'Win any game against CPUs',gold:50,test:e=>CPU.includes(e.game)&&e.place===1},
@@ -240,6 +240,7 @@ A.TROPHIES=[
   {id:'karts',name:'Chequered flag',desc:'Win Beach Karts',gold:80,test:e=>e.game==='karts'&&e.place===1},
   {id:'cargo',name:'Hold master',desc:'Score 3,000 in Cargo Drop',gold:80,test:e=>e.game==='cargo'&&e.score>=3000},
   {id:'merge',name:'Shark tank',desc:'Score 5,000 in Shell Merge',gold:80,test:e=>e.game==='merge'&&e.score>=5000},
+  {id:'tennis',name:'Game, set and match',desc:'Win a Beach Tennis match',gold:80,test:e=>e.game==='tennis'&&e.place===1},
   {id:'duo',name:'Couch buddies',desc:'Play a 2-player game',gold:40,test:()=>S.stat.duo>=1},
   {id:'max',name:'Fully charged',desc:'Max out any upgrade',gold:150,test:()=>A.UPG.some(u=>S.upg[u.id]>=u.cost.length)}
 ];
