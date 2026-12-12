@@ -24,13 +24,13 @@ function bindKeys(root,K,two){
     const off=()=>{K[k]=false;btn.classList.remove('on')};
     btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointercancel',off);
     btn.addEventListener('lostpointercapture',off);btn.addEventListener('contextmenu',e=>e.preventDefault())}}
-function padHTML(list,lbl){return list.map(k=>k==='pet'?`<button data-k="pet" class="petb" aria-label="Pet attack">${LABEL.pet[0]}</button>`:k==='jump'?`<button data-k="jump" class="jump">${lbl||'Jump'}</button>`:`<button data-k="${k}" aria-label="${LABEL[k][1]}">${LABEL[k][0]}</button>`).join('')}
+function padHTML(list,lbl,pl){return list.map(k=>k==='pet'?`<button data-k="pet" class="petb" aria-label="${pl||'Pet attack'}">${pl||LABEL.pet[0]}</button>`:k==='jump'?`<button data-k="jump" class="jump">${lbl||'Jump'}</button>`:`<button data-k="${k}" aria-label="${LABEL[k][1]}">${LABEL[k][0]}</button>`).join('')}
 function buildPad(){
   const two=isTwo(),st=A.stats(),pw=def.powers&&!two?['ice','storm','turbo','zap','mega','ink','whirl'].filter(k=>st[k]>0):[],PN={ice:'Ice',storm:'Storm',turbo:'Turbo',zap:'Zap',mega:'Mega',ink:'Ink',whirl:'Whirl'};
-  pad.innerHTML=(two?'<div class="plbl">Player 1</div>':'')+(pw.length?`<div class="pwrow">${pw.map(k=>`<button data-p="${k}" class="pw">${PN[k]}</button>`).join('')}</div>`:'')+padHTML(def.pad,def.jumpLabel);
+  pad.innerHTML=(two?'<div class="plbl">Player 1</div>':'')+(pw.length?`<div class="pwrow">${pw.map(k=>`<button data-p="${k}" class="pw">${PN[k]}</button>`).join('')}</div>`:'')+padHTML(def.pad,def.jumpLabel,def.petLabel);
   for(const btn of pad.querySelectorAll('button[data-p]'))btn.addEventListener('pointerdown',e=>{e.preventDefault();pedge[btn.dataset.p]=true});
   bindKeys(pad,keys,false);
-  pad2.innerHTML=two?'<div class="plbl">Player 2</div>'+padHTML(def.pad,def.jumpLabel):'';pad2.hidden=!two;bindKeys(pad2,keys2,true);
+  pad2.innerHTML=two?'<div class="plbl">Player 2</div>'+padHTML(def.pad,def.jumpLabel,def.petLabel):'';pad2.hidden=!two;bindKeys(pad2,keys2,true);
 }
 cv.addEventListener('pointerdown',e=>{if(state==='intro'){e.preventDefault();begin();return}
   if(def&&def.grid&&state==='play'){const r=cv.getBoundingClientRect(),k=W/r.width;env.taps.push({x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k});e.preventDefault();return}
@@ -75,7 +75,7 @@ function powerLine(){const st=A.stats(),p=[];if(st.ice)p.push(`E: ice blast ×${
 // How-to-play picture: the game's picture, its buttons and the two most important tips, for 3 seconds (tap to skip).
 function intro(){
   state='intro';clearKeys();const two=isTwo();
-  const keysPic=def.grid?'<span class="kk wide">Tap the squares</span>':(def.pad.length?def.pad.map(k=>`<span class="kk${k==='jump'?' wide':''}">${k==='jump'?(def.jumpLabel||'Jump'):LABEL[k][0]}</span>`).join(''):'')+(def.tapJump?'<span class="kk wide">or tap the game</span>':'');
+  const keysPic=def.grid?'<span class="kk wide">Tap the squares</span>':(def.pad.length?def.pad.map(k=>`<span class="kk${k==='jump'?' wide':''}">${k==='jump'?(def.jumpLabel||'Jump'):k==='pet'&&def.petLabel?def.petLabel:LABEL[k][0]}</span>`).join(''):'')+(def.tapJump?'<span class="kk wide">or tap the game</span>':'');
   card.innerHTML=`<div class="intro"><div class="ilbl">How to play</div><canvas id="ithumb"></canvas><h2>${def.name}</h2><div class="ikeys">${keysPic}</div><ul>${def.how.slice(0,2).map(h=>`<li>${h}</li>`).join('')}</ul>${two?'<p class="twohint">Player 2 uses the buttons above the game, or W A S D + Space</p>':''}<div class="ibar"><i></i></div><div class="hint">Tap or press any button to start now</div></div>`;
   ov.hidden=false;const c=$('ithumb'),d=Math.min(devicePixelRatio||1,2);c.width=240*d;c.height=172*d;const x=c.getContext('2d');x.setTransform(d*2,0,0,d*2,0,0);try{def.thumb(x,120,86)}catch(e){}
   card.querySelector('.intro').onclick=begin;

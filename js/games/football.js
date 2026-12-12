@@ -2,7 +2,7 @@
 // (your two teammates block). On their drives you tackle their runner. 4 tries to reach the end zone. 3 drives each.
 (()=>{
 const A=Arcade,W=A.W,YD=12,FIELD=50*YD,EZ=8*YD,DRIVES=3,TOUCH=14;
-const RIVALS=[{name:'Pip',look:{body:'#e8602c',hat:'beanie'},pace:.86},{name:'Marlo',look:{body:'#5b7fd1',hat:'cap'},pace:.92},{name:'Juno',look:{body:'#7b9e62',hat:'antenna'},pace:.97}];
+const RIVALS=[{name:'Pip',look:{body:'#e8602c',hat:'beanie'},pace:.94},{name:'Marlo',look:{body:'#5b7fd1',hat:'cap'},pace:1},{name:'Juno',look:{body:'#7b9e62',hat:'antenna'},pace:1.06}];
 const MATES=[{name:'Kai',look:{body:'#2a7f8f',hat:'cap'}},{name:'Bo',look:{body:'#c46a8a',hat:'beanie'}}];
 const ORD=['1st','2nd','3rd','4th'];
 A.register({
@@ -57,15 +57,15 @@ A.register({
           const onOff=p.team===off;
           if(p===carrier){// CPU runner: head for the end zone, steer away from tacklers
             let dx=0,dy=d;for(const q of all)if(q.team!==off){const ex=p.x-q.x,ey=p.y-q.y,dd=Math.hypot(ex,ey);if(dd<90&&(ey*d<20)){dx+=ex/dd*(90-dd)/40;dy+=ey/dd*(90-dd)/90}}
-            dx+=-p.x/HX*.4;move(p,dx,dy,sp*1.05,dt);
-            const near=all.some(q=>q.team!==off&&Math.hypot(q.x-p.x,q.y-p.y)<30);if(near&&p.cd<=0&&Math.random()<dt*3*pace){p.spin=.45;p.cd=2.4}}
+            dx+=-p.x/HX*.4;move(p,dx,dy,sp*1.08,dt);
+            const near=all.some(q=>q.team!==off&&Math.hypot(q.x-p.x,q.y-p.y)<30);if(near&&p.cd<=0&&Math.random()<dt*4.5*pace){p.spin=.45;p.cd=2}}
           else if(onOff){// blockers: get between the runner and the nearest tackler
             let tgt=null,bd=1e9;for(const q of all)if(q.team!==off){const dd=Math.hypot(q.x-carrier.x,q.y-carrier.y);if(dd<bd&&(q.y-carrier.y)*d>-YD){bd=dd;tgt=q}}
             if(tgt)toward(p,(tgt.x+carrier.x)/2*.3+tgt.x*.7,tgt.y-d*8,sp*.95,dt);else move(p,0,d,sp,dt)}
           else{// tacklers: chase the runner with a little lead
-            const dd=Math.hypot(carrier.x-p.x,carrier.y-p.y),lead=Math.min(.5,dd/300);toward(p,carrier.x+(carrier.vx||0)*lead,carrier.y+(carrier.vy||0)*lead,p.team===0?sp*.82:sp,dt)}}
+            const dd=Math.hypot(carrier.x-p.x,carrier.y-p.y),lead=Math.min(.7,dd/260);toward(p,carrier.x+(carrier.vx||0)*lead,carrier.y+(carrier.vy||0)*lead,p.team===0?sp*.82:sp*1.06,dt)}}
         // blocks: a blocker touching a tackler holds them up
-        for(const b of all)if(b.team===off&&b!==carrier)for(const q of all)if(q.team!==off&&q.eng<=0&&Math.hypot(b.x-q.x,b.y-q.y)<16){q.eng=q===me?.35:.7;b.eng=.3;q.y+=d*6;A.puff(parts,sx(q.x),sy(q.y)-10,4,'#fff',60)}
+        for(const b of all)if(b.team===off&&b!==carrier)for(const q of all)if(q.team!==off&&q.eng<=0&&Math.hypot(b.x-q.x,b.y-q.y)<16){q.eng=q===me?.5:.55;b.eng=.3;q.y+=d*6;A.puff(parts,sx(q.x),sy(q.y)-10,4,'#fff',60)}
         // push people apart
         for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j],dx=b.x-a.x,dy=b.y-a.y,dd=Math.hypot(dx,dy);if(dd<12&&dd>0){const o=(12-dd)/2;a.x-=dx/dd*o;a.y-=dy/dd*o;b.x+=dx/dd*o;b.y+=dy/dd*o}}
         for(const p of all){p.x=A.clamp(p.x,-W/2+4,W/2-4);p.y=A.clamp(p.y,-EZ,FIELD+EZ)}
