@@ -144,7 +144,7 @@ A.register=g=>A.games.push(g);
 // Trophies: checked after every game in shell.js. ev = {game, place, score, cleared}
 if(!S.trophies||typeof S.trophies!=='object')S.trophies={};if(!S.stat||typeof S.stat!=='object')S.stat={};
 S.stat=Object.assign({plays:0,wins:0,played:[],quests:0,chests:0,cups:0,daily:0,rush:0,duo:0,tours:0},S.stat);
-const CPU=A.CPU_GAMES=['climb','run','crane','bowl','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw','rush','petbrawl','pingpong','karts','tennis','football'];
+const CPU=A.CPU_GAMES=['climb','run','swing','crane','bowl','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw','rush','petbrawl','pingpong','karts','tennis','football'];
 A.TROPHIES=[
   {id:'first',name:'First splash',desc:'Finish any game',gold:25,test:e=>true},
   {id:'win1',name:'Beat the CPUs',desc:'Win any game against CPUs',gold:50,test:e=>CPU.includes(e.game)&&e.place===1},
@@ -250,6 +250,10 @@ A.TROPHIES=[
   {id:'tennis',name:'Game, set and match',desc:'Win a Beach Tennis match',gold:80,test:e=>e.game==='tennis'&&e.place===1},
   {id:'football',name:'Touchdown!',desc:'Win a Beach Football game',gold:80,test:e=>e.game==='football'&&e.place===1},
   {id:'island',name:'Island hero',desc:'Beat Captain Blackfin and save the islands in Island Quest',gold:150,test:e=>e.game==='island'&&e.cleared},
+  {id:'swingrace',name:'Rope racer',desc:'Win a Rope Swing race against the CPUs',gold:80,test:e=>e.game==='swing'&&e.place===1},
+  {id:'swinglava',name:'Lava leaper',desc:'Reach the flag in the Rope Swing volcano',gold:100,test:e=>e.game==='swing'&&e.cleared&&A.opt('swingMode')===0&&A.opt('swingWorld')===3},
+  {id:'petboss',name:'Giant tamer',desc:'Beat a giant pet in a Pet Brawl boss brawl',gold:120,test:e=>e.game==='petbrawl'&&e.cleared},
+  {id:'tenniscup',name:'Tennis Cup',desc:'Win the Beach Tennis tournament cup',gold:150,test:e=>e.game==='tennis'&&e.cup},
   {id:'roofrace',name:'Roof champion',desc:'Win a Rooftop Dash race against the CPUs',gold:80,test:e=>e.game==='run'&&e.place===1},
   {id:'duo',name:'Couch buddies',desc:'Play a 2-player game',gold:40,test:()=>S.stat.duo>=1},
   {id:'max',name:'Fully charged',desc:'Max out any upgrade',gold:150,test:()=>A.UPG.some(u=>S.upg[u.id]>=u.cost.length)}

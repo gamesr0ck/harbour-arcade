@@ -107,7 +107,7 @@ function finish(r){
     nb=!r.noBest&&r.score>prev;if(nb)A.S.best[def.id]=r.score;
     lvl=A.gainXP(20+([0,30,15,5][r.place]||0)+Math.min(60,Math.round(gold/2))+(nb?10:0));
     extra=A.afterGame({game:def.id,place:r.place,score:r.score,gold,nb,cpu:cpuG});
-    troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared});
+    troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared,cup:r.cup});
   }
   // tournament bookkeeping
   let tourHTML='',tourBtns='',last=false;const q=A.seq;
