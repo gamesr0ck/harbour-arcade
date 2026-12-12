@@ -59,7 +59,7 @@ A.register({
       },
       hud(){return[['time',Math.ceil(time)+'s'],['points',String(Math.floor(me.pts*10))]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#2a6f8f';ctx.fillRect(0,0,W,vh);
+        const tt=performance.now()/1000;A.bgFill(ctx,'#2a6f8f',W,vh);
         ctx.fillStyle='#8a6247';ctx.fillRect(0,top,W,bot-top+20);ctx.strokeStyle='#6b4a36';ctx.lineWidth=2;for(let y=top;y<bot+20;y+=16){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
         const zc=king?king.isMe?'#ffe48a':'#f08a8a':'#ffffff';ctx.fillStyle=zc+'33';ctx.strokeStyle=zc;ctx.lineWidth=3+Math.sin(tt*6);ctx.beginPath();ctx.ellipse(Z.x,Z.y,ZR,ZR/1.4,0,0,7);ctx.fill();ctx.stroke();
         if(zT<2){ctx.globalAlpha=.5+.5*Math.sin(tt*20);ctx.fillStyle='#fff';ctx.font='800 11px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('moving!',Z.x,Z.y+ZR/1.4+14);ctx.globalAlpha=1}

@@ -73,7 +73,7 @@ A.register({
         ctx.fillStyle='#16224a';ctx.beginPath();ctx.moveTo(0,pier-10);for(let x=0;x<=W;x+=30)ctx.lineTo(x,pier-26-((x*31)%23));ctx.lineTo(W,pier);ctx.lineTo(0,pier);ctx.fill();
         ctx.fillStyle='#1f6f80';ctx.fillRect(0,pier+6,W,vh);
         ctx.strokeStyle='#bfe9ee66';ctx.lineWidth=1.5;for(let r=0;r<3;r++){ctx.beginPath();for(let x=0;x<=W;x+=8){const y=pier+22+r*14+Math.sin(x*.05+tt*2+r)*2;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}
-        ctx.fillStyle='#6b4a36';ctx.fillRect(0,pier,W,9);ctx.fillStyle='#8a6247';ctx.fillRect(0,pier,W,3);
+        ctx.fillStyle='#6b4a36';ctx.fillRect(0,pier,W,9);A.tex(ctx,'wood',0,pier,W,9);ctx.fillStyle='#8a6247';ctx.fillRect(0,pier,W,3);
         ctx.fillStyle='#4a3326';for(let x=14;x<W;x+=60)ctx.fillRect(x,pier+9,7,50);
         for(const lx of [40,W-40]){ctx.fillStyle='#2b3440';ctx.fillRect(lx-2,pier-64,4,64);ctx.fillStyle='#ffe48a';ctx.beginPath();ctx.arc(lx,pier-66,6,0,7);ctx.fill();ctx.fillStyle='#ffe48a22';ctx.beginPath();ctx.arc(lx,pier-66,22,0,7);ctx.fill()}
         for(const it of items){if(it.type==='anchor')anchor(ctx,it.x,it.y,it.rot*.3);

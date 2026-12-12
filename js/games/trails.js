@@ -54,7 +54,7 @@ A.register({
       },
       hud(){return[['round',Math.min(round,ROUNDS)+'/'+ROUNDS],['points',String(me.pts)]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#0b2530';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#103542';ctx.fillRect(ox,oy,cols*C,rows*C);
+        const tt=performance.now()/1000;A.bgFill(ctx,'#0b2530',W,vh);ctx.fillStyle='#103542';ctx.fillRect(ox,oy,cols*C,rows*C);
         ctx.fillStyle='#ffffff08';for(let x=0;x<cols;x+=2)ctx.fillRect(ox+x*C,oy,C,rows*C);
         ctx.strokeStyle='#7fd3c6';ctx.lineWidth=2;ctx.strokeRect(ox-1,oy-1,cols*C+2,rows*C+2);
         if(grid)for(let i=0;i<grid.length;i++){const g=grid[i];if(!g)continue;const e=all[g-1];ctx.fillStyle=e.alive?col(e):col(e)+'66';ctx.fillRect(ox+(i%cols)*C+1,oy+(i/cols|0)*C+1,C-2,C-2)}

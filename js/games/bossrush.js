@@ -92,7 +92,7 @@ A.register({
         for(const b of drops){ctx.fillStyle=b.col;ctx.beginPath();b.egg?ctx.ellipse(b.x,b.y,b.r*.8,b.r,0,0,7):ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();if(b.bub){ctx.fillStyle='#fff9';ctx.beginPath();ctx.arc(b.x-2,b.y-2,2,0,7);ctx.fill()}}
         for(const w of wisps){ctx.fillStyle=`rgba(191,233,238,${.6+.3*Math.sin(tt*8)})`;ctx.beginPath();ctx.arc(w.x,w.y,9,Math.PI,0);ctx.lineTo(w.x+9,w.y+9);for(let i=0;i<3;i++)ctx.lineTo(w.x+6-i*6,w.y+(i%2?5:9));ctx.lineTo(w.x-9,w.y+9);ctx.fill();ctx.fillStyle='#14303a';ctx.fillRect(w.x-4,w.y-2,2,3);ctx.fillRect(w.x+2,w.y-2,2,3)}
         // deck and player
-        ctx.fillStyle='#6b4a36';ctx.fillRect(0,D,W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(0,D,W,4);ctx.fillStyle='#4a3326';for(let x=20;x<W;x+=44)ctx.fillRect(x,D+4,5,vh);
+        ctx.fillStyle='#6b4a36';ctx.fillRect(0,D,W,vh);A.tex(ctx,'wood',0,D,W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(0,D,W,4);ctx.fillStyle='#4a3326';for(let x=20;x<W;x+=44)ctx.fillRect(x,D+4,5,vh);
         for(const h of harp){ctx.fillStyle='#d8dde2';ctx.fillRect(h.x-1,h.y,2,26);ctx.beginPath();ctx.moveTo(h.x-5,h.y+4);ctx.lineTo(h.x,h.y-6);ctx.lineTo(h.x+5,h.y+4);ctx.fill()}
         ctx.save();ctx.translate(P.x,D);if(P.hurt&&Math.floor(P.hurt*12)%2)ctx.globalAlpha=.4;A.drawAvatar(ctx,env.look,P.face,P.sq);ctx.restore();ctx.globalAlpha=1;
         A.drawParts(ctx,parts);PW.draw(ctx);

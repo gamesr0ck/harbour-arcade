@@ -36,7 +36,7 @@ A.register({
       hud(){return[['fish',String(score)],['length',String(body.length)]]},
       draw(ctx,vh){
         if(Math.floor((vh-24)/C)!==rows&&!eaten&&pre>0){lay();body=[[6,Math.floor(rows/2)],[5,Math.floor(rows/2)],[4,Math.floor(rows/2)]];place()}
-        ctx.fillStyle='#0f2f3a';ctx.fillRect(0,0,W,vh);
+        A.bgFill(ctx,'#0f2f3a',W,vh);
         for(let x=0;x<COLS;x++)for(let y=0;y<rows;y++){ctx.fillStyle=(x+y)%2?'#154552':'#174b59';ctx.fillRect(x*C,top+y*C,C,C)}
         ctx.strokeStyle='#e8602c';ctx.lineWidth=2;ctx.strokeRect(1,top-1,W-2,rows*C+2);
         if(fish){const fx=fish.x*C+C/2,fy=top+fish.y*C+C/2+Math.sin(t*5)*1.5;ctx.fillStyle=fish.gold?'#ffc93c':'#9fd4e0';ctx.beginPath();ctx.ellipse(fx,fy,7,4.5,0,0,7);ctx.fill();

@@ -42,7 +42,7 @@ A.register({
       },
       hud(){return[['time',Math.ceil(time)+'s'],['points',String(score)]]},
       draw(ctx,vh){
-        ctx.fillStyle='#f2dcae';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#e8cc98';for(let i=0;i<60;i++)ctx.fillRect((i*97)%W,(i*53)%vh,3,2);
+        A.bgFill(ctx,'#f2dcae',W,vh);ctx.fillStyle='#e8cc98';for(let i=0;i<60;i++)ctx.fillRect((i*97)%W,(i*53)%vh,3,2);
         ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,40);ctx.fillStyle='#e9f6f4';ctx.fillRect(0,38,W,4);
         for(let i=0;i<9;i++){const c=center(vh,i),h=holes[i];ctx.fillStyle='#b8925a';ctx.beginPath();ctx.ellipse(c.x,c.y,30,10,0,0,7);ctx.fill();ctx.fillStyle='#8a6a3a';ctx.beginPath();ctx.ellipse(c.x,c.y+1,24,7,0,0,7);ctx.fill();
           if(h.who){const up=h.hit?Math.max(0,h.hit/.3):Math.min(1,h.t*8,(h.dur-h.t)*8);if(h.who==='turtle')turtleUp(ctx,c.x,c.y,up);else crabUp(ctx,c.x,c.y,up,h.who==='gold');

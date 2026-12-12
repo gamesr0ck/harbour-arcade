@@ -53,7 +53,7 @@ A.register({
       draw(ctx,vh){
         const tt=performance.now()/1000;const g=ctx.createLinearGradient(0,0,0,vh);g.addColorStop(0,'#15173c');g.addColorStop(1,'#4a3f86');ctx.fillStyle=g;ctx.fillRect(0,0,W,vh);
         ctx.fillStyle='#fffbe6';for(let i=0;i<40;i++){ctx.globalAlpha=.3+.3*Math.sin(tt+i);ctx.fillRect((i*67)%W,(i*41)%(vh*.5),1.5,1.5)}ctx.globalAlpha=1;
-        ctx.fillStyle='#6b4a36';ctx.fillRect(0,vh-30,W,30);
+        ctx.fillStyle='#6b4a36';ctx.fillRect(0,vh-30,W,30);A.tex(ctx,'wood',0,vh-30,W,30);
         const L=lay(vh);
         for(let r=0;r<rows;r++){ctx.strokeStyle='#ffe48a55';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,L.y0+r*L.ch+4);ctx.quadraticCurveTo(W/2,L.y0+r*L.ch+18,W,L.y0+r*L.ch+4);ctx.stroke()}
         cards.forEach((c,i)=>{const x=L.x0+(i%cols)*L.cw,y=L.y0+(i/cols|0)*L.ch,w=L.cw-10,h=L.ch-10,cx=x+L.cw/2,cy=y+L.ch/2+Math.sin(tt*2+i)*2;

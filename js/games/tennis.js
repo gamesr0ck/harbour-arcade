@@ -93,7 +93,7 @@ A.register({
         B.tr.push({x:B.x,y:B.y-B.z*.6});if(B.tr.length>6)B.tr.shift()},
       hud(){const a=two&&!dbl?'P1':dbl?'team':'you',b=two&&!dbl?'P2':dbl?'cpus':P[1].name.toLowerCase();return[[a,games[0]+' · '+(pts[0]>=3&&pts[1]>=3?(pts[0]>pts[1]?'AD':'40'):CALL[Math.min(3,pts[0])])],[b,games[1]+' · '+(pts[0]>=3&&pts[1]>=3?(pts[1]>pts[0]?'AD':'40'):CALL[Math.min(3,pts[1])])]]},
       draw(ctx){const tt=performance.now()/1000;
-        ctx.fillStyle='#ecd59c';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#e0c688';for(let i=0;i<70;i++)ctx.fillRect((i*73)%W,(i*137)%vh,3,2);
+        A.bgFill(ctx,'#ecd59c',W,vh);ctx.fillStyle='#e0c688';for(let i=0;i<70;i++)ctx.fillRect((i*73)%W,(i*137)%vh,3,2);
         ctx.fillStyle='#3a8fc4';ctx.fillRect(CL-14,CT-14,CR-CL+28,CB-CT+28);ctx.fillStyle='#2f7fb0';ctx.fillRect(CL,CT,CR-CL,CB-CT);
         ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(CL,CT,CR-CL,CB-CT);const sy=(CB-CT)*.23;ctx.beginPath();ctx.moveTo(CL,NY-sy);ctx.lineTo(CR,NY-sy);ctx.moveTo(CL,NY+sy);ctx.lineTo(CR,NY+sy);ctx.moveTo(W/2,NY-sy);ctx.lineTo(W/2,NY+sy);ctx.stroke();
         // net

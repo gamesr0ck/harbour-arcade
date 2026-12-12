@@ -42,7 +42,7 @@ A.register({
         while(cur&&fall>=speed){fall-=speed;if(k.down)score+=1;down()}},
       hud(){return[['score',String(score)],['rows',String(lines)],['level',String(level)]]},
       draw(ctx,vh){
-        ctx.fillStyle='#173c4a';ctx.fillRect(0,0,W,vh);
+        A.bgFill(ctx,'#173c4a',W,vh);
         const s=Math.floor(Math.min((W-90)/CW,(vh-40)/CH)),bw=s*CW,bh=s*CH,x0=Math.round((W-bw)/2)-30,y0=Math.round((vh-bh)/2)+6;
         ctx.fillStyle='#6b4a36';ctx.fillRect(x0-8,y0-4,bw+16,bh+12);ctx.fillStyle='#0e2f3a';ctx.fillRect(x0,y0,bw,bh);
         ctx.strokeStyle='#ffffff0d';ctx.lineWidth=1;for(let x=1;x<CW;x++){ctx.beginPath();ctx.moveTo(x0+x*s,y0);ctx.lineTo(x0+x*s,y0+bh);ctx.stroke()}

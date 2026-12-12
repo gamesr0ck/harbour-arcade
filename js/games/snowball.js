@@ -61,7 +61,7 @@ A.register({
       },
       hud(){return[['time',Math.ceil(time)+'s'],['hits',String(me.hits)]]},
       draw(ctx,vh){
-        ctx.fillStyle='#e8f1f6';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#d6e4ee';for(let i=0;i<50;i++)ctx.fillRect((i*73)%W,(i*131)%vh,4,2);
+        A.bgFill(ctx,'#e8f1f6',W,vh);ctx.fillStyle='#d6e4ee';for(let i=0;i<50;i++)ctx.fillRect((i*73)%W,(i*131)%vh,4,2);
         ctx.fillStyle='#8a6247';for(let y=50;y<vh;y+=34)ctx.fillRect(0,y,W,1.5);
         ctx.fillStyle='#1f6f80';ctx.fillRect(0,0,W,48);ctx.fillStyle='#ffffffcc';ctx.fillRect(0,44,W,6);
         for(const w of walls){ctx.fillStyle='#c9dbe6';ctx.beginPath();ctx.roundRect(w.x,w.y-6,w.w,w.h+6,6);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(w.x,w.y-8,w.w,8,4);ctx.fill()}

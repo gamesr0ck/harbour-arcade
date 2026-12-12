@@ -77,7 +77,7 @@ A.register({
       },
       hud(){const togo=Math.max(0,Math.round(off===0?(FIELD-los)/YD:los/YD));return[['score',score[0]+' - '+score[1]],[off===0?'your ball':'their ball',done?'-':ORD[Math.min(3,down-1)]+' · '+togo+' yd']]},
       draw(ctx){
-        ctx.fillStyle='#ecd59c';ctx.fillRect(0,0,W,vh);
+        A.bgFill(ctx,'#ecd59c',W,vh);
         const y0=sy(0),y1=sy(FIELD);ctx.fillStyle='#2a7f8f55';ctx.fillRect(0,y0,W,EZ);ctx.fillStyle='#e8602c55';ctx.fillRect(0,y1-EZ,W,EZ);
         ctx.font='400 22px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffffffaa';ctx.fillText('HOME',W/2,y0+EZ*.65);ctx.fillText('AWAY',W/2,y1-EZ*.35);
         ctx.strokeStyle='#ffffffcc';for(let yd=0;yd<=50;yd+=5){const y=sy(yd*YD);if(y<-20||y>vh+20)continue;ctx.lineWidth=yd%10===0?2.5:1.2;ctx.beginPath();ctx.moveTo(10,y);ctx.lineTo(W-10,y);ctx.stroke();

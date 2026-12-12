@@ -81,7 +81,7 @@ A.register({
       },
       hud(){return[['HP',String(Math.max(0,Math.round(me.hp)))],['left',String(live().length)],['time',Math.max(0,Math.ceil(TIME-t))+'s']]},
       draw(ctx,vh){const tt=performance.now()/1000;
-        ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#e9cf98';ctx.fillRect(4,top,W-8,bot-top+12);ctx.fillStyle='#d9bb8066';for(let i=0;i<50;i++)ctx.fillRect((i*71)%W,top+(i*53)%(bot-top),3,2);
+        A.bgFill(ctx,'#2a8a96',W,vh);ctx.fillStyle='#e9cf98';ctx.fillRect(4,top,W-8,bot-top+12);A.tex(ctx,'sand',4,top,W-8,bot-top+12);ctx.fillStyle='#d9bb8066';for(let i=0;i<50;i++)ctx.fillRect((i*71)%W,top+(i*53)%(bot-top),3,2);
         ctx.strokeStyle='#c8553d';ctx.lineWidth=4;ctx.strokeRect(4,top,W-8,bot-top+12);
         for(const e of [...all].sort((a,b)=>a.y-b.y)){
           if(e.out){ctx.globalAlpha=.35}

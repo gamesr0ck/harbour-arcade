@@ -57,7 +57,7 @@ A.register({
       },
       hud(){return[[two?'P1':'you',String(goals[0])],[two?'P2':R.name.toLowerCase(),String(goals[1])],['time',Math.ceil(time)+'s']]},
       draw(ctx,vh){
-        ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#e9cf98';ctx.fillRect(0,top,W,bot-top);
+        A.bgFill(ctx,'#2a8a96',W,vh);ctx.fillStyle='#e9cf98';ctx.fillRect(0,top,W,bot-top);A.tex(ctx,'sand',0,top,W,bot-top);
         ctx.fillStyle='#e0c28844';for(let i=0;i<30;i++)ctx.fillRect((i*71)%W,top+(i*53)%(bot-top),3,2);
         ctx.strokeStyle='#ffffffcc';ctx.lineWidth=2;ctx.strokeRect(2,top,W-4,bot-top);ctx.beginPath();ctx.moveTo(0,mid);ctx.lineTo(W,mid);ctx.stroke();ctx.beginPath();ctx.arc(W/2,mid,34,0,7);ctx.stroke();
         for(const y of[top,bot]){ctx.strokeRect(W/2-GOAL/2-20,y===top?top:bot-50,GOAL+40,50);ctx.fillStyle='#fff';ctx.fillRect(W/2-GOAL/2-4,y-4,4,8);ctx.fillRect(W/2+GOAL/2,y-4,4,8);ctx.fillStyle='#ffffff55';ctx.fillRect(W/2-GOAL/2,y===top?top-12:bot,GOAL,12)}

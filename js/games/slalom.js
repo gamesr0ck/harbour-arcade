@@ -34,7 +34,7 @@ A.register({
       },
       hud(){return[['time',Math.ceil(time)+'s'],['gates',String(gates)]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#f4f8fb';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#e3edf4';for(let i=0;i<30;i++){const yy=((i*67-dist*.999)%(vh+40)+vh+40)%(vh+40)-20;ctx.beginPath();ctx.ellipse((i*97)%W,yy,22,5,0,0,7);ctx.fill()}
+        const tt=performance.now()/1000;A.bgFill(ctx,'#f4f8fb',W,vh);ctx.fillStyle='#e3edf4';for(let i=0;i<30;i++){const yy=((i*67-dist*.999)%(vh+40)+vh+40)%(vh+40)-20;ctx.beginPath();ctx.ellipse((i*97)%W,yy,22,5,0,0,7);ctx.fill()}
         ctx.strokeStyle='#c9dbe7';ctx.lineWidth=3;ctx.beginPath();trail.forEach((t,i)=>i?ctx.lineTo(t.x,t.y):ctx.moveTo(t.x,t.y));ctx.stroke();
         for(const o of objs){if(o.k==='gate'){for(const s of[-1,1]){const fx=o.x+s*o.w/2;ctx.fillStyle='#6b4a36';ctx.fillRect(fx-1,o.y-22,2,24);ctx.fillStyle=o.col;ctx.beginPath();ctx.moveTo(fx,o.y-22);ctx.lineTo(fx+s*-12,o.y-17);ctx.lineTo(fx,o.y-12);ctx.fill()}
             if(!o.done){ctx.strokeStyle=o.col+'55';ctx.setLineDash([4,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(o.x-o.w/2,o.y);ctx.lineTo(o.x+o.w/2,o.y);ctx.stroke();ctx.setLineDash([])}}

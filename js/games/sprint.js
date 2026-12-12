@@ -68,7 +68,7 @@ A.register({
         const tt=performance.now()/1000,top=laneY(vh,0)-30;
         const sky=ctx.createLinearGradient(0,0,0,top);sky.addColorStop(0,'#ffb07a');sky.addColorStop(1,'#ffe2b0');ctx.fillStyle=sky;ctx.fillRect(0,0,W,top);
         ctx.fillStyle='#8a4a6a55';for(let i=-1;i<10;i++){const x=i*48-(camX*.2)%48,bh=30+((((i+Math.floor(camX*.2/48))*37)%50)+50)%50;ctx.fillRect(x,top-bh,40,bh)}
-        ctx.fillStyle='#e9cf98';ctx.fillRect(0,top-8,W,vh);
+        ctx.fillStyle='#e9cf98';ctx.fillRect(0,top-8,W,vh);A.tex(ctx,'sand',0,top-8,W,vh);
         for(let l=0;l<4;l++){const y=laneY(vh,l);ctx.fillStyle=l%2?'#c8885a':'#b87a4e';ctx.fillRect(0,y-30,W,46);ctx.fillStyle='#ffffff40';ctx.fillRect(0,y+15,W,1.5)}
         ctx.fillStyle='#1f6f80';ctx.fillRect(0,laneY(vh,3)+16,W,vh);
         ctx.strokeStyle='#d9f4f2';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=W;x+=8){const y=laneY(vh,3)+20+Math.sin(x*.06+tt*2)*2;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();

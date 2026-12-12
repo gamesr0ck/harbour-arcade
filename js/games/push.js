@@ -46,7 +46,7 @@ A.register({
       },
       hud(){return[['time',Math.ceil(time)+'s'],['puzzle',(lvl+1)+'/'+LEVELS.length],['moves',String(moves)]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,vh);
+        const tt=performance.now()/1000;A.bgFill(ctx,'#2a8a96',W,vh);
         for(let y=0;y<map.length;y++)for(let x=0;x<map[y].length;x++){const X=ox+x*cell,Y=oy+y*cell;if(map[y][x]===1){ctx.fillStyle='#6b4a36';ctx.fillRect(X,Y,cell,cell);ctx.fillStyle='#5a3a2a';ctx.fillRect(X,Y+cell-4,cell,4)}
           else{ctx.fillStyle=(x+y)%2?'#a87a55':'#9c704d';ctx.fillRect(X,Y,cell,cell)}}
         for(const [x,y] of goals){ctx.strokeStyle='#ffe48a';ctx.lineWidth=2.5;ctx.setLineDash([5,4]);ctx.strokeRect(ox+x*cell+5,oy+y*cell+5,cell-10,cell-10);ctx.setLineDash([])}

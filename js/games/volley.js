@@ -58,7 +58,7 @@ A.register({
       draw(ctx,vh){
         const tt=performance.now()/1000,g=ctx.createLinearGradient(0,0,0,vh);g.addColorStop(0,'#7fc0ea');g.addColorStop(1,'#bfe9ee');ctx.fillStyle=g;ctx.fillRect(0,0,W,vh);
         ctx.fillStyle='#ffe48a';ctx.beginPath();ctx.arc(W*.8,80,30,0,7);ctx.fill();ctx.fillStyle='#2a8a96';ctx.fillRect(0,sand()-50,W,14);
-        ctx.fillStyle='#e9cf98';ctx.fillRect(0,sand(),W,vh);ctx.fillStyle='#e9cf98';ctx.fillRect(0,sand()-36,W,36);
+        ctx.fillStyle='#e9cf98';ctx.fillRect(0,sand(),W,vh);A.tex(ctx,'sand',0,sand(),W,vh);ctx.fillStyle='#e9cf98';ctx.fillRect(0,sand()-36,W,36);A.tex(ctx,'sand',0,sand()-36,W,36);
         ctx.fillStyle='#6b4a36';ctx.fillRect(W/2-2,netTop(),4,sand()-netTop());ctx.strokeStyle='#f4f1e8';ctx.lineWidth=1;for(let y=netTop();y<netTop()+40;y+=6){ctx.beginPath();ctx.moveTo(W/2-6,y);ctx.lineTo(W/2+6,y);ctx.stroke()}ctx.fillStyle='#f4f1e8';ctx.fillRect(W/2-7,netTop()-2,14,4);
         ctx.font='400 46px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillStyle='#0e2f3a22';ctx.fillText(pts[0],W*.25,140);ctx.fillText(pts[1],W*.75,140);
         for(const p of[me,cpu]){ctx.save();ctx.translate(p.x,p.y);A.drawAvatar(ctx,p.look,p.face,p.sq);ctx.restore()}

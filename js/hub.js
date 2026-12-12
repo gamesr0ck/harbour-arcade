@@ -78,7 +78,7 @@ function renderGames(){
   list.sort((a,b)=>(fav.includes(b.id)-fav.includes(a.id)));
   $('glist').innerHTML=list.map(g=>`<div class="gwrap" data-g="${g.id}" data-n="${A.esc((g.name+' '+g.tag).toLowerCase())}" data-cpu="${g.cpu?1:0}" data-two="${g.two?1:0}"><button class="gcard" data-g="${g.id}"><canvas></canvas><div><b>${g.name}</b><span>${g.tag}</span><small>${A.esc(g.best)}</small>${g.id===daily?'<small class="dbadge">☀ Today’s challenge</small>':''}${g.two?'<small class="dbadge two">2 players</small>':''}</div></button><button class="star" data-fav="${g.id}" aria-pressed="${fav.includes(g.id)}" aria-label="${fav.includes(g.id)?'Remove from':'Add to'} favourites">${fav.includes(g.id)?'★':'☆'}</button></div>`).join('');
   [...$('glist').children].forEach((w,i)=>{const b=w.querySelector('.gcard'),cv=b.querySelector('canvas'),r=cv.getBoundingClientRect(),cw=r.width||120,ch=r.height||86,d=fitCanvas(cv,cw,ch),c=cv.getContext('2d');
-    c.setTransform(d*cw/120,0,0,d*ch/86,0,0);try{list[i].thumb(c,120,86)}catch(e){}
+    c.setTransform(d*cw/120,0,0,d*ch/86,0,0);try{list[i].thumb(c,120,86);A.gloss(c,120,86)}catch(e){}
     b.onclick=()=>b.dataset.g==='classic'?openClassic():A.open(b.dataset.g)});
   for(const st of $('glist').querySelectorAll('.star'))st.onclick=()=>{const id=st.dataset.fav,i=S.fav.indexOf(id);if(i>=0)S.fav.splice(i,1);else S.fav.push(id);A.save();A.sfx('click');renderGames()};
   filterGames()}
@@ -102,7 +102,7 @@ function renderUpg(){
 function renderToday(){
   const d=A.dailyInfo(),g=d.game;
   $('dailyc').innerHTML=`<h3>\u2600 Daily challenge</h3><div class="drow"><canvas id="dthumb"></canvas><div><b>${g.name}</b><span>${A.esc(d.goal)}</span><span class="streak">&#128293; Streak: ${d.streak} day${d.streak===1?'':'s'}</span></div></div>${d.done?'<p class="ddone">Done for today! Come back tomorrow for a new one.</p>':`<p class="dprize">Prize: <i class="coin"></i> ${d.prize} gold + a mystery chest</p>`}<button class="go" id="dailygo">${d.done?'Play it again':'Play today\u2019s game'}</button>`;
-  const c=$('dthumb'),dd=fitCanvas(c,96,69),x=c.getContext('2d');x.setTransform(dd*.8,0,0,dd*.8,0,0);try{g.thumb(x,120,86)}catch(e){}
+  const c=$('dthumb'),dd=fitCanvas(c,96,69),x=c.getContext('2d');x.setTransform(dd*.8,0,0,dd*.8,0,0);try{g.thumb(x,120,86);A.gloss(x,120,86)}catch(e){}
   $('dailygo').onclick=()=>A.open(g.id,true);
   const Q=A.quests();
   $('qlist').innerHTML=Q.map((q,i)=>`<div class="qrow ${q.claimed?'claimed':''}"><div><b>${A.esc(q.text)}</b><div class="qbar"><i style="width:${Math.round(Math.min(1,q.p/q.n)*100)}%"></i></div><span>${Math.min(q.p,q.n)} / ${q.n} &middot; ${q.gold} gold + ${q.xp} XP</span></div>${q.claimed?'<em>&#10003;</em>':`<button class="buyb" data-q="${i}" ${q.done?'':'disabled'}>Claim</button>`}</div>`).join('')+`<p class="sub qnote">${S.quests.bonus?'All quests done today. New ones tomorrow!':'Claim all three for a bonus mystery chest.'}</p>`;

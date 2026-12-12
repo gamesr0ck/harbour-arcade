@@ -48,7 +48,7 @@ A.register({
       },
       hud(){return[['hole',Math.max(1,hole)+'/'+HOLES],['par',String(par)],['shots',String(strokes)],['pts',String(pts)]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(X0-8,Y0-8,X1-X0+16,Y1-Y0+16);
+        const tt=performance.now()/1000;A.bgFill(ctx,'#2a8a96',W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(X0-8,Y0-8,X1-X0+16,Y1-Y0+16);
         ctx.fillStyle='#7b9e62';ctx.fillRect(X0,Y0,X1-X0,Y1-Y0);ctx.fillStyle='#86a96c';for(let y=Y0;y<Y1;y+=24)ctx.fillRect(X0,y,X1-X0,12);
         for(const s of sand){ctx.fillStyle='#e9cf98';ctx.beginPath();ctx.ellipse(s.x+s.w/2,s.y+s.h/2,s.w/2+4,s.h/2+4,0,0,7);ctx.fill()}
         for(const w of water){ctx.fillStyle='#2a8a96';ctx.beginPath();ctx.roundRect(w.x,w.y,w.w,w.h,10);ctx.fill();ctx.strokeStyle='#bfe9ee66';ctx.lineWidth=1.5;ctx.beginPath();for(let x=w.x+6;x<w.x+w.w-6;x+=4)ctx.lineTo(x,w.y+w.h/2+Math.sin(x*.2+tt*3)*2);ctx.stroke()}

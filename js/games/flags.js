@@ -43,7 +43,7 @@ A.register({
         const tt=performance.now()/1000,deck=vh-70,mx=W/2,topY=60;
         const sky=ctx.createLinearGradient(0,0,0,vh);sky.addColorStop(0,'#8fd0dc');sky.addColorStop(1,'#e8f6f4');ctx.fillStyle=sky;ctx.fillRect(0,0,W,vh);
         ctx.fillStyle='#ffffffaa';for(let j=0;j<4;j++){const x=(j*120+tt*8)%(W+120)-60;ctx.beginPath();ctx.ellipse(x,40+j*30,36,10,0,0,7);ctx.fill()}
-        ctx.fillStyle='#1f6f80';ctx.fillRect(0,deck+10,W,vh);ctx.fillStyle='#6b4a36';ctx.fillRect(0,deck,W,12);ctx.fillStyle='#8a6247';ctx.fillRect(0,deck,W,3);
+        ctx.fillStyle='#1f6f80';ctx.fillRect(0,deck+10,W,vh);ctx.fillStyle='#6b4a36';ctx.fillRect(0,deck,W,12);A.tex(ctx,'wood',0,deck,W,12);ctx.fillStyle='#8a6247';ctx.fillRect(0,deck,W,3);
         ctx.fillStyle='#33415c';ctx.fillRect(mx-3,topY,6,deck-topY);ctx.fillRect(mx-80,topY+30,160,4);ctx.fillStyle='#ffc93c';ctx.beginPath();ctx.arc(mx,topY,6,0,7);ctx.fill();
         const spots={up:[mx-20,topY+6],left:[mx-130,topY+70],right:[mx+50,topY+70],down:[mx-20,topY+170]};
         const s=Math.min(1.8,(vh-160)/220);

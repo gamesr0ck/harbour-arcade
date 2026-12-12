@@ -58,7 +58,7 @@ A.register({
         if(me.fin)end()},
       hud(){const p=all.filter(b=>b!==me&&prog(b)>prog(me)).length+1;return[['place',['1st','2nd','3rd','4th'][p-1]],['lap',Math.min(LAPS,1+Math.floor(Math.max(0,me.tot)/(Math.PI*2)))+'/'+LAPS]]},
       draw(ctx,vh2){const tt=performance.now()/1000;
-        ctx.fillStyle='#ecd59c';ctx.fillRect(0,0,W,vh2);ctx.fillStyle='#e0c688';for(let i=0;i<60;i++){ctx.fillRect((i*73)%W,(i*137)%vh2,3,2)}
+        ctx.fillStyle='#ecd59c';ctx.fillRect(0,0,W,vh2);A.tex(ctx,'sand',0,0,W,vh2);ctx.fillStyle='#e0c688';for(let i=0;i<60;i++){ctx.fillRect((i*73)%W,(i*137)%vh2,3,2)}
         ctx.fillStyle='#5fc0c4';ctx.beginPath();ctx.ellipse(cx,cy,Math.max(8,rx-TW/2-6),Math.max(8,ry-TW/2-6),0,0,7);ctx.fill();
         ctx.strokeStyle='#d9f4f2aa';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,cy,Math.max(4,rx-TW/2-14+Math.sin(tt*2)*2),Math.max(4,ry-TW/2-14),0,0,7);ctx.stroke();
         ctx.strokeStyle='#c8553d';ctx.lineWidth=TW+8;ctx.setLineDash([16,16]);ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,7);ctx.stroke();ctx.setLineDash([]);

@@ -44,7 +44,7 @@ A.register({
       },
       hud(){return two?[['P1',String(pts[0])],['P2',String(pts[1])]]:[['you',String(pts[0])],[R.name.toLowerCase(),String(pts[1])]]},
       draw(ctx,vh){
-        ctx.fillStyle='#e9cf98';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#d9bb80';for(let i=0;i<60;i++)ctx.fillRect((i*71)%W,(i*137)%vh,2,2);
+        A.bgFill(ctx,'#e9cf98',W,vh);ctx.fillStyle='#d9bb80';for(let i=0;i<60;i++)ctx.fillRect((i*71)%W,(i*137)%vh,2,2);
         ctx.fillStyle='#e8466a';ctx.fillRect(8,TOP-6,W-16,BOT-TOP+18);ctx.fillStyle='#f4f1e8';for(let y=TOP;y<BOT;y+=28)ctx.fillRect(8,y,W-16,6);ctx.fillStyle='#ffffff90';ctx.fillRect(8,(TOP+BOT)/2,W-16,3);
         ctx.fillStyle='#ffffff40';ctx.font='400 64px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillText(pts[1],W/2,(TOP+BOT)/2-24);ctx.fillText(pts[0],W/2,(TOP+BOT)/2+72);
         for(const p of [me,cpu]){const top=p===cpu,y=top?p.y+8:p.y;ctx.fillStyle=p.look.body||'#ffc93c';ctx.beginPath();ctx.ellipse(p.x,y+6*(top?-1:1),p.w/2-10,10,0,0,7);ctx.fill();

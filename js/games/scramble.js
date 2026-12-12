@@ -92,7 +92,7 @@ A.register({
       hud(){return[['time',Math.ceil(time)+'s'],['shells',String(me.n)]]},
       draw(ctx,vh){
         const tt=performance.now()/1000;
-        ctx.fillStyle='#f2dcae';ctx.fillRect(0,0,W,vh);
+        A.bgFill(ctx,'#f2dcae',W,vh);
         ctx.fillStyle='#e8cc98';for(let i=0;i<40;i++){const x=(i*97)%W,y=(i*53)%vh;ctx.fillRect(x,y,3,2)}
         ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,40);
         ctx.fillStyle='#e9f6f4';ctx.beginPath();ctx.moveTo(0,36);for(let x=0;x<=W;x+=10)ctx.lineTo(x,40+Math.sin(x*.05+tt*1.5)*4);ctx.lineTo(W,30);ctx.lineTo(0,30);ctx.fill();

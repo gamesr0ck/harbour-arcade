@@ -61,7 +61,7 @@ A.register({
       },
       hud(){return[['round',String(round)],['left',String(alive().length)]]},
       draw(ctx,vh){
-        ctx.fillStyle='#c8885a';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#b87a4e';for(let y=0;y<vh;y+=30)ctx.fillRect(0,y,W,3);
+        A.bgFill(ctx,'#c8885a',W,vh);ctx.fillStyle='#b87a4e';for(let y=0;y<vh;y+=30)ctx.fillRect(0,y,W,3);
         ctx.fillStyle='#33415c';ctx.fillRect(0,0,W,56);ctx.fillStyle='#ffc93c';ctx.font='800 12px Nunito,sans-serif';ctx.textAlign='center';
         ctx.fillText(phase==='music'?'♪ The band is playing... ♫':phase==='grab'?'Grab a crate!':'',W/2,34);
         for(let i=0;i<3;i++){const x=40+i*140,bob=phase==='music'?Math.abs(Math.sin(performance.now()/200+i))*3:0;ctx.fillStyle=['#c8553d','#2a9d8f','#f2a541'][i];ctx.beginPath();ctx.arc(x,50-bob,8,0,7);ctx.fill()}

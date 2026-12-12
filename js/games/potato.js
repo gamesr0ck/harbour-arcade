@@ -69,7 +69,7 @@ A.register({
       },
       hud(){return[['left',String(alive().length)],['fuse',holder?Math.ceil(fuse)+'s':'-']]},
       draw(ctx,vh){
-        ctx.fillStyle='#c8885a';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#b87a4e';for(let y=0;y<vh;y+=30)ctx.fillRect(0,y,W,3);ctx.fillStyle='#a86c44';for(let y=0;y<vh;y+=30)for(let x=((y/30)%2)*60;x<W;x+=120)ctx.fillRect(x,y,3,30);
+        A.bgFill(ctx,'#c8885a',W,vh);ctx.fillStyle='#b87a4e';for(let y=0;y<vh;y+=30)ctx.fillRect(0,y,W,3);ctx.fillStyle='#a86c44';for(let y=0;y<vh;y+=30)for(let x=((y/30)%2)*60;x<W;x+=120)ctx.fillRect(x,y,3,30);
         ctx.strokeStyle='#6b4a36';ctx.lineWidth=6;ctx.strokeRect(3,3,W-6,vh-6);
         ctx.textAlign='center';ctx.font='800 10px Nunito,sans-serif';
         for(const b of [...all].sort((p,q)=>p.y-q.y)){if(b.out&&b.fall>.8)continue;ctx.save();ctx.translate(b.x,b.y);if(b.out){ctx.globalAlpha=1-b.fall/.8;ctx.rotate(b.fall*6)}

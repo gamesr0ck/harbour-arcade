@@ -75,7 +75,7 @@ A.register({
         const g=ctx.createLinearGradient(0,0,0,vh);g.addColorStop(0,'#d9728a');g.addColorStop(.5,'#ffb07a');g.addColorStop(1,'#ffe2b0');ctx.fillStyle=g;ctx.fillRect(0,0,W,vh);
         ctx.fillStyle='#fff1c4aa';ctx.beginPath();ctx.arc(W*.75,T-150,34,0,7);ctx.fill();ctx.fillStyle='#1f6f80';ctx.fillRect(0,T-70,W,FL-T+70);
         ctx.strokeStyle='#d9f4f266';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=W;x+=8)ctx.lineTo(x,T-70+Math.sin(x/20+tt*2)*2);ctx.stroke();
-        ctx.fillStyle='#6b4a36';ctx.fillRect(0,FL,W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(0,FL,W,4);ctx.fillStyle='#4a3326';for(let x=18;x<W;x+=40)ctx.fillRect(x,FL+4,5,vh);
+        ctx.fillStyle='#6b4a36';ctx.fillRect(0,FL,W,vh);A.tex(ctx,'wood',0,FL,W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(0,FL,W,4);ctx.fillStyle='#4a3326';for(let x=18;x<W;x+=40)ctx.fillRect(x,FL+4,5,vh);
         // table
         ctx.fillStyle='#4a3326';ctx.fillRect(TL+8,T+6,5,FL-T-6);ctx.fillRect(TR-13,T+6,5,FL-T-6);ctx.fillStyle='#1f5f6f';ctx.fillRect(TL,T,TR-TL,7);ctx.fillStyle='#2a7f8f';ctx.fillRect(TL,T-1,TR-TL,4);ctx.fillStyle='#f4f1e8';ctx.fillRect(TL,T-1,TR-TL,1.5);ctx.fillRect(W/2-1,T-NET,2,NET);
         ctx.fillStyle='#f4f1e8aa';for(let y=T-NET;y<T;y+=4)ctx.fillRect(W/2-4,y,8,1);

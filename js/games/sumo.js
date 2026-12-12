@@ -47,7 +47,7 @@ A.register({
       },
       hud(){return two?[['P1',String(wins[0])],['P2',String(wins[1])]]:[['you',String(wins[0])],[R.name.toLowerCase(),String(wins[1])]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,vh);ctx.strokeStyle='#ffffff18';ctx.lineWidth=2;for(let y=20;y<vh;y+=26){ctx.beginPath();for(let x=0;x<=W;x+=10)ctx.lineTo(x,y+Math.sin(x*.05+tt*2+y)*3);ctx.stroke()}
+        const tt=performance.now()/1000;A.bgFill(ctx,'#2a8a96',W,vh);ctx.strokeStyle='#ffffff18';ctx.lineWidth=2;for(let y=20;y<vh;y+=26){ctx.beginPath();for(let x=0;x<=W;x+=10)ctx.lineTo(x,y+Math.sin(x*.05+tt*2+y)*3);ctx.stroke()}
         ctx.fillStyle='#d9bb80';ctx.beginPath();ctx.ellipse(cx,cy+8,RAD+16,(RAD+16)/1.3,0,0,7);ctx.fill();ctx.fillStyle='#e9cf98';ctx.beginPath();ctx.ellipse(cx,cy,RAD+8,(RAD+8)/1.3,0,0,7);ctx.fill();
         ctx.strokeStyle='#c8553d';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(cx,cy,RAD,RAD/1.3,0,0,7);ctx.stroke();ctx.strokeStyle='#ffffff40';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx-20,cy-10);ctx.lineTo(cx-20,cy+10);ctx.moveTo(cx+20,cy-10);ctx.lineTo(cx+20,cy+10);ctx.stroke();
         for(const b of [me,cpu].sort((p,q)=>p.y-q.y)){let sy=0,al=1;if(fall&&fall.who===b){sy=fall.t*60;al=Math.max(0,1-fall.t)}ctx.globalAlpha=al;ctx.fillStyle='#00000025';ctx.beginPath();ctx.ellipse(b.x,b.y+2,16,5,0,0,7);ctx.fill();

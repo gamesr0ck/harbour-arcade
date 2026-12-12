@@ -58,7 +58,7 @@ A.register({
       },
       hud(){return[['time',Math.ceil(time)+'s'],['fish',String(me.n)]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#e9cf98';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#d9bb80';for(let i=0;i<60;i++)ctx.fillRect((i*71)%W,(i*137)%vh,2,2);
+        const tt=performance.now()/1000;A.bgFill(ctx,'#e9cf98',W,vh);ctx.fillStyle='#d9bb80';for(let i=0;i<60;i++)ctx.fillRect((i*71)%W,(i*137)%vh,2,2);
         ctx.fillStyle='#8a6247';ctx.beginPath();ctx.roundRect(cx-half-6,cy-half-6,S+12,S+12,18);ctx.fill();
         const g=ctx.createRadialGradient(cx,cy,20,cx,cy,half*1.3);g.addColorStop(0,'#3fb0b8');g.addColorStop(1,'#1f6f7f');ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(cx-half,cy-half,S,S,14);ctx.fill();
         ctx.strokeStyle='#ffffff22';ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(cx,cy,30+i*40+Math.sin(tt*2+i)*4,0,7);ctx.stroke()}

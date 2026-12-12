@@ -138,7 +138,15 @@ function pause(){if(state!=='play')return;state='paused';clearKeys();
 function resume(){if(state==='paused'){state='play';ov.hidden=true;last=performance.now();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}}
 
 function draw(){if(!inst||play.hidden)return;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
-  ctx.setTransform(scale,0,0,scale,0,0);inst.draw(ctx,viewH)}
+  ctx.setTransform(scale,0,0,scale,0,0);inst.draw(ctx,viewH);polish(ctx,viewH)}
+// Screen polish drawn over every game: a soft light from the top and darker corners
+let polG=null,polH=0;
+function polish(c,vh){if(!polG||polH!==vh){polH=vh;const W=A.W;
+    const v=c.createRadialGradient(W/2,vh*.45,Math.min(W,vh)*.35,W/2,vh*.45,Math.max(W,vh)*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,10,25,.28)');
+    const l=c.createLinearGradient(0,0,0,vh*.35);l.addColorStop(0,'rgba(255,250,230,.10)');l.addColorStop(1,'rgba(255,250,230,0)');polG=[v,l]}
+  if(!polN){const n=document.createElement('canvas');n.width=n.height=96;const x=n.getContext('2d'),im=x.createImageData(96,96);for(let i=0;i<im.data.length;i+=4){const v=110+Math.random()*36|0;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}x.putImageData(im,0,0);polN=c.createPattern(n,'repeat')}
+  c.save();c.globalAlpha=.22;c.globalCompositeOperation='soft-light';c.fillStyle=polN;c.fillRect(0,0,A.W,vh);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle=polG[0];c.fillRect(0,0,A.W,vh);c.fillStyle=polG[1];c.fillRect(0,0,A.W,vh*.35);c.restore()}
+let polN=null;
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
   requestAnimationFrame(loop);
