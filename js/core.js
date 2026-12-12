@@ -26,7 +26,16 @@ if(S.pad===undefined)S.pad=true;
 // CPU difficulty: picked per game on the start card (S.cpuLv[id], 0-3). s = speed/eagerness, t = think/react time, e = mistakes, g = gold.
 A.CPU_LV=[['Easy',{s:.75,t:1.6,e:1.8,g:.7}],['Normal',{s:1,t:1,e:1,g:1}],['Hard',{s:1.12,t:.72,e:.55,g:1.3}],['Super',{s:1.25,t:.5,e:.3,g:1.6}]];
 A.cpuLvOf=id=>{const v=S.cpuLv&&S.cpuLv[id];return v==null?1:Math.max(0,Math.min(3,v|0))};
-A.cpu=()=>A.CPU_LV[A.cpuLvOf(A.curId)][1];
+// "Match my level" (default): each CPU game keeps a skill value S.skill[id] from 0 (Easy) to 3 (Super) that rises when you win and drops when you lose.
+// "Play for fun" (S.diffFun[id]=true): the level you pick stays the same.
+A.diffAuto=id=>!(S.diffFun&&S.diffFun[id]);
+A.skillOf=id=>{const v=S.skill&&S.skill[id];return v==null?A.cpuLvOf(id):Math.max(0,Math.min(3,v))};
+A.skillName=v=>{const n=['Easy','Normal','Hard','Super'][Math.round(v)],d=v-Math.round(v);return n+(d>.12?' +':d<-.12?' -':'')};
+A.cpuAt=v=>{const i=Math.min(2,Math.floor(v)),f=v-i,a=A.CPU_LV[i][1],b=A.CPU_LV[i+1][1],o={};for(const k in a)o[k]=+(a[k]+(b[k]-a[k])*f).toFixed(3);return o};
+A.cpu=()=>{const id=A.curId;return A.diffAuto(id)?A.cpuAt(A.skillOf(id)):A.CPU_LV[A.cpuLvOf(id)][1]};
+const DUEL=['pong','hockey','soccer','sumo','volley','tennis','pingpong','football','quickdraw'];
+A.adjustSkill=(id,place)=>{if(!A.diffAuto(id)||!place)return null;const from=A.skillOf(id),duel=DUEL.includes(id);
+  const d=place===1?.25:place===2?(duel?-.25:-.08):-.25;const to=Math.max(0,Math.min(3,+(from+d).toFixed(2)));S.skill=S.skill||{};S.skill[id]=to;return{from,to}};
 const TUNE={pace:'s',rate:'s',aggr:'s',see:'s',depth:'s',think:'t',react:'t',err:'e',jerr:'e',aim:'e',jumpy:'e'};
 A.tune=(R,map)=>{const m=A.cpu();for(const r of R){if(!r._b)r._b={...r};for(const k in r._b){const kind=(map&&map[k])||TUNE[k];if(!kind)continue;const v=r._b[k],x=m[kind];r[k]=Array.isArray(v)?v.map(y=>y*x):v*x}}return R};
 A.opt=k=>(S.opt&&S.opt[k])|0;

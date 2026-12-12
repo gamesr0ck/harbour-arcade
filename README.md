@@ -106,6 +106,8 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 Every game with CPU opponents (and the Kraken) has a "How good are the CPUs?" picker on its start card: Easy, Normal, Hard or Super, remembered per game. It scales the CPUs' speed, reaction time and mistakes through `Arcade.tune(RIVALS)` (`js/core.js`). Gold is multiplied by 0.7 / 1 / 1.3 / 1.6.
 
+**Match my level** (the default) makes each CPU game adjust to you: a skill value per game (`S.skill[id]`, 0 = Easy to 3 = Super, starting from the old picked level) goes up 0.25 when you win and down when you lose (0.25 for last place or a lost 1 vs 1, 0.08 for 2nd), and `A.cpu()` blends the Easy/Normal/Hard/Super numbers for that value. The results card says whether the CPUs will be harder or easier next time. **Play for fun** (`S.diffFun[id]`) keeps the level you pick fixed. Tournaments do not change your skill.
+
 ## Upgrades and avatar
 
 Everything you buy lives on a separate **Shop** screen ("Open the shop" on the arcade screen, or Shop in the header), with tabs for Coats, Hats, Faces, Pets and Upgrades and a live preview of your climber. Trophies have their own screen too (Trophies button in the header, showing how many you have), with a progress bar and All / Earned / Still to get filters. The arcade screen itself shows your climber and the games, with a "Play a random game" button above the list.

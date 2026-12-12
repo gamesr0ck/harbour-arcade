@@ -57,13 +57,16 @@ A.open=(id,picked)=>{
     +(def.modes&&!A.seq?`<div class="modes">${def.modes.map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===def.id}">${l}</button>`).join('')}</div>`:'')
     +(def.sizes?`<div class="sizelbl">${def.sizeLabel||'Board size'}</div><div class="modes">${def.sizes.map(([s,l],i)=>`<button data-s="${i}" aria-pressed="${i===A.boardSize(def.sizeKey||def.id)}">${l}</button>`).join('')}</div>`:'')
     +(def.opts&&!A.seq?def.opts.map(o=>`<div class="sizelbl">${o.label}</div><div class="modes">${o.items.map((l,i)=>`<button data-o="${o.key}" data-oi="${i}" aria-pressed="${i===A.opt(o.key)}">${l}</button>`).join('')}</div>`).join(''):'')
-    +(cpuG&&!two&&(!def.cpuIf||def.cpuIf())?`<div class="sizelbl">How good are the CPUs?</div><div class="modes">${A.CPU_LV.map(([l],i)=>`<button data-c="${i}" aria-pressed="${i===A.cpuLvOf(def.id)}">${l}</button>`).join('')}</div><div class="sizelbl">Gold ×${A.CPU_LV[A.cpuLvOf(def.id)][1].g}</div>`:'')
+    +(cpuG&&!two&&(!def.cpuIf||def.cpuIf())?(()=>{const au=A.diffAuto(def.id),sk=A.skillOf(def.id),g=au?A.cpuAt(sk).g:A.CPU_LV[A.cpuLvOf(def.id)][1].g;return `<div class="sizelbl">How good are the CPUs?</div><div class="modes"><button data-auto="1" aria-pressed="${au}">Match my level</button><button data-auto="0" aria-pressed="${!au}">Play for fun</button></div>`
+      +(au?`<div class="sizelbl">CPUs now: ${A.skillName(sk)}. They get harder when you win and easier when you lose.</div>`:`<div class="sizelbl">Stays the same:</div><div class="modes">${A.CPU_LV.map(([l],i)=>`<button data-c="${i}" aria-pressed="${i===A.cpuLvOf(def.id)}">${l}</button>`).join('')}</div>`)
+      +`<div class="sizelbl">Gold ×${(+g).toFixed(2).replace(/\.?0+$/,'')}</div>`})():'')
     +`<button class="go" id="go">Play</button><div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard (Space or M jumps). Tap ‹ Arcade to pause.':'P or Esc pauses'}</div>`
     +`<div class="cardopts"><button class="padsw" id="padsw">${A.S.pad?'Hide on-screen buttons':'Show on-screen buttons (play without a keyboard)'}</button><button class="padsw" id="introsw">${A.S.intro?'Turn off how-to-play pictures':'Turn on how-to-play pictures'}</button>${A.seq?'<button class="padsw" id="quitseq">Quit the tournament</button>':''}</div>`;
   ov.hidden=false;$('go').onclick=start;$('go').focus();$('padsw').onclick=()=>{A.S.pad=!A.S.pad;A.save();A.applyPad();A.open(def.id,true)};
   $('introsw').onclick=()=>{A.S.intro=!A.S.intro;A.save();A.open(def.id,true)};
   if($('quitseq'))$('quitseq').onclick=()=>{A.seq=null;close()};
   for(const b of card.querySelectorAll('[data-two]'))b.onclick=()=>{A.S.two[def.id]=b.dataset.two==='1';A.save();A.open(def.id,true)};
+  for(const b of card.querySelectorAll('[data-auto]'))b.onclick=()=>{A.S.diffFun=A.S.diffFun||{};A.S.diffFun[def.id]=b.dataset.auto==='0';A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-c]'))b.onclick=()=>{A.S.cpuLv=A.S.cpuLv||{};A.S.cpuLv[def.id]=+b.dataset.c;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-o]'))b.onclick=()=>{A.S.opt=A.S.opt||{};A.S.opt[b.dataset.o]=+b.dataset.oi;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-s]'))b.onclick=()=>{A.S.size=A.S.size||{};A.S.size[def.sizeKey||def.id]=+b.dataset.s;A.save();A.open(def.id,true)};
@@ -108,6 +111,7 @@ function finish(r){
     lvl=A.gainXP(20+([0,30,15,5][r.place]||0)+Math.min(60,Math.round(gold/2))+(nb?10:0));
     extra=A.afterGame({game:def.id,place:r.place,score:r.score,gold,nb,cpu:cpuG});
     troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared,cup:r.cup});
+    if(cpuG&&!A.seq){const adj=A.adjustSkill(def.id,r.place);if(adj&&adj.to!==adj.from)r.lines=[...(r.lines||[]),adj.to>adj.from?`&#9650; The CPUs will be a bit harder next time (${A.skillName(adj.to)})`:`&#9660; The CPUs will be a bit easier next time (${A.skillName(adj.to)})`]}
   }
   // tournament bookkeeping
   let tourHTML='',tourBtns='',last=false;const q=A.seq;
