@@ -254,8 +254,8 @@ A.TROPHIES=[
   {id:'swinglava',name:'Lava leaper',desc:'Reach the flag in the Rope Swing volcano',gold:100,test:e=>e.game==='swing'&&e.cleared&&A.opt('swingMode')===0&&A.opt('swingWorld')===3},
   {id:'petboss',name:'Giant tamer',desc:'Beat a giant pet in a Pet Brawl boss brawl',gold:120,test:e=>e.game==='petbrawl'&&e.cleared},
   {id:'tenniscup',name:'Tennis Cup',desc:'Win the Beach Tennis tournament cup',gold:150,test:e=>e.game==='tennis'&&e.cup},
-  {id:'blast10',name:'Blaster hero',desc:'Reach wave 10 in Bubble Blaster',gold:120,test:e=>e.game==='blaster'&&e.score>=10},
-  {id:'blastboss',name:'Boss blaster',desc:'Beat the wave 5 boss in Bubble Blaster',gold:60,test:e=>e.game==='blaster'&&e.score>=6},
+  {id:'blast10',name:'Blaster hero',desc:'Reach level 6 in Bubble Blaster',gold:120,test:e=>e.game==='blaster'&&e.score>=6},
+  {id:'blastboss',name:'Fort buster',desc:'Destroy the Kraken fort in Bubble Blaster (reach level 4)',gold:60,test:e=>e.game==='blaster'&&e.score>=4},
   {id:'roofrace',name:'Roof champion',desc:'Win a Rooftop Dash race against the CPUs',gold:80,test:e=>e.game==='run'&&e.place===1},
   {id:'duo',name:'Couch buddies',desc:'Play a 2-player game',gold:40,test:()=>S.stat.duo>=1},
   {id:'max',name:'Fully charged',desc:'Max out any upgrade',gold:150,test:()=>A.UPG.some(u=>S.upg[u.id]>=u.cost.length)}
