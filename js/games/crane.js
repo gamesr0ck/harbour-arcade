@@ -9,7 +9,7 @@ const KINDS={gold:{c:'#ffc93c',label:'★'},ice:{c:'#bfe9f5',label:'❄'},heavy:
 A.register({
   id:'crane',name:'Crane Drop',tag:'Stack containers as high as you can. Gold, ice and heavy containers. Race a CPU crane!',
   blurb:'You run the dock crane. Drop each container onto the stack; any part hanging over the edge falls into the harbour. A perfect drop keeps your width, and 5 perfect drops in a row make your stack wider again. Gold containers give bonus gold, ice containers make the next one slide, heavy ones swing slowly. Build past 10, 20 and 30 floors to see the harbour change. Or race Marlo’s crane for 60 seconds!',
-  how:['Drop with Space, Up or tap the screen','Overhanging parts are cut off. Perfect drops give bonus points','5 perfect drops in a row make the stack wider','★ gold = bonus gold, ❄ ice = the next one slides, ⚓ heavy = slow swing'],
+  how:['Drop with Space, Up or tap the screen. From 5 floors the wind blows falling containers: watch the flag!','Overhanging parts are cut off. Perfect drops give bonus points','5 perfect drops in a row make the stack wider','★ gold = bonus gold, ❄ ice = the next one slides, ⚓ heavy = slow swing'],
   pad:['jump'],jumpLabel:'Drop',tapJump:true,fmt:s=>s+' floors',
   opts:[{key:'craneMode',label:'How do you want to play?',items:['Solo tower','Race vs CPU crane']}],
   cpuIf:()=>A.opt('craneMode')===1,
@@ -19,7 +19,7 @@ A.register({
     c.save();c.translate(60,42);c.scale(.8,.8);A.drawAvatar(c,A.S.look,1,0,false);c.restore()},
   create(env){
     const st=env.stats,race=A.opt('craneMode')===1;if(race)A.tune(RIVALS);
-    let t=0,done=false,time=60,scene=0,banner=null,parts=[],flash=0,shake=0;
+    let t=0,done=false,time=60,scene=0,banner=null,parts=[],flash=0,shake=0,wind=0,windT=0,windGoal=0;
     const ships=[0,1,2].map(i=>({x:Math.random()*W,sp:A.rnd(6,14)*(i%2?1:-1),s:A.rnd(.6,1),c:['#c8553d','#e9dcc0','#33415c'][i]}));
     function lane(x0,lw,bw,cpu){const L={x0,lw,cpu,stack:[{x:x0+lw/2-bw/2,w:bw,y:0,base:true}],cur:null,falling:null,chips:[],floors:0,perfects:0,combo:0,golds:0,camY:60-env.viewH,pops:[],maxW:bw,pen:0,aim:0,passes:0};newBlock(L);return L}
     function newBlock(L){const top=L.stack[L.stack.length-1],r=Math.random(),kind=L.floors<2?null:r<.1?'gold':r<.18?'ice':r<.26?'heavy':null;
@@ -50,15 +50,16 @@ A.register({
       const vh=env.viewH,topY=L.stack[L.stack.length-1].y;L.camY+=(Math.min(topY-vh*.6,60-vh)-L.camY)*Math.min(1,dt*4);
       if(done)return;
       if(L.pen>0){L.pen-=dt;return}
-      if(L.falling){L.falling.vy+=1600*dt;L.falling.y+=L.falling.vy*dt;if(L.falling.y>=L.stack[L.stack.length-1].y-BH)land(L);return}
+      if(L.falling){L.falling.vy+=1600*dt;L.falling.y+=L.falling.vy*dt;L.falling.x+=wind*dt;if(L.falling.y>=L.stack[L.stack.length-1].y-BH)land(L);return}
       const c=L.cur;if(!c)return;const ox=c.x;c.x+=c.dir*c.sp*dt;if(c.x>L.x0+L.lw-c.w*.3)c.dir=-1;if(c.x<L.x0-c.w*.7)c.dir=1;
-      if(L.cpu){const tx=L.stack[L.stack.length-1].x+L.aim;if((ox-tx)*(c.x-tx)<=0){if(L.passes>0)L.passes--;else press=true}}
+      if(L.cpu){const tx=L.stack[L.stack.length-1].x+L.aim-wind*.36*(1-RIVALS[0].jerr*.8);if((ox-tx)*(c.x-tx)<=0){if(L.passes>0)L.passes--;else press=true}}
       if(press){L.falling={...c,vy:0};L.cur=null}}
     return{
       update(dt){
         t+=dt;parts=A.stepParts(parts,dt);flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt);if(banner&&(banner.t+=dt)>2.2)banner=null;
         if(scene===3&&Math.random()<dt*.15)flash=.25;
         for(const s of ships){s.x+=s.sp*dt;if(s.x>W+80)s.x=-80;if(s.x<-80)s.x=W+80}
+        {const fl=Math.max(me.floors,cpu?cpu.floors:0);windT-=dt;if(windT<=0){windT=A.rnd(3,6);const mx=fl<5?0:Math.min(70,18+fl*2);windGoal=Math.random()<.25?0:A.rnd(-1,1)*mx}wind+=(windGoal-wind)*Math.min(1,dt*1.5)}
         const p=env.pressed();
         if(done){for(const L of lanes)step(L,dt,false);return}
         step(me,dt,p);if(cpu)step(cpu,dt,false);
@@ -75,6 +76,7 @@ A.register({
         ctx.restore();
         if(race){ctx.fillStyle='#0e2f3a';ctx.fillRect(W/2-2,0,4,vh);ctx.font='800 12px Nunito,sans-serif';ctx.textAlign='center';
           for(const [L,n,col] of [[me,'You','#ffc93c'],[cpu,RIVALS[0].name,RIVALS[0].col]]){ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(L.x0+L.lw/2-30,vh-26,60,18,9);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(n+' · '+L.floors,L.x0+L.lw/2,vh-13)}}
+        drawWind(ctx);
         if(scene===3){ctx.strokeStyle='#cfe3ff55';ctx.lineWidth=1.2;for(let i=0;i<60;i++){const x=(i*53+t*260)%(W+60)-30,y=(i*97+t*700)%vh;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-5,y+14);ctx.stroke()}}
         if(flash>0){ctx.fillStyle='rgba(255,255,255,'+flash*2.4+')';ctx.fillRect(0,0,W,vh)}
         if(banner){const a=Math.min(1,banner.t*4,(2.2-banner.t)*3);ctx.globalAlpha=a;ctx.fillStyle='#0e2f3add';ctx.beginPath();ctx.roundRect(W/2-120,vh*.3,240,44,14);ctx.fill();ctx.fillStyle='#ffe48a';ctx.font='400 22px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillText(banner.txt,W/2,vh*.3+30);ctx.globalAlpha=1}
@@ -118,6 +120,11 @@ A.register({
       A.drawParts(ctx,parts);
       ctx.textAlign='center';ctx.font='400 18px "Lilita One",sans-serif';for(const p of L.pops){ctx.globalAlpha=Math.max(0,1-p.t);ctx.fillStyle=p.col||'#ffe48a';ctx.lineWidth=4;ctx.strokeStyle='#0e2f3a';ctx.strokeText(p.txt,p.x,p.y-p.t*30);ctx.fillText(p.txt,p.x,p.y-p.t*30)}ctx.globalAlpha=1;
       ctx.restore()}
+    function drawWind(ctx){if(Math.abs(wind)<4&&Math.abs(windGoal)<4)return;const x=race?W/2:W-56,y=22,d=Math.sign(wind)||1,len=10+Math.min(1,Math.abs(wind)/70)*30;
+      ctx.fillStyle='#0e2f3acc';ctx.beginPath();ctx.roundRect(x-44,y-16,88,34,10);ctx.fill();ctx.fillStyle='#e9eef2';ctx.fillRect(x-26,y-10,2,24);
+      ctx.fillStyle='#ff7a5a';ctx.beginPath();const w2=Math.sin(t*12)*2;ctx.moveTo(x-24,y-10);ctx.lineTo(x-24+d*len,y-6+w2);ctx.lineTo(x-24,y-1);ctx.fill();if(d<0){ctx.save();ctx.restore()}
+      ctx.fillStyle='#fff';ctx.font='800 10px Nunito,sans-serif';ctx.textAlign='left';ctx.fillText('Wind',x+2,y-2);ctx.font='400 14px "Lilita One",sans-serif';ctx.fillText((wind>0?'→':'←').repeat(Math.max(1,Math.min(3,Math.round(Math.abs(wind)/22)))),x+2,y+12);
+      ctx.strokeStyle='#ffffff30';ctx.lineWidth=1;for(let i=0;i<6;i++){const yy=60+i*80,xx=((t*wind*3+i*97)%(W+80)+W+80)%(W+80)-40;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx-d*24,yy);ctx.stroke()}}
     function kindMark(ctx,b){ctx.fillStyle=b.kind==='heavy'?'#fff':'#0e2f3a';ctx.font='400 16px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillText(KINDS[b.kind].label,b.x+b.w/2,b.y+BH/2+6);
       if(b.kind==='gold'){ctx.fillStyle='#ffffff66';ctx.fillRect(b.x+4+((t*60)%Math.max(1,b.w-12)),b.y+3,4,BH-6)}}
   }
