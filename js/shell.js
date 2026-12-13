@@ -48,7 +48,7 @@ A.open=(id,picked)=>{
   def=A.games.find(g=>g.id===id);if(!def)return;
   for(const s of document.querySelectorAll('body > section'))s.hidden=s!==play;
   $('gname').textContent=def.name;buildPad();resize();clearKeys();A.music('play');
-  A.curId=def.id;inst=def.create(env);state='menu';renderHud(true);
+  A.curId=def.id;A.themeFilterActive=!def.themed&&!!(A.themeFilter&&A.themeFilter());cv.style.filter=A.themeFilterActive?A.themeFilter():'';inst=def.create(env);state='menu';renderHud(true);
   const best=A.S.best[def.id]||0,two=isTwo(),cpuG=A.CPU_GAMES.includes(def.id);
   card.innerHTML=`${tourHead()}<h2>${def.name}</h2><p>${def.blurb}</p><ul>${def.how.map(h=>`<li>${h}</li>`).join('')}${def.powers&&!two?powerLine():''}</ul>`
     +(best?`<p class="pbline">&#127941; Your best: <b>${A.esc(def.fmt(best))}</b></p>`:'')

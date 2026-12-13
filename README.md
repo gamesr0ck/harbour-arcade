@@ -111,7 +111,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 ## Themes (`js/theme.js`)
 
-The 🎨 Theme button in the hub header picks Harbour, Space, Jungle, Snow, Candy or Volcano (saved in `S.skin`). A theme renames the arcade, recolours the page (CSS `data-skin` on `<html>`), changes the main screen's sky and sea, and draws a light effect over every game (`A.themeFX` from the shell: stars, leaves, snow, sprinkles or embers).
+The 🎨 Theme button in the hub header picks Harbour, Space, Jungle, Snow, Candy or Volcano (saved in `S.skin`). A theme renames the arcade, recolours the page (CSS `data-skin` on `<html>`), changes the main screen's sky and sea, and draws a light effect over every game (`A.themeFX` from the shell: stars, leaves, snow, sprinkles or embers). Game names change with the theme (word swaps in `theme.js`, plus special names such as Ultimate Volcano Escape), textured game backgrounds (`A.bgFill`) use the theme's colours, and every other game is recoloured with a canvas CSS filter (toggle "Recolour every game" in the picker, `S.skinRecolor`). Reef Base Escape (`themed:true`) has its own palette, monster and boss names per theme.
 
 ## CPU difficulty
 
