@@ -28,7 +28,7 @@ A.register({
   id:'town',name:'Seaside Town',tag:'Walk around a seaside town, help the villagers and light the lighthouse!',
   blurb:'A side-view adventure. Walk through the town, the beach, the woods and a glowing cave, and go in and out of houses. Talk to the villagers and carry things between them: flour, bread, an old key and a glow crystal. Light the lighthouse in time for the festival! Grab coins along the way and watch out for crabs and bats.',
   how:['Walk with Left and Right, jump with Space or Jump','Up goes through a door and talks to people','The goal at the top says what to do next','Walk off the edge of the screen to go to the next place'],
-  pad:['left','right','up','jump'],jumpLabel:'Jump',fmt:s=>s+(s===1?' coin':' coins'),
+  pad:['left','right','up','jump'],jumpLabel:'Jump',topdown:true,fmt:s=>s+(s===1?' coin':' coins'),
   thumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#7fc8e8');g.addColorStop(1,'#f6e2b0');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#c9a27a';c.fillRect(0,h-14,w,14);
     for(const [x,col,roof] of [[8,'#f2a07a','#c8553d'],[44,'#9ad0f0','#33415c'],[80,'#ffc93c','#6b4a36']]){c.fillStyle=col;c.fillRect(x,h-44,30,30);c.fillStyle=roof;c.beginPath();c.moveTo(x-3,h-44);c.lineTo(x+15,h-58);c.lineTo(x+33,h-44);c.fill();c.fillStyle='#6b4a36';c.fillRect(x+11,h-28,8,14)}
     c.save();c.translate(60,h-14);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.fillStyle='#ffc93c';c.beginPath();c.arc(100,h-26,4,0,7);c.fill()},
