@@ -279,6 +279,7 @@ A.TROPHIES=[
   {id:'town',name:'Festival hero',desc:'Light the lighthouse for the festival in Seaside Town',gold:80,test:e=>e.game==='town'&&e.cleared},
   {id:'quiztycoon',name:'Shell tycoon',desc:'Win a game of Shell Quiz Tycoon',gold:60,test:e=>e.game==='quiztycoon'&&e.place===1},
   {id:'quizboat',name:'Quiz captain',desc:'Win Quiz Boat Race',gold:60,test:e=>e.game==='quizboat'&&e.place===1},
+  {id:'reefescape',name:'Base breakout',desc:'Escape the sunken base in Reef Base Escape',gold:80,test:e=>e.game==='reefescape'&&e.cleared},
   {id:'roofrace',name:'Roof champion',desc:'Win a Rooftop Dash race against the CPUs',gold:80,test:e=>e.game==='run'&&e.place===1},
   {id:'duo',name:'Couch buddies',desc:'Play a 2-player game',gold:40,test:()=>S.stat.duo>=1},
   {id:'max',name:'Fully charged',desc:'Max out any upgrade',gold:150,test:()=>A.UPG.some(u=>S.upg[u.id]>=u.cost.length)}
