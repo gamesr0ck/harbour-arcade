@@ -109,6 +109,10 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 - **M key** jumps (or throws/acts) in every game and on the 3D dock, like Space.
 - **Pet levels**: the pet you have with you earns pet XP from every game (levels 1 to 10). Each level adds 1% gold and a better chance that your pet finds bonus gold after a game, and unlocks a trick (tap your pet at home).
 
+## Themes (`js/theme.js`)
+
+The 🎨 Theme button in the hub header picks Harbour, Space, Jungle, Snow, Candy or Volcano (saved in `S.skin`). A theme renames the arcade, recolours the page (CSS `data-skin` on `<html>`), changes the main screen's sky and sea, and draws a light effect over every game (`A.themeFX` from the shell: stars, leaves, snow, sprinkles or embers).
+
 ## CPU difficulty
 
 Every game with CPU opponents (and the Kraken) has a "How good are the CPUs?" picker on its start card: Easy, Normal, Hard or Super, remembered per game. It scales the CPUs' speed, reaction time and mistakes through `Arcade.tune(RIVALS)` (`js/core.js`). Gold is multiplied by 0.7 / 1 / 1.3 / 1.6.

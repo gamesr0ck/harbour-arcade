@@ -144,7 +144,7 @@ function pause(){if(state!=='play')return;state='paused';clearKeys();
 function resume(){if(state==='paused'){state='play';ov.hidden=true;last=performance.now();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}}
 
 function draw(){if(!inst||play.hidden)return;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
-  ctx.setTransform(scale,0,0,scale,0,0);inst.draw(ctx,viewH);polish(ctx,viewH)}
+  ctx.setTransform(scale,0,0,scale,0,0);inst.draw(ctx,viewH);A.themeFX&&A.themeFX(ctx,viewH);polish(ctx,viewH)}
 // Screen polish drawn over every game: a soft light from the top and darker corners
 let polG=null,polH=0;
 function polish(c,vh){if(!polG||polH!==vh){polH=vh;const W=A.W;

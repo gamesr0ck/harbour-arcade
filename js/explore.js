@@ -233,10 +233,10 @@ A.drawExplore=(now,cv)=>{
   const tx=onDock?A.clamp(me.x*.75,-70,70):me.x,tz=me.z-(ship.on?300:190),ty=ship.on?190:me.y*.6+120;const k=Math.min(1,dt*4);cam.x+=(tx-cam.x)*k;cam.z+=(tz-cam.z)*k;camY+=(ty-camY)*k;
   c.setTransform(1,0,0,1,0,0);
   const hz=CY-F*Math.tan(PITCH);
-  let g=c.createLinearGradient(0,0,0,hz);g.addColorStop(0,'#d9728a');g.addColorStop(1,'#ffc98a');c.fillStyle=g;c.fillRect(0,0,W,hz+1);
-  c.fillStyle='#fff1c4cc';c.beginPath();c.arc(W*.72-cam.x*.05,hz-H*.1,H*.09,0,7);c.fill();
-  c.fillStyle='#8a4a6a77';for(let i=0;i<30;i++){const bw=W/14,bh=H*(.05+((i*37)%50)/600);c.fillRect(((i*bw*1.15-cam.x*.1)%(W*1.6)+W*1.6)%(W*1.6)-W*.3,hz-bh,bw,bh)}
-  g=c.createLinearGradient(0,hz,0,H);g.addColorStop(0,'#2a8a96');g.addColorStop(1,'#14505c');c.fillStyle=g;c.fillRect(0,hz,W,H-hz);
+  const TH=A.theme();let g=c.createLinearGradient(0,0,0,hz);g.addColorStop(0,TH.sky[0]);g.addColorStop(1,TH.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,hz+1);
+  c.fillStyle=TH.sun;c.beginPath();c.arc(W*.72-cam.x*.05,hz-H*.1,H*.09,0,7);c.fill();if(TH.stars){c.fillStyle='#ffffffcc';for(let i=0;i<40;i++){const x=((i*97-cam.x*.03)%W+W)%W,y=(i*53)%Math.max(1,hz-10);c.globalAlpha=.4+.4*Math.sin(t*2+i);c.fillRect(x,y,1.6,1.6)}c.globalAlpha=1}
+  c.fillStyle=TH.hills;for(let i=0;i<30;i++){const bw=W/14,bh=H*(.05+((i*37)%50)/600);c.fillRect(((i*bw*1.15-cam.x*.1)%(W*1.6)+W*1.6)%(W*1.6)-W*.3,hz-bh,bw,bh)}
+  g=c.createLinearGradient(0,hz,0,H);g.addColorStop(0,TH.sea[0]);g.addColorStop(1,TH.sea[1]);c.fillStyle=g;c.fillRect(0,hz,W,H-hz);
   // water sparkles
   c.strokeStyle='#d9f4f255';c.lineWidth=Math.max(1,dpr);for(let zz=Math.ceil((cam.z+60)/70)*70;zz<cam.z+1500;zz+=70)for(let xx=Math.floor((cam.x-700)/120)*120;xx<cam.x+700;xx+=120){const ox=xx+((zz*7)%60),w=Math.sin(t*2+zz+xx)*2;if(landAt(ox,zz,-10))continue;const a=P(ox,-6,zz),b=P(ox+26,-6,zz);if(a&&b){c.beginPath();c.moveTo(a.x,a.y+w);c.lineTo(b.x,b.y+w);c.stroke()}}
   // ground: the dock and the islands, far to near
