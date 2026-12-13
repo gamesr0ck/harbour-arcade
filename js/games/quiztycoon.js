@@ -14,7 +14,7 @@ A.register({
   blurb:'Every right answer earns shells. Spend them in the shop on more shells per answer, a streak bonus, a multiplier and insurance, or on power-ups that freeze the CPUs or make your next answer huge. A wrong answer costs shells and breaks your streak. First to the goal wins!',
   how:['Answer with the arrow buttons (or tap an answer)','Shop button (X or C) opens the shop','In the shop: Up and Down to pick, Jump to buy','A streak of right answers earns extra shells'],
   pad:['left','up','down','right','pet','jump'],jumpLabel:'Buy',petLabel:'Shop',topdown:true,grid:true,fmt:s=>s.toLocaleString()+' shells',
-  opts:[{key:'quizLv',label:'Questions',items:A.QUIZ_LEVELS},{key:'quizGoal',label:'Goal',items:GOALS.map(g=>g.toLocaleString()+' shells')}],
+  cardBtns:A.quizCardBtns,opts:[{key:'quizLv',label:'Questions',items:A.QUIZ_LEVELS},{key:'quizGoal',label:'Goal',items:GOALS.map(g=>g.toLocaleString()+' shells')}],
   thumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#2a6f8f');g.addColorStop(1,'#14303a');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#fffaf1';c.beginPath();c.roundRect(20,8,80,22,6);c.fill();c.fillStyle='#0e2f3a';c.font='16px sans-serif';c.textAlign='center';c.fillText('7×8=?',60,25);
     [['#e8602c',45,36],['#5b7fd1',18,54],['#2a9d8f',72,54],['#c46a8a',45,70]].forEach(([col,x,y])=>{c.fillStyle=col;c.beginPath();c.roundRect(x,y,30,13,4);c.fill()});c.fillStyle='#ffc93c';c.beginPath();c.arc(108,70,7,0,7);c.fill()},
   create(env){A.tune(RIVALS);

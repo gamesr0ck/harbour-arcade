@@ -60,6 +60,7 @@ A.open=(id,picked)=>{
     +(cpuG&&!two&&(!def.cpuIf||def.cpuIf())?(()=>{const au=A.diffAuto(def.id),sk=A.skillOf(def.id),g=au?A.cpuAt(sk).g:A.CPU_LV[A.cpuLvOf(def.id)][1].g;return `<div class="sizelbl">How good are the CPUs?</div><div class="modes"><button data-auto="1" aria-pressed="${au}">Match my level</button><button data-auto="0" aria-pressed="${!au}">Play for fun</button></div>`
       +(au?`<div class="sizelbl">CPUs now: ${A.skillName(sk)}. They get harder when you win and easier when you lose.</div>`:`<div class="sizelbl">Stays the same:</div><div class="modes">${A.CPU_LV.map(([l],i)=>`<button data-c="${i}" aria-pressed="${i===A.cpuLvOf(def.id)}">${l}</button>`).join('')}</div>`)
       +`<div class="sizelbl">Gold ×${(+g).toFixed(2).replace(/\.?0+$/,'')}</div>`})():'')
+    +(def.cardBtns&&!A.seq?`<div class="modes">${def.cardBtns.map((b,i)=>`<button data-cb="${i}">${b.label}</button>`).join('')}</div>`:'')
     +`<button class="go" id="go">Play</button><div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard (Space or M jumps). Tap ‹ Arcade to pause.':'P or Esc pauses'}</div>`
     +`<div class="cardopts"><button class="padsw" id="padsw">${A.S.pad?'Hide on-screen buttons':'Show on-screen buttons (play without a keyboard)'}</button><button class="padsw" id="introsw">${A.S.intro?'Turn off how-to-play pictures':'Turn on how-to-play pictures'}</button>${A.seq?'<button class="padsw" id="quitseq">Quit the tournament</button>':''}</div>`;
   ov.hidden=false;$('go').onclick=start;$('go').focus();$('padsw').onclick=()=>{A.S.pad=!A.S.pad;A.save();A.applyPad();A.open(def.id,true)};
@@ -68,6 +69,7 @@ A.open=(id,picked)=>{
   for(const b of card.querySelectorAll('[data-two]'))b.onclick=()=>{A.S.two[def.id]=b.dataset.two==='1';A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-auto]'))b.onclick=()=>{A.S.diffFun=A.S.diffFun||{};A.S.diffFun[def.id]=b.dataset.auto==='0';A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-c]'))b.onclick=()=>{A.S.cpuLv=A.S.cpuLv||{};A.S.cpuLv[def.id]=+b.dataset.c;A.save();A.open(def.id,true)};
+  for(const b of card.querySelectorAll('[data-cb]'))b.onclick=()=>def.cardBtns[+b.dataset.cb].run(()=>A.open(def.id,true));
   for(const b of card.querySelectorAll('[data-o]'))b.onclick=()=>{A.S.opt=A.S.opt||{};A.S.opt[b.dataset.o]=+b.dataset.oi;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-s]'))b.onclick=()=>{A.S.size=A.S.size||{};A.S.size[def.sizeKey||def.id]=+b.dataset.s;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-m]'))b.onclick=()=>{if(b.dataset.m===def.id)return;const g=def.modes[0][0];A.S.mode=A.S.mode||{};A.S.mode[g]=b.dataset.m;A.save();A.open(b.dataset.m,true)};
@@ -163,7 +165,7 @@ const K2={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'jump',ShiftLeft:
 function twoKey(e,down){if(!isTwo()||state!=='play')return false;let k=K1[e.code],K=keys,two=false;if(!k){k=K2[e.code];K=keys2;two=true}if(!k)return false;
   if(!def.topdown&&k==='up'){k='jump'}e.preventDefault();if(down){if(k==='jump'&&!K.jump){if(two)edge2=true;else edge=true;jumpSound()}K[k]=true}else K[k]=false;return true}
 addEventListener('keydown',e=>{
-  if(play.hidden)return;
+  if(play.hidden||e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   const onBtn=e.target&&e.target.tagName==='BUTTON';
   if(state==='intro'){e.preventDefault();begin();return}
   if((e.code==='Space'||e.code==='Enter')&&!onBtn&&(state==='menu'||state==='over'&&!ov.hidden&&!card.classList.contains('arming'))){e.preventDefault();const b=$('next')||$('again');if(state==='over'&&b)b.click();else if(state==='menu')start();return}

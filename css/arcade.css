@@ -120,7 +120,7 @@ body:not(.padoff) .pad{display:flex}
 .card .padsw{background:none;color:#2a6f8f;font:800 13px/1 Nunito,sans-serif;min-height:32px;margin-top:6px;text-decoration:underline}
 @media(max-width:400px){.gtop h1{font-size:18px}.stat b{font-size:20px}.gcard{grid-template-columns:96px minmax(0,1fr)}.gcard canvas{width:96px;height:70px}}
 @media(prefers-reduced-motion:reduce){.purse.pop b{animation:none}.gcard{transition:none}}
-.modes{display:flex;gap:8px;justify-content:center;margin:4px 0 14px}.modes button{padding:8px 14px;border-radius:999px;background:#0e2f3a1a;color:inherit;font-weight:800;min-height:40px;box-shadow:none}.modes button[aria-pressed="true"]{background:#2a9d8f;color:#fff}
+.modes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 14px}.modes button{padding:8px 14px;border-radius:999px;background:#0e2f3a1a;color:inherit;font-weight:800;min-height:40px;box-shadow:none}.modes button[aria-pressed="true"]{background:#2a9d8f;color:#fff}
 .top{gap:10px;flex-wrap:wrap}.lvl{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:999px;padding:6px 14px;box-shadow:0 4px 0 var(--line);margin-left:auto}
 .lvl b{font:400 20px/1 "Lilita One",sans-serif;color:#2a6f8f}.xpbar{width:70px;height:8px;border-radius:4px;background:#0e2f3a22;overflow:hidden;display:block}.xpbar i{display:block;height:100%;background:#2a9d8f;border-radius:4px}
 .lvl span:last-child{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
