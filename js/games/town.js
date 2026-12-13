@@ -1,0 +1,168 @@
+// Seaside Town: a side-view walk-around adventure. Walk left and right through the town, beach, forest and cave, go through doors with Up,
+// talk to villagers and carry items between them to light the lighthouse for the festival.
+(()=>{
+const A=Arcade,W=A.W,G=1700;
+// areas: w = width; doors {x,to,toX,label,lock}; npcs {id,x}; plats {x,y,w} (y = height above ground); pits {x,w}; edges {left,right} = neighbour area
+const AREAS={
+  town:{name:'Town street',w:1200,sky:['#7fc8e8','#f6e2b0'],ground:'#c9a27a',edges:{left:'beach',right:'forest'},
+    doors:[{x:260,to:'bakery',label:'Bakery',col:'#f2a07a',roof:'#c8553d'},{x:560,to:'shop',label:'Shop',col:'#9ad0f0',roof:'#33415c'},{x:1000,to:'house',label:'Your house',col:'#ffc93c',roof:'#6b4a36'}],
+    npcs:[{id:'mayor',x:760}],plats:[{x:400,y:60,w:70},{x:470,y:110,w:60},{x:1110,y:56,w:44,wall:1}],coins:[[150,0],[400,90],[490,140],[700,0],[900,0],[1100,0]]},
+  beach:{name:'Sandy beach',w:1100,sky:['#7fc8e8','#cfeaf5'],ground:'#ecd59c',sea:1,edges:{right:'town'},
+    doors:[{x:140,to:'light',label:'Lighthouse',col:'#f4f1e8',roof:'#c8553d',tower:1}],npcs:[{id:'fisher',x:640,y:30}],plats:[{x:560,y:30,w:260,pier:1},{x:220,y:50,w:40,wall:1,rock:1}],
+    crabs:[[350],[850],[950]],coins:[[300,0],[480,0],[600,60],[760,60],[900,0],[1000,0]]},
+  forest:{name:'Whispering woods',w:1300,sky:['#9cd3b0','#e8f3d8'],ground:'#7bb661',trees:1,edges:{left:'town'},
+    doors:[{x:480,y:90,to:'mill',label:'Old mill',col:'#c7a26a',roof:'#8a6247',mill:1},{x:1220,to:'cave',label:'Cave gate',lock:'key',col:'#6b6070',cave:1}],
+    pits:[{x:300,w:64,water:1},{x:1120,w:60,water:1}],plats:[{x:420,y:90,w:120,hill:1},{x:370,y:45,w:40},{x:700,y:50,w:80},{x:810,y:100,w:80},{x:920,y:150,w:80},{x:1030,y:90,w:70}],coins:[[200,0],[480,90],[740,80],[850,130],[960,180],[1060,120]]},
+  cave:{name:'Glow cave',w:1400,sky:['#1a1420','#3a2a36'],ground:'#4a3a46',dark:1,
+    doors:[{x:70,to:'forest',toX:1220,label:'Way out',col:'#4a3a46',exit:1}],pits:[{x:330,w:70},{x:610,w:90},{x:900,w:80},{x:1130,w:70}],
+    plats:[{x:600,y:70,w:110},{x:890,y:90,w:100},{x:1210,y:60,w:40,wall:1,rock:1}],bats:[[480,120],[760,140],[1040,110]],coins:[[250,0],[455,0],[650,100],[940,120],[1050,0],[1250,0]],crystal:1310},
+  bakery:{name:'Bakery',w:W,inside:'#f6e2b0',wall:'#e8b98a',parent:'town',doorX:260,npcs:[{id:'baker',x:240}]},
+  shop:{name:'Shop',w:W,inside:'#dfeef5',wall:'#9ad0f0',parent:'town',doorX:560,npcs:[{id:'granny',x:240}]},
+  house:{name:'Your house',w:W,inside:'#fff3d6',wall:'#ffc93c',parent:'town',doorX:1000,coins:[[250,0],[300,0]]},
+  mill:{name:'Old mill',w:W,inside:'#e9d8b8',wall:'#c7a26a',parent:'forest',doorX:480,flour:250},
+  light:{name:'Lighthouse',w:W,inside:'#f4f1e8',wall:'#c8553d',parent:'beach',doorX:140,npcs:[{id:'keeper',x:250}]}};
+const NPC={mayor:{name:'Mayor Mo',look:{body:'#4a4f73',hat:'tophat',face:'stache'}},baker:{name:'Baker Bea',look:{body:'#f4f1e8',hat:'chef'}},
+  fisher:{name:'Fisher Fin',look:{body:'#2f5fa8',hat:'captain',face:'beard'}},granny:{name:'Granny Kelp',look:{body:'#c46a8a',hat:'flower',face:'glasses'}},keeper:{name:'Keeper Lu',look:{body:'#7b9e62',hat:'lamp'}}};
+const GOALS=['Talk to Mayor Mo in the middle of town','Visit Baker Bea in the bakery','Get a bag of flour from the old mill in the woods','Bring the flour to Baker Bea','Bring the bread to Fisher Fin on the beach pier','Open the cave gate at the end of the woods','Find the glow crystal at the far end of the cave','Bring the crystal to Keeper Lu in the lighthouse','Festival time!'];
+A.register({
+  id:'town',name:'Seaside Town',tag:'Walk around a seaside town, help the villagers and light the lighthouse!',
+  blurb:'A side-view adventure. Walk through the town, the beach, the woods and a glowing cave, and go in and out of houses. Talk to the villagers and carry things between them: flour, bread, an old key and a glow crystal. Light the lighthouse in time for the festival! Grab coins along the way and watch out for crabs and bats.',
+  how:['Walk with Left and Right, jump with Space or Jump','Up goes through a door and talks to people','The goal at the top says what to do next','Walk off the edge of the screen to go to the next place'],
+  pad:['left','right','up','jump'],jumpLabel:'Jump',fmt:s=>s+(s===1?' coin':' coins'),
+  thumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#7fc8e8');g.addColorStop(1,'#f6e2b0');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#c9a27a';c.fillRect(0,h-14,w,14);
+    for(const [x,col,roof] of [[8,'#f2a07a','#c8553d'],[44,'#9ad0f0','#33415c'],[80,'#ffc93c','#6b4a36']]){c.fillStyle=col;c.fillRect(x,h-44,30,30);c.fillStyle=roof;c.beginPath();c.moveTo(x-3,h-44);c.lineTo(x+15,h-58);c.lineTo(x+33,h-44);c.fill();c.fillStyle='#6b4a36';c.fillRect(x+11,h-28,8,14)}
+    c.save();c.translate(60,h-14);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.fillStyle='#ffc93c';c.beginPath();c.arc(100,h-26,4,0,7);c.fill()},
+  create(env){
+    const st=env.stats,gy=()=>env.viewH-60,mv=170*st.speed,jv=620*Math.sqrt(st.jump);
+    const me={x:620,y:0,vx:0,vy:0,ground:true,face:1,sq:0,stun:0,inv:0,safeX:620};
+    let area='town',camX=0,stage=0,coins=0,inv=[],talk=null,hint='',done=false,fade=0,fadeTo=null,parts=[],pops=[],prev={},fw=null,party=0;
+    const got=new Set();// collected coin keys
+    const crabs={},bats={};for(const [id,a] of Object.entries(AREAS)){crabs[id]=(a.crabs||[]).map(([x])=>({x,dir:Math.random()<.5?-1:1}));bats[id]=(a.bats||[]).map(([x,y])=>({x,y,bx:x,t:Math.random()*6}))}
+    const A_=()=>AREAS[area];
+    function go(to,x){fadeTo={to,x};fade=0}
+    function arrive(){const {to,x}=fadeTo;fadeTo=null;area=to;me.x=x;me.y=Math.max(0,...(A_().plats||[]).filter(p=>(p.hill||p.wall)&&x>p.x-8&&x<p.x+p.w+8).map(p=>p.y));me.vy=0;me.vx=0;me.ground=true;me.safeX=x;camX=A.clamp(me.x-W/2,0,A_().w-W);fade=-.35;
+      if(to==='cave'&&stage===5){stage=6;say('Gate opened! Find the glow crystal.')}}
+    function say(t){pops.push({txt:t,t:0})}
+    function lines(id){const s=stage;switch(id){
+      case 'mayor':if(s===0){stage=1;return'The festival is tonight, but the lighthouse lamp went dark! Keeper Lu needs help. Baker Bea knows the town best. Go see her in the bakery.'}
+        if(s>=8)return'What a festival! Thank you, hero!';return'Keep going! The goal at the top tells you what to do next.';
+      case 'baker':if(s<=1){stage=2;return'Oh, a helper! I can\'t bake festival bread without flour. Can you get a bag from the old mill in the woods? The woods are past the right end of town.'}
+        if(s===2)return'The old mill is in the woods, to the right of town.';
+        if(s===3){inv=inv.filter(i=>i!=='Flour');inv.push('Bread');stage=4;return'Flour! Here is a warm loaf. Fisher Fin on the beach has been fishing all day and must be starving. The beach is past the left end of town.'}
+        return'Smell that bread? Mmm.';
+      case 'fisher':if(s<4)return'Shh, I\'m fishing. Hungry, too...';
+        if(s===4){inv=inv.filter(i=>i!=='Bread');inv.push('Old key');stage=5;return'Bread! Thank you! I fished up this old key this morning. I think it opens the cave gate at the far end of the woods. The glow crystal for the lighthouse is in that cave!'}
+        return'Good luck in the cave. Mind the bats and the holes!';
+      case 'granny':return['The shop is closed for the festival, dear. But here is a tip: in the cave, jump over the dark holes!','Coins are hidden up high. Try jumping on things!','Your house is at the right end of town. I hear there are coins inside.'][Math.floor(performance.now()/4000)%3];
+      case 'keeper':if(s<7)return'The lamp went dark and the festival starts tonight! Only a glow crystal from the cave can light it.';
+        if(s===7){inv=inv.filter(i=>i!=='Glow crystal');stage=8;party=4;return'The glow crystal! Watch this... The lighthouse shines again! Let the festival begin!'}
+        return'The light is shining. Happy festival!'}}
+    function finish(){if(done)return;done=true;env.finish({place:1,score:coins,cleared:true,big:'Festival saved!',title:'The lighthouse shines again!',lines:[`Coins found: ${coins}`,'Mayor Mo, Baker Bea, Fisher Fin and Keeper Lu say thank you!'],gold:coins*2+70,delay:900})}
+    const ground=(x)=>{const a=A_();return!(a.pits||[]).some(p=>x>p.x+6&&x<p.x+p.w-6)};
+    return{
+      get dbg(){return{me,get area(){return area},get stage(){return stage},get inv(){return inv},get coins(){return coins},get talk(){return talk},AREAS,go:(a,x)=>{area=a;me.x=x;me.y=0;me.vy=0;me.ground=true;camX=A.clamp(me.x-W/2,0,A_().w-W)}}},
+      update(dt){
+        parts=A.stepParts(parts,dt,500);pops=pops.filter(p=>(p.t+=dt)<2.2);
+        const k=env.keys,jp=env.pressed(),up=k.up&&!prev.up;prev={...k};
+        if(done)return;
+        if(fadeTo){fade+=dt/.3;if(fade>=1)arrive();return}if(fade<0)fade=Math.min(0,fade+dt);
+        if(party>0){party-=dt;if(Math.random()<dt*8){const x=A.rnd(30,W-30),y=A.rnd(60,env.viewH*.4),c=['#ffc93c','#e8466a','#7fd3c6','#b9a6e0'][Math.random()*4|0];for(let i=0;i<16;i++){const a=i/16*Math.PI*2;parts.push({x,y,vx:Math.cos(a)*120,vy:Math.sin(a)*120,life:.9,t:0,c,r:2})}}if(party<=0)finish();return}
+        if(talk){if(up||jp){talk=null}return}
+        const a=A_();me.stun=Math.max(0,me.stun-dt);me.inv=Math.max(0,me.inv-dt);me.sq*=Math.pow(.001,dt);
+        const dir=me.stun>0?0:(k.right?1:0)-(k.left?1:0);me.vx+=(dir*mv-me.vx)*Math.min(1,14*dt);if(dir)me.face=dir;
+        if(jp&&me.ground&&me.stun<=0){me.vy=jv;me.ground=false;me.sq=-.2}
+        {const ox=me.x;me.x+=me.vx*dt;for(const p of a.plats||[]){if(!p.wall&&!p.hill)continue;if(me.y<p.y-2&&me.x>p.x-8&&me.x<p.x+p.w+8){me.x=ox<=p.x-8?p.x-8:ox>=p.x+p.w+8?p.x+p.w+8:ox;me.vx=0}}}
+        // edges
+        if(me.x<10){if(a.edges&&a.edges.left){go(a.edges.left,AREAS[a.edges.left].w-30);return}me.x=10}
+        if(me.x>a.w-10){if(a.edges&&a.edges.right){go(a.edges.right,30);return}me.x=a.w-10}
+        // vertical: me.y = height above ground
+        const oy=me.y;me.vy-=G*dt;me.y+=me.vy*dt;let floor=ground(me.x)?0:-9999;
+        for(const p of a.plats||[])if(me.x>p.x-6&&me.x<p.x+p.w+6&&oy>=p.y-1&&me.y<=p.y)floor=Math.max(floor,p.y);
+        if(me.y<=floor){if(!me.ground&&floor>-999)me.sq=.2;me.y=floor;me.vy=0;me.ground=true}else me.ground=false;
+        if(me.ground)me.safeX=me.x;
+        if(me.y<-140){me.x=me.safeX;me.y=Math.max(0,...(a.plats||[]).filter(p=>me.x>p.x-6&&me.x<p.x+p.w+6).map(p=>p.y));me.vy=0;me.stun=.4;say(a.dark?'Oops! Mind the hole.':'Splash! Jump over the water.')}
+        camX+=(A.clamp(me.x-W/2,0,a.w-W)-camX)*Math.min(1,8*dt);
+        // coins
+        (a.coins||[]).forEach(([cx,cy],i)=>{const key=area+i;if(got.has(key))return;if(Math.abs(cx-me.x)<16&&Math.abs(cy+14-(me.y+16))<26){got.add(key);coins++;A.sfx&&A.sfx('coin');A.puff(parts,cx-camX,gy()-cy-14,8,'#ffc93c',90)}});
+        // items lying around
+        if(a.flour&&stage===2&&Math.abs(a.flour-me.x)<20){stage=3;inv.push('Flour');say('Got a bag of flour!')}
+        if(a.crystal&&stage===6&&Math.abs(a.crystal-me.x)<22&&me.y<40){stage=7;inv.push('Glow crystal');say('Got the glow crystal!');A.puff(parts,a.crystal-camX,gy()-30,20,'#7fd3c6',150)}
+        // hazards
+        for(const c of crabs[area]){c.x+=c.dir*45*dt;if(c.x<220||c.x>a.w-40)c.dir*=-1;
+          if(me.inv<=0&&Math.abs(c.x-me.x)<18){if(me.vy<0&&me.y>6&&me.y<30){c.flip=1.2;me.vy=jv*.55;say('Boing!')}else if(me.y<10&&!(c.flip>0)){me.vx=(me.x<c.x?-1:1)*300;me.stun=.4;me.inv=1;say('Pinch!')}}if(c.flip>0)c.flip-=dt}
+        for(const b of bats[area]){b.t+=dt;b.x=b.bx+Math.sin(b.t*1.3)*70;const by=b.y+Math.sin(b.t*3)*20;if(me.inv<=0&&Math.abs(b.x-me.x)<18&&Math.abs(by-(me.y+18))<22){me.vx=(me.x<b.x?-1:1)*260;me.stun=.35;me.inv=1;say('Eek, a bat!')}}
+        // doors and people
+        hint='';talk=null;let door=null,npc=null;
+        for(const d of a.doors||[])if(Math.abs(d.x-me.x)<26&&Math.abs(me.y-(d.y||0))<5)door=d;
+        if(a.inside&&Math.abs(180-me.x)<26)door={x:180,to:a.parent,toX:a.doorX,label:'Go outside'};
+        for(const n of a.npcs||[])if(Math.abs(n.x-me.x)<34)npc=n;
+        if(npc){hint='▲ Talk to '+NPC[npc.id].name;if(up){talk={who:NPC[npc.id],text:lines(npc.id)};return}}
+        else if(door){const locked=door.lock&&!inv.includes('Old key')&&stage<5;hint=locked?'Locked. It needs a key.':'▲ '+(door.label==='Go outside'?'Go outside':'Go in: '+door.label);
+          if(up&&!locked){if(door.lock&&inv.includes('Old key'))inv=inv.filter(i=>i!=='Old key');go(door.to,door.toX!=null?door.toX:AREAS[door.to].inside?180:60)}}
+      },
+      hud(){return[['coins',String(coins)]]},
+      draw(ctx,vh){
+        const a=A_(),tt=performance.now()/1000,G0=gy();
+        if(a.inside){ctx.fillStyle=a.inside;ctx.fillRect(0,0,W,vh);ctx.fillStyle=a.wall;ctx.fillRect(0,0,W,G0-150);ctx.fillStyle=A.shade(a.wall,-.15);for(let x=0;x<W;x+=40)ctx.fillRect(x,0,2,G0-150);
+          ctx.fillStyle='#8a6247';ctx.fillRect(0,G0,W,vh-G0);ctx.fillStyle='#6b4a36';for(let x=0;x<W;x+=48)ctx.fillRect(x,G0,2,vh-G0);
+          ctx.fillStyle='#cfeaf5';ctx.fillRect(40,G0-130,60,50);ctx.fillRect(260,G0-130,60,50);ctx.strokeStyle='#6b4a36';ctx.lineWidth=3;ctx.strokeRect(40,G0-130,60,50);ctx.strokeRect(260,G0-130,60,50);
+          ctx.fillStyle='#6b4a36';ctx.fillRect(165,G0-62,30,62);ctx.fillStyle='#ffc93c';ctx.beginPath();ctx.arc(189,G0-30,2.5,0,7);ctx.fill();
+          if(area==='bakery'){ctx.fillStyle='#a8763e';ctx.fillRect(210,G0-36,110,36);for(let i=0;i<4;i++){ctx.fillStyle='#d9a05a';ctx.beginPath();ctx.ellipse(226+i*26,G0-42,11,7,0,0,7);ctx.fill()}}
+          if(area==='mill'){ctx.save();ctx.translate(80,G0-120);ctx.rotate(tt*.6);ctx.fillStyle='#8a6247';ctx.beginPath();ctx.arc(0,0,40,0,7);ctx.fill();ctx.fillStyle='#6b4a36';for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);ctx.fillRect(-3,0,6,40)}ctx.restore();
+            if(stage===2){ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.roundRect(a.flour-12,G0-30,24,30,6);ctx.fill();ctx.fillStyle='#c7a26a';ctx.font='800 9px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('FLOUR',a.flour,G0-12)}}
+          if(area==='light'){ctx.strokeStyle='#6b4a36';ctx.lineWidth=4;for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(300,G0-i*24);ctx.lineTo(340,G0-i*24);ctx.stroke()}const lit=stage>=8;ctx.fillStyle=lit?'#fff3b8':'#9aa7b4';ctx.beginPath();ctx.arc(320,G0-170,16,0,7);ctx.fill();if(lit){const g=ctx.createRadialGradient(320,G0-170,0,320,G0-170,90);g.addColorStop(0,'#fff3b8cc');g.addColorStop(1,'#fff3b800');ctx.fillStyle=g;ctx.fillRect(220,G0-270,200,200)}}
+          if(area==='shop'){ctx.fillStyle='#a8763e';ctx.fillRect(40,G0-40,100,40);for(let i=0;i<3;i++){ctx.fillStyle=['#e8466a','#7fd3c6','#ffc93c'][i];ctx.fillRect(50+i*30,G0-56,20,16)}}
+          if(area==='house'){ctx.fillStyle='#c46a8a';ctx.beginPath();ctx.roundRect(230,G0-30,110,30,8);ctx.fill();ctx.fillStyle='#ffd1dc';ctx.beginPath();ctx.roundRect(236,G0-40,40,14,6);ctx.fill()}}
+        else{const g=ctx.createLinearGradient(0,0,0,G0);g.addColorStop(0,a.sky[0]);g.addColorStop(1,a.sky[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,vh);
+          if(!a.dark){ctx.fillStyle='#ffffffb0';for(let i=0;i<4;i++){const x=((i*170-camX*.2)%(W+200)+W+200)%(W+200)-100;ctx.beginPath();ctx.ellipse(x,60+i*22,44,12,0,0,7);ctx.ellipse(x+28,54+i*22,28,10,0,0,7);ctx.fill()}}
+          else{ctx.fillStyle='#2a2230';for(let i=-1;i<12;i++){const x=i*120-camX*.6%120;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+60,60+Math.sin(i*2.3)*25);ctx.lineTo(x+120,0);ctx.fill()}}
+          if(a.sea){ctx.fillStyle='#2a8a96';ctx.fillRect(0,G0-70,W,70);ctx.fillStyle='#bfe9ee66';for(let x=0;x<W;x+=26)ctx.fillRect((x-camX*.5+tt*15)%W,G0-60+Math.sin(x+tt*2)*3,12,2)}
+          if(a.trees){for(let i=0;i<14;i++){const x=i*110+30-camX*.7;if(x<-60||x>W+60)continue;ctx.fillStyle='#5a8a4a';ctx.fillRect(x-5,G0-120,10,120);ctx.fillStyle='#4f8a3e';ctx.beginPath();ctx.arc(x,G0-130,36,0,7);ctx.fill();ctx.fillStyle='#6aa857';ctx.beginPath();ctx.arc(x-12,G0-140,20,0,7);ctx.fill()}}
+          if(area==='town'){ctx.fillStyle='#d6c3ae';for(let i=0;i<8;i++){const x=i*180-camX*.5;ctx.fillRect(x,G0-170,90,170);ctx.fillStyle='#c4ae96';ctx.fillRect(x+20,G0-150,16,16);ctx.fillRect(x+54,G0-150,16,16);ctx.fillStyle='#d6c3ae'}}
+          ctx.save();ctx.translate(-camX,0);
+          // ground with pits
+          ctx.fillStyle=a.ground;ctx.fillRect(camX-10,G0,W+20,vh-G0);ctx.fillStyle=A.shade(a.ground,-.12);ctx.fillRect(camX-10,G0,W+20,5);
+          for(const p of a.pits||[]){ctx.fillStyle=p.water?'#2a8a96':'#0b0810';ctx.fillRect(p.x,G0+(p.water?8:-1),p.w,vh-G0+2);if(p.water){ctx.fillStyle='#bfe9ee88';for(let x=p.x+4;x<p.x+p.w-8;x+=14)ctx.fillRect(x+Math.sin(tt*3+x)*3,G0+14,8,2)}}
+          for(const p of a.plats||[]){if(p.pier){ctx.fillStyle='#8a6247';ctx.fillRect(p.x,G0-p.y,p.w,8);ctx.fillStyle='#6b4a36';for(let x=p.x+10;x<p.x+p.w;x+=50)ctx.fillRect(x,G0-p.y+8,6,p.y-8);continue}
+            if(p.hill){ctx.fillStyle='#6aa857';ctx.beginPath();ctx.roundRect(p.x,G0-p.y,p.w,p.y+4,[16,16,0,0]);ctx.fill();ctx.fillStyle='#5d9a4a';ctx.fillRect(p.x,G0-p.y+10,p.w,p.y-10);continue}
+            if(p.wall){if(p.rock){ctx.fillStyle=a.dark?'#6b6070':'#9aa7b4';ctx.beginPath();ctx.moveTo(p.x-4,G0);ctx.lineTo(p.x+4,G0-p.y+6);ctx.lineTo(p.x+p.w/2,G0-p.y);ctx.lineTo(p.x+p.w-2,G0-p.y+8);ctx.lineTo(p.x+p.w+4,G0);ctx.fill();ctx.fillStyle='#ffffff30';ctx.fillRect(p.x+8,G0-p.y+6,p.w/2,3)}
+              else for(let i=0;i<2;i++){ctx.fillStyle='#a8763e';ctx.fillRect(p.x,G0-(i+1)*p.y/2,p.w,p.y/2);ctx.strokeStyle='#6b4a36';ctx.lineWidth=2;ctx.strokeRect(p.x+1,G0-(i+1)*p.y/2+1,p.w-2,p.y/2-2);ctx.beginPath();ctx.moveTo(p.x+2,G0-(i+1)*p.y/2+2);ctx.lineTo(p.x+p.w-2,G0-i*p.y/2-2);ctx.stroke()}continue}
+            ctx.fillStyle=a.dark?'#6b6070':a.trees?'#8a6247':'#a8763e';ctx.beginPath();ctx.roundRect(p.x,G0-p.y,p.w,12,4);ctx.fill();ctx.fillStyle='#ffffff22';ctx.fillRect(p.x+3,G0-p.y+2,p.w-6,2);if(!a.trees&&!a.dark){ctx.fillStyle='#a8763e';ctx.fillRect(p.x+6,G0-p.y+12,p.w-12,p.y-12);ctx.strokeStyle='#6b4a36';ctx.lineWidth=2;ctx.strokeRect(p.x+6,G0-p.y+12,p.w-12,p.y-12)}}
+          for(const d of a.doors||[]){if(d.exit){ctx.fillStyle='#14303a';ctx.beginPath();ctx.ellipse(d.x,G0-30,30,34,0,Math.PI,0);ctx.fill();ctx.fillRect(d.x-30,G0-30,60,30);continue}
+            if(d.tower){ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.moveTo(d.x-36,G0);ctx.lineTo(d.x-22,G0-260);ctx.lineTo(d.x+22,G0-260);ctx.lineTo(d.x+36,G0);ctx.fill();ctx.fillStyle='#c8553d';for(const y of[60,140,220]){ctx.beginPath();ctx.moveTo(d.x-34+y*.054,G0-y);ctx.lineTo(d.x+34-y*.054,G0-y);ctx.lineTo(d.x+33-(y+30)*.054,G0-y-30);ctx.lineTo(d.x-33+(y+30)*.054,G0-y-30);ctx.fill()}
+              ctx.fillStyle='#33415c';ctx.fillRect(d.x-28,G0-272,56,12);const lit=stage>=8;ctx.fillStyle=lit?'#fff3b8':'#9aa7b4';ctx.fillRect(d.x-16,G0-300,32,28);ctx.fillStyle='#c8553d';ctx.beginPath();ctx.moveTo(d.x-22,G0-300);ctx.lineTo(d.x,G0-320);ctx.lineTo(d.x+22,G0-300);ctx.fill();
+              if(lit){ctx.fillStyle='#fff3b855';ctx.beginPath();ctx.moveTo(d.x,G0-286);const sw=Math.sin(tt*1.5)*60;ctx.lineTo(d.x+260+sw,G0-330);ctx.lineTo(d.x+260+sw,G0-250);ctx.fill()}}
+            else if(d.cave){ctx.fillStyle='#6b6070';ctx.beginPath();ctx.ellipse(d.x,G0,70,110,0,Math.PI,0);ctx.fill();ctx.fillStyle='#14303a';ctx.beginPath();ctx.ellipse(d.x,G0,34,60,0,Math.PI,0);ctx.fill();
+              if(stage<6){ctx.strokeStyle='#9aa7b4';ctx.lineWidth=3;for(let x=-28;x<=28;x+=11){ctx.beginPath();ctx.moveTo(d.x+x,G0);ctx.lineTo(d.x+x,G0-Math.sqrt(1-(x/34)**2)*58);ctx.stroke()}ctx.fillStyle='#ffc93c';ctx.fillRect(d.x-6,G0-34,12,10)}}
+            else{ctx.save();ctx.translate(0,-(d.y||0));const hw=d.mill?70:60,hh=d.mill?120:96;ctx.fillStyle=d.col;ctx.fillRect(d.x-hw,G0-hh,hw*2,hh);ctx.fillStyle=d.roof;ctx.beginPath();ctx.moveTo(d.x-hw-10,G0-hh);ctx.lineTo(d.x,G0-hh-50);ctx.lineTo(d.x+hw+10,G0-hh);ctx.fill();
+              ctx.fillStyle='#6b4a36';ctx.beginPath();ctx.roundRect(d.x-15,G0-48,30,48,[12,12,0,0]);ctx.fill();ctx.fillStyle='#ffc93c';ctx.beginPath();ctx.arc(d.x+9,G0-24,2.5,0,7);ctx.fill();
+              ctx.fillStyle='#cfeaf5';ctx.fillRect(d.x-hw+10,G0-hh+16,24,22);ctx.fillRect(d.x+hw-34,G0-hh+16,24,22);
+              if(d.mill){ctx.save();ctx.translate(d.x,G0-hh-30);ctx.rotate(tt*.8);ctx.fillStyle='#f4f1e8';for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);ctx.fillRect(-6,0,12,62)}ctx.restore()}
+              ctx.font='400 13px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillStyle='#0e2f3acc';const tw=ctx.measureText(d.label).width+12;ctx.beginPath();ctx.roundRect(d.x-tw/2,G0-hh-8,tw,17,6);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(d.label,d.x,G0-hh+5);ctx.restore()}}
+          (a.coins||[]).forEach(([cx,cy],i)=>{if(got.has(area+i))return;const y=G0-cy-14+Math.sin(tt*3+i)*3;ctx.fillStyle='#ffc93c';ctx.beginPath();ctx.ellipse(cx,y,6*Math.abs(Math.cos(tt*3+cx))+1,7,0,0,7);ctx.fill();ctx.fillStyle='#fff3b8';ctx.fillRect(cx-1,y-4,2,3)});
+          if(a.crystal&&stage<7){const y=G0-26+Math.sin(tt*2)*4;ctx.shadowColor='#7fd3c6';ctx.shadowBlur=20;ctx.fillStyle='#7fd3c6';ctx.beginPath();ctx.moveTo(a.crystal,y-18);ctx.lineTo(a.crystal+10,y);ctx.lineTo(a.crystal,y+12);ctx.lineTo(a.crystal-10,y);ctx.fill();ctx.shadowBlur=0}
+          for(const c of crabs[area]){ctx.save();ctx.translate(c.x,G0);if(c.flip>0)ctx.scale(1,.4);ctx.fillStyle='#d9563c';ctx.beginPath();ctx.ellipse(0,-7,11,7,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(-13,-12,4,0,7);ctx.arc(13,-12,4,0,7);ctx.fill();ctx.fillStyle='#14303a';ctx.fillRect(-4,-14,2,3);ctx.fillRect(2,-14,2,3);ctx.restore()}
+          for(const b of bats[area]){const by=G0-b.y-Math.sin(b.t*3)*20,fl=Math.sin(b.t*18)*6;ctx.fillStyle='#3a2a46';ctx.beginPath();ctx.ellipse(b.x,by,7,6,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(b.x-5,by);ctx.lineTo(b.x-18,by-fl);ctx.lineTo(b.x-10,by+4);ctx.moveTo(b.x+5,by);ctx.lineTo(b.x+18,by-fl);ctx.lineTo(b.x+10,by+4);ctx.fill();ctx.fillStyle='#ff8fb1';ctx.fillRect(b.x-3,by-2,2,2);ctx.fillRect(b.x+1,by-2,2,2)}
+          ctx.restore()}
+        ctx.save();ctx.translate(-(a.inside?0:camX),0);
+        for(const n of a.npcs||[]){const N=NPC[n.id];ctx.save();ctx.translate(n.x,G0-(n.y||0));ctx.scale(1.3,1.3);A.drawAvatar(ctx,N.look,me.x<n.x?-1:1,Math.sin(tt*2+n.x)*.03);ctx.restore();
+          const want=(n.id==='mayor'&&stage===0)||(n.id==='baker'&&(stage===1||stage===3))||(n.id==='fisher'&&stage===4)||(n.id==='keeper'&&stage===7);
+          if(want){ctx.fillStyle='#ffc93c';ctx.font='400 26px "Lilita One",sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0e2f3a';ctx.strokeText('!',n.x,G0-(n.y||0)-56+Math.sin(tt*5)*3);ctx.fillText('!',n.x,G0-(n.y||0)-56+Math.sin(tt*5)*3)}}
+        if(!(me.inv>0&&Math.floor(tt*12)%2)){ctx.save();ctx.translate(me.x,G0-me.y);ctx.scale(1.3,1.3);if(me.stun>0)ctx.rotate(Math.sin(tt*30)*.12);A.drawAvatar(ctx,env.look,me.face,me.sq);ctx.restore()}
+        ctx.restore();
+        if(a.dark){const px=me.x-camX,py=G0-me.y-20,g=ctx.createRadialGradient(px,py,60,px,py,280);g.addColorStop(0,'#00000000');g.addColorStop(1,'#00000080');ctx.fillStyle=g;ctx.fillRect(0,0,W,vh)}
+        A.drawParts(ctx,parts);
+        // goal + bag
+        ctx.font='800 12px Nunito,sans-serif';const rows=['📍 '+a.name,'Goal: '+GOALS[Math.min(stage,8)]].concat(inv.length?['Carrying: '+inv.join(', ')]:[]);
+        ctx.fillStyle='#0e2f3acc';ctx.beginPath();ctx.roundRect(8,8,W-16,rows.length*16+8,10);ctx.fill();ctx.textAlign='left';rows.forEach((r,i)=>{ctx.fillStyle=['#fff3e6','#ffe48a','#bfe9ee'][i];ctx.fillText(r,16,23+i*16)});
+        if(hint&&!talk){ctx.font='800 13px Nunito,sans-serif';ctx.textAlign='center';const hw=ctx.measureText(hint).width+20;ctx.fillStyle='#fffaf1ee';ctx.beginPath();ctx.roundRect(W/2-hw/2,G0-150,hw,24,12);ctx.fill();ctx.fillStyle='#0e2f3a';ctx.fillText(hint,W/2,G0-133)}
+        if(talk){ctx.font='700 14px Nunito,sans-serif';const words=talk.text.split(' '),L=[];let cur='';for(const w of words){if(ctx.measureText(cur+' '+w).width>W-64){L.push(cur);cur=w}else cur=cur?cur+' '+w:w}L.push(cur);
+          const bh=L.length*19+50,by=vh*.18;ctx.fillStyle='#fffaf1f5';ctx.beginPath();ctx.roundRect(16,by,W-32,bh,14);ctx.fill();ctx.strokeStyle='#0e2f3a';ctx.lineWidth=2.5;ctx.stroke();ctx.textAlign='left';
+          ctx.fillStyle='#c8553d';ctx.font='400 17px "Lilita One",sans-serif';ctx.fillText(talk.who.name,30,by+24);ctx.fillStyle='#0e2f3a';ctx.font='700 14px Nunito,sans-serif';L.forEach((l,i)=>ctx.fillText(l,30,by+46+i*19));ctx.fillStyle='#6b7c85';ctx.font='800 11px Nunito,sans-serif';ctx.textAlign='right';ctx.fillText('▲ or Jump to close',W-30,by+bh-8)}
+        ctx.textAlign='center';for(const p of pops){ctx.globalAlpha=Math.min(1,2.2-p.t);ctx.font='400 22px "Lilita One",sans-serif';ctx.lineWidth=5;ctx.strokeStyle='#0e2f3a';ctx.strokeText(p.txt,W/2,vh*.42-p.t*14);ctx.fillStyle='#ffe48a';ctx.fillText(p.txt,W/2,vh*.42-p.t*14)}ctx.globalAlpha=1;
+        if(fadeTo||fade<0){ctx.fillStyle=`rgba(14,47,58,${fadeTo?Math.min(1,fade):-fade/.35})`;ctx.fillRect(0,0,W,vh)}
+      }
+    };
+  }
+});
+})();

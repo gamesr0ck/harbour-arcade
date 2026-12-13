@@ -276,6 +276,7 @@ A.TROPHIES=[
   {id:'castlenight',name:'Moonlit defender',desc:'Survive all 10 waves of the Moonlit siege in Sandcastle Siege',gold:120,test:e=>e.game==='castle'&&e.cleared&&e.score>=10},
   {id:'cart',name:'Cave runner',desc:'Ride 1,000 m in Mine Cart Dash',gold:80,test:e=>e.game==='cart'&&e.score>=1000},
   {id:'battleship',name:'Fleet sinker',desc:'Sink all of Captain Tusk\'s ships in Pirate Battleship',gold:60,test:e=>e.game==='battleship'&&e.place===1},
+  {id:'town',name:'Festival hero',desc:'Light the lighthouse for the festival in Seaside Town',gold:80,test:e=>e.game==='town'&&e.cleared},
   {id:'roofrace',name:'Roof champion',desc:'Win a Rooftop Dash race against the CPUs',gold:80,test:e=>e.game==='run'&&e.place===1},
   {id:'duo',name:'Couch buddies',desc:'Play a 2-player game',gold:40,test:()=>S.stat.duo>=1},
   {id:'max',name:'Fully charged',desc:'Max out any upgrade',gold:150,test:()=>A.UPG.some(u=>S.upg[u.id]>=u.cost.length)}
