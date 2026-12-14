@@ -42,6 +42,7 @@ function mine(){const L=(A.S.myQ||[]).filter(x=>x&&x.q&&x.a);if(!L.length)return
 const PICS=['🦀','🐚','⭐','🐟','🐙','🌴','🍎','🚀','🐢','🎈','🍩','⚽','🐳','🌋','❄️','🍭'];
 function picQ(){const set=new Set();while(set.size<4)set.add(PICS[Math.floor(Math.random()*PICS.length)]);const choices=[...set],ans=choices[Math.floor(Math.random()*4)];return{q:'Find the '+ans,ans,choices,correct:choices.indexOf(ans)}}
 A.QUIZ_MATH=['With math','No math (find the picture)'];
+A.quizMath=lv=>mathQ(Math.max(0,Math.min(2,lv|0)));
 A.quizNoMath=()=>A.opt('quizMath')===1;
 A.quizOpts=()=>[{key:'quizMath',label:'Math',items:A.QUIZ_MATH},{key:'quizLv',label:'Questions',items:A.QUIZ_LEVELS,showIf:()=>!A.quizNoMath()}];
 A.quizMake=lv=>{if(A.quizNoMath())return picQ();if(lv===3)return spell();if(lv===4)return fromRow(pick('sci',SCI));if(lv===5)return fromRow(pick('ani',ANI));if(lv===6){const r=Math.random();return r<.33?spell():fromRow(r<.66?pick('sci',SCI):pick('ani',ANI))}

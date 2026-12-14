@@ -109,6 +109,10 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 - **M key** jumps (or throws/acts) in every game and on the 3D dock, like Space.
 - **Pet levels**: the pet you have with you earns pet XP from every game (levels 1 to 10). Each level adds 1% gold and a better chance that your pet finds bonus gold after a game, and unlocks a trick (tap your pet at home).
 
+## Math breaks (`js/shell.js`)
+
+The 🧮 Math button in the hub header (or "With math" on any start card) turns on math breaks in every game except the quiz games, which have their own Math setting. A math question (Easy, Medium or Hard, `S.mathLv`) pauses the game 8 seconds in and then every 30 seconds; each right answer adds 3 bonus gold to the result. Answer with taps, arrow keys, 1-4, or the pad arrows (Jump picks the top answer in games without an up button). Saved in `S.mathOn`.
+
 ## Themes (`js/theme.js`)
 
 The 🎨 Theme button in the hub header picks Harbour, Space, Jungle, Snow, Candy or Volcano (saved in `S.skin`). A theme renames the arcade, recolours the page (CSS `data-skin` on `<html>`), changes the main screen's sky and sea, and draws a light effect over every game (`A.themeFX` from the shell: stars, leaves, snow, sprinkles or embers). Game names change with the theme (word swaps in `theme.js`, plus special names such as Ultimate Volcano Escape), textured game backgrounds (`A.bgFill`) use the theme's colours, and every other game is recoloured with a canvas CSS filter (toggle "Recolour every game" in the picker, `S.skinRecolor`). Reef Base Escape (`themed:true`) has its own palette, monster and boss names per theme.

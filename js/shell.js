@@ -33,6 +33,7 @@ function buildPad(){
   pad2.innerHTML=two?'<div class="plbl">Player 2</div>'+padHTML(def.pad,def.jumpLabel,def.petLabel):'';pad2.hidden=!two;bindKeys(pad2,keys2,true);
 }
 cv.addEventListener('pointerdown',e=>{if(state==='intro'){e.preventDefault();begin();return}
+  if(mathQ&&state==='play'){const r=cv.getBoundingClientRect(),k=W/r.width,x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;e.preventDefault();if(mathRects)mathRects.forEach((b,i)=>{if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)mathAnswer(i)});return}
   if(def&&def.grid&&state==='play'){const r=cv.getBoundingClientRect(),k=W/r.width;env.taps.push({x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k});e.preventDefault();return}
   if(def&&def.tapJump&&state==='play'){e.preventDefault();edge=true;keys.jump=true;jumpSound()}});
 addEventListener('pointerup',()=>{if(def&&def.tapJump)keys.jump=false});
@@ -60,6 +61,8 @@ A.open=(id,picked)=>{
     +(cpuG&&!two&&(!def.cpuIf||def.cpuIf())?(()=>{const au=A.diffAuto(def.id),sk=A.skillOf(def.id),g=au?A.cpuAt(sk).g:A.CPU_LV[A.cpuLvOf(def.id)][1].g;return `<div class="sizelbl">How good are the CPUs?</div><div class="modes"><button data-auto="1" aria-pressed="${au}">Match my level</button><button data-auto="0" aria-pressed="${!au}">Play for fun</button></div>`
       +(au?`<div class="sizelbl">CPUs now: ${A.skillName(sk)}. They get harder when you win and easier when you lose.</div>`:`<div class="sizelbl">Stays the same:</div><div class="modes">${A.CPU_LV.map(([l],i)=>`<button data-c="${i}" aria-pressed="${i===A.cpuLvOf(def.id)}">${l}</button>`).join('')}</div>`)
       +`<div class="sizelbl">Gold ×${(+g).toFixed(2).replace(/\.?0+$/,'')}</div>`})():'')
+    +(!(def.opts&&def.opts.some(o=>o.key==='quizMath'))&&!two?`<div class="sizelbl">&#129518; Math breaks (bonus gold for right answers)</div><div class="modes"><button data-math="0" aria-pressed="${!A.S.mathOn}">No math</button><button data-math="1" aria-pressed="${!!A.S.mathOn}">With math</button></div>`
+      +(A.S.mathOn?`<div class="modes">${A.QUIZ_LEVELS.slice(0,3).map((l,i)=>`<button data-mlv="${i}" aria-pressed="${i===(A.S.mathLv||0)}">${l}</button>`).join('')}</div>`:''):'')
     +(def.cardBtns&&!A.seq?`<div class="modes">${def.cardBtns.map((b,i)=>b.showIf&&!b.showIf()?'':`<button data-cb="${i}">${b.label}</button>`).join('')}</div>`:'')
     +`<button class="go" id="go">Play</button><div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard (Space or M jumps). Tap ‹ Arcade to pause.':'P or Esc pauses'}</div>`
     +`<div class="cardopts"><button class="padsw" id="padsw">${A.S.pad?'Hide on-screen buttons':'Show on-screen buttons (play without a keyboard)'}</button><button class="padsw" id="introsw">${A.S.intro?'Turn off how-to-play pictures':'Turn on how-to-play pictures'}</button>${A.seq?'<button class="padsw" id="quitseq">Quit the tournament</button>':''}</div>`;
@@ -69,6 +72,8 @@ A.open=(id,picked)=>{
   for(const b of card.querySelectorAll('[data-two]'))b.onclick=()=>{A.S.two[def.id]=b.dataset.two==='1';A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-auto]'))b.onclick=()=>{A.S.diffFun=A.S.diffFun||{};A.S.diffFun[def.id]=b.dataset.auto==='0';A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-c]'))b.onclick=()=>{A.S.cpuLv=A.S.cpuLv||{};A.S.cpuLv[def.id]=+b.dataset.c;A.save();A.open(def.id,true)};
+  for(const b of card.querySelectorAll('[data-math]'))b.onclick=()=>{A.S.mathOn=b.dataset.math==='1';A.save();A.renderAll&&A.renderAll();A.open(def.id,true)};
+  for(const b of card.querySelectorAll('[data-mlv]'))b.onclick=()=>{A.S.mathLv=+b.dataset.mlv;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-cb]'))b.onclick=()=>def.cardBtns[+b.dataset.cb].run(()=>A.open(def.id,true));
   for(const b of card.querySelectorAll('[data-o]'))b.onclick=()=>{A.S.opt=A.S.opt||{};A.S.opt[b.dataset.o]=+b.dataset.oi;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-s]'))b.onclick=()=>{A.S.size=A.S.size||{};A.S.size[def.sizeKey||def.id]=+b.dataset.s;A.save();A.open(def.id,true)};
@@ -87,7 +92,7 @@ function intro(){
   clearTimeout(introT);introT=setTimeout(begin,3000)}
 function begin(){if(state!=='intro')return;clearTimeout(introT);state='menu';A.sfx('go');run()}
 function start(){if(A.S.intro&&state==='menu'){intro();return}run()}
-function run(){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();resize();clearKeys();A.curId=def.id;inst=def.create(env);ov.hidden=true;state='play';acc=0;last=performance.now();renderHud(true);cv.focus&&cv.focus();A.music('play')}
+function run(){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();resize();clearKeys();A.curId=def.id;inst=def.create(env);ov.hidden=true;state='play';acc=0;mathReset();last=performance.now();renderHud(true);cv.focus&&cv.focus();A.music('play')}
 function close(){clearTimeout(introT);state='idle';inst=null;def=null;A.seq=null;clearKeys();play.hidden=true;hub.hidden=false;A.music('hub');A.refreshHub&&A.refreshHub()}
 $('back').onclick=()=>{if(state==='play'){pause();return}close()};
 $('gmute').onclick=()=>{A.setMute(!A.S.mute);renderMute()};
@@ -103,12 +108,27 @@ A.startTour=()=>{const L=A.games.filter(g=>!g.hidden&&g.id!=='rush'&&A.CPU_GAMES
   A.seq={kind:'tour',list,i:0,pts:0,res:[]};A.open(list[0],true)};
 function cupOf(p){return p>=40?['gold','Gold cup',150,'#ffc93c']:p>=28?['silver','Silver cup',90,'#d8dde2']:p>=15?['bronze','Bronze cup',50,'#d08a4a']:['none','No cup this time',20,'#9aa7b4']}
 
+// Math breaks: when "Math in every game" is on, a question pops up every so often; right answers earn bonus gold
+let mathQ=null,mathFb=null,mathT=0,mathGold=0,mathRight=0,mathAsked=0,mathRects=null,mathPadPrev={};
+const mathOn=()=>!!A.S.mathOn&&!isTwo()&&!!def&&!(def.opts&&def.opts.some(o=>o.key==='quizMath'));
+function mathReset(){mathQ=null;mathFb=null;mathT=8;mathGold=0;mathRight=0;mathAsked=0}
+function mathAnswer(i){if(!mathQ||mathFb)return;const ok=i===mathQ.correct;mathAsked++;if(ok){mathRight++;mathGold+=3;A.sfx&&A.sfx('coin')}else A.sfx&&A.sfx('hit');mathFb={pick:i,ok,t:ok?.7:1.6}}
+function mathStep(dt){if(!mathOn())return false;
+  if(!mathQ){mathT-=dt;if(mathT>0)return false;mathQ=A.quizMath(A.S.mathLv||0);mathFb=null;clearKeys();return true}
+  if(mathFb){mathFb.t-=dt;if(mathFb.t<=0){mathQ=null;mathFb=null;mathT=30;clearKeys();last=performance.now()}return true}
+  // pad buttons: up/left/right/down pick that answer; Jump picks the top one if the game has no up button
+  const P={up:0,left:1,right:2,down:3};for(const k in P)if(HIT[k]){HIT[k]=false;mathAnswer(P[k]);return true}
+  if(HIT.jump||edge){HIT.jump=false;edge=false;if(!def.pad.includes('up'))mathAnswer(0)}
+  return true}
+function mathDraw(){if(!mathQ||state!=='play')return;ctx.save();ctx.fillStyle='#0b2530e6';ctx.fillRect(0,0,W,viewH);ctx.fillStyle='#ffe48a';ctx.font='400 26px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillText('🧮 Math break!',W/2,48);
+  ctx.fillStyle='#bfe9ee';ctx.font='800 13px Nunito,sans-serif';ctx.fillText('Right answer = +3 bonus gold',W/2,70);
+  mathRects=A.drawQuiz(ctx,mathQ,20,88,W-40,Math.min(300,viewH-150),mathFb);ctx.fillStyle='#ffe48a';ctx.font='800 12px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Tap an answer, or use the arrows',W/2,viewH-16);ctx.restore()}
 function finish(r){
   if(state!=='play')return;state='over';
   const two=isTwo(),cpuG=A.CPU_GAMES.includes(def.id);let gold,lucky=false,nb=false,prev=A.S.best[def.id]||0,lvl,troph=[],extra={lines:[],gold:0,chests:0};
   if(two){gold=10;A.S.gold+=gold;A.S.stat.duo++;lvl=A.gainXP(15);troph=A.checkTrophies({game:def.id,place:0,score:0});}
   else{
-    lucky=A.stats().double>0&&Math.random()<.08*A.stats().double;gold=Math.max(0,Math.round((r.gold*(cpuG?A.cpu().g:1)+5*A.stats().map)*A.stats().luck))*(lucky?2:1);A.S.gold+=gold;
+    lucky=A.stats().double>0&&Math.random()<.08*A.stats().double;gold=Math.max(0,Math.round((r.gold*(cpuG?A.cpu().g:1)+5*A.stats().map)*A.stats().luck))*(lucky?2:1)+mathGold;if(mathAsked)r.lines=[...(r.lines||[]),`&#129518; Math breaks: ${mathRight} of ${mathAsked} right (+${mathGold} gold)`];A.S.gold+=gold;
     nb=!r.noBest&&r.score>prev;if(nb)A.S.best[def.id]=r.score;
     lvl=A.gainXP(20+([0,30,15,5][r.place]||0)+Math.min(60,Math.round(gold/2))+(nb?10:0));
     extra=A.afterGame({game:def.id,place:r.place,score:r.score,gold,nb,cpu:cpuG});
@@ -144,7 +164,7 @@ function pause(){if(state!=='play')return;state='paused';clearKeys();
 function resume(){if(state==='paused'){state='play';ov.hidden=true;last=performance.now();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}}
 
 function draw(){if(!inst||play.hidden)return;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
-  ctx.setTransform(scale,0,0,scale,0,0);inst.draw(ctx,viewH);A.themeFX&&A.themeFX(ctx,viewH);polish(ctx,viewH)}
+  ctx.setTransform(scale,0,0,scale,0,0);inst.draw(ctx,viewH);A.themeFX&&A.themeFX(ctx,viewH);polish(ctx,viewH);mathDraw()}
 // Screen polish drawn over every game: a soft light from the top and darker corners
 let polG=null,polH=0;
 function polish(c,vh){if(!polG||polH!==vh){polH=vh;const W=A.W;
@@ -156,7 +176,7 @@ let polN=null;
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
   requestAnimationFrame(loop);
-  try{if(inst&&(state==='play'||state==='over')){acc+=dt;while(acc>=1/120){inst.update(1/120);acc-=1/120}if(state==='play')renderHud()}
+  try{if(state==='play'&&mathStep(dt)){acc=0;renderHud()}else if(inst&&(state==='play'||state==='over')){acc+=dt;while(acc>=1/120){inst.update(1/120);acc-=1/120}if(state==='play')renderHud()}
   draw()}catch(err){acc=0;console.warn('Game frame error',err)}
 }
 
@@ -168,6 +188,7 @@ addEventListener('keydown',e=>{
   if(play.hidden||e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   const onBtn=e.target&&e.target.tagName==='BUTTON';
   if(state==='intro'){e.preventDefault();begin();return}
+  if(mathQ&&state==='play'){const m={ArrowUp:0,KeyW:0,ArrowLeft:1,KeyA:1,ArrowRight:2,KeyD:2,ArrowDown:3,KeyS:3,Digit1:0,Digit2:1,Digit3:2,Digit4:3}[e.code];if(m!=null){e.preventDefault();if(!e.repeat)mathAnswer(m);return}}
   if((e.code==='Space'||e.code==='Enter')&&!onBtn&&(state==='menu'||state==='over'&&!ov.hidden&&!card.classList.contains('arming'))){e.preventDefault();const b=$('next')||$('again');if(state==='over'&&b)b.click();else if(state==='menu')start();return}
   if((e.code==='Space'||e.code==='Enter')&&card.classList.contains('arming')){e.preventDefault();return}
   if(e.code==='KeyP'||e.code==='Escape'){state==='paused'?resume():pause();return}

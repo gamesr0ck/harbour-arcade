@@ -39,6 +39,8 @@ const swap=(txt,id)=>{const L=WORDS[id];if(!L||!txt)return txt;const re=new RegE
 A.themeWord=(txt)=>swap(txt,A.theme().id);
 A.themeGames=()=>{const id=A.theme().id;for(const g of A.games){if(!g._base)g._base={name:g.name,tag:g.tag,blurb:g.blurb};if(g.themeBlurb)g.blurb=id==='harbour'?g._base.blurb:g.themeBlurb(id);const sp=(SPECIAL[id]||{})[g.id];g.name=sp||swap(g._base.name,id);g.tag=swap(g._base.tag,id)}};
 const init0=A.applyTheme;A.applyTheme=()=>{init0();A.themeGames()};
-const init=()=>{A.applyTheme();A.renderAll&&A.renderAll();const b=$('themehd');if(b)b.onclick=A.pickTheme};
+const mathBtn=()=>{const b=$('mathhd');if(!b)return;b.textContent='🧮 Math: '+(A.S.mathOn?'On':'Off');b.setAttribute('aria-pressed',!!A.S.mathOn)};
+const ra=A.renderAll;
+const init=()=>{const r0=A.renderAll;if(r0&&!r0._m){A.renderAll=()=>{r0();mathBtn()};A.renderAll._m=1}const mb=$('mathhd');if(mb)mb.onclick=()=>{A.S.mathOn=!A.S.mathOn;A.save();mathBtn();A.sfx&&A.sfx('click')};mathBtn();A.applyTheme();A.renderAll&&A.renderAll();const b=$('themehd');if(b)b.onclick=A.pickTheme};
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',init);else init();
 })();
