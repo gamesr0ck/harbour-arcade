@@ -59,7 +59,7 @@ A.register({
   how:['Move with the arrow buttons. Blast (Space) shoots the nearest monster','Use (X or C): answer questions at a terminal, open doors, open chests, or fire your gadget','At a terminal press Blast to switch between Questions and the Shop','Terminals are safe zones. Tap the little map (top right) to see the whole base','5 right answers in a row = Energy rush: double energy for 30 seconds!'],
   pad:['left','up','down','right','pet','jump'],jumpLabel:'Blast',petLabel:'Use',topdown:true,grid:true,themed:true,
   fmt:s=>s+(s===1?' room':' rooms'),cardBtns:A.quizCardBtns,
-  opts:[{key:'reefMode',label:'Mode',items:MODES},{key:'quizLv',label:'Questions',items:A.QUIZ_LEVELS}],
+  opts:[{key:'reefMode',label:'Mode',items:MODES},...A.quizOpts()],
   thumb(c,w,h){c.fillStyle='#173c4a';c.fillRect(0,0,w,h);c.fillStyle='#2a6f8f';c.fillRect(8,8,w-16,h-16);c.fillStyle='#9aa7b4';c.fillRect(8,8,w-16,6);c.fillStyle='#ffc93c';c.fillRect(w/2-14,8,28,6);
     c.fillStyle='#7fd3c644';c.beginPath();c.arc(26,60,16,0,7);c.fill();c.fillStyle='#7fd3c6';c.fillRect(22,54,8,12);c.fillStyle='#5d9a4a';c.beginPath();c.arc(90,40,9,0,7);c.fill();c.fillStyle='#d9563c';c.beginPath();c.ellipse(70,66,8,5,0,0,7);c.fill();
     c.fillStyle='#4f8fe8';c.fillRect(96,62,10,5);c.beginPath();c.arc(94,64,5,0,7);c.fill();

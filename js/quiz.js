@@ -38,7 +38,13 @@ function mine(){const L=(A.S.myQ||[]).filter(x=>x&&x.q&&x.a);if(!L.length)return
   if(num)while(w.length<3){const v=String(n+(d%2?Math.ceil(d/2):-Math.ceil(d/2)));if(v!==it.a&&+v>=0&&!w.includes(v))w.push(v);d++;if(d>12)break}
   for(const o of others.sort(()=>Math.random()-.5))if(w.length<3&&!w.includes(o)&&(num?isFinite(+o):!isFinite(+o)))w.push(o);while(w.length<3){w.push(isFinite(n)&&it.a.trim()!==''?String(n+(d%2?d:-d)):['None of these','I\'m not sure','All of these'][w.length]);d++}
   return fromRow([it.q,it.a,...w.slice(0,3)])}
-A.quizMake=lv=>{if(lv===3)return spell();if(lv===4)return fromRow(pick('sci',SCI));if(lv===5)return fromRow(pick('ani',ANI));if(lv===6){const r=Math.random();return r<.33?spell():fromRow(r<.66?pick('sci',SCI):pick('ani',ANI))}
+// "No math" setting: find the matching picture, no reading or sums
+const PICS=['🦀','🐚','⭐','🐟','🐙','🌴','🍎','🚀','🐢','🎈','🍩','⚽','🐳','🌋','❄️','🍭'];
+function picQ(){const set=new Set();while(set.size<4)set.add(PICS[Math.floor(Math.random()*PICS.length)]);const choices=[...set],ans=choices[Math.floor(Math.random()*4)];return{q:'Find the '+ans,ans,choices,correct:choices.indexOf(ans)}}
+A.QUIZ_MATH=['With math','No math (find the picture)'];
+A.quizNoMath=()=>A.opt('quizMath')===1;
+A.quizOpts=()=>[{key:'quizMath',label:'Math',items:A.QUIZ_MATH},{key:'quizLv',label:'Questions',items:A.QUIZ_LEVELS,showIf:()=>!A.quizNoMath()}];
+A.quizMake=lv=>{if(A.quizNoMath())return picQ();if(lv===3)return spell();if(lv===4)return fromRow(pick('sci',SCI));if(lv===5)return fromRow(pick('ani',ANI));if(lv===6){const r=Math.random();return r<.33?spell():fromRow(r<.66?pick('sci',SCI):pick('ani',ANI))}
   if(lv===7){const m=mine();if(m)return m;return fromRow(pick('sci',SCI))}
   return mathQ(lv)};
 A.quizEmptyMine=()=>!(A.S.myQ||[]).some(x=>x&&x.q&&x.a);
@@ -85,5 +91,5 @@ A.editMyQuestions=done=>{const S=A.S;S.myQ=S.myQ||[];const box=document.createEl
     $('mdone').onclick=()=>{box.remove();done&&done()};
     for(const b of box.querySelectorAll('[data-del]'))b.onclick=()=>{S.myQ.splice(+b.dataset.del,1);A.save();draw()}};
   document.body.appendChild(box);draw()};
-A.quizCardBtns=[{label:'✏️ Edit my questions',run:reopen=>A.editMyQuestions(reopen)}];
+A.quizCardBtns=[{label:'✏️ Edit my questions',showIf:()=>!A.quizNoMath(),run:reopen=>A.editMyQuestions(reopen)}];
 })();

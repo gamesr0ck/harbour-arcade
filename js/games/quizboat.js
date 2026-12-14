@@ -9,7 +9,7 @@ A.register({
   blurb:'Four boats race to Treasure Island. Every right answer rows your boat forward, and a streak of right answers rows even further. A wrong answer makes you drop your oars for a moment. Every 4 right answers you choose a boost: bigger oars, a sail, a big wave, turbo and more.',
   how:['Answer with the arrow buttons (or tap an answer)','Every 4 right answers, pick a boost the same way','Streaks row further','Wrong answers make you wait a moment'],
   pad:['left','up','down','right'],topdown:true,grid:true,fmt:s=>s+(s===1?' right answer':' right answers'),
-  cardBtns:A.quizCardBtns,opts:[{key:'quizLv',label:'Questions',items:A.QUIZ_LEVELS}],
+  cardBtns:A.quizCardBtns,opts:[...A.quizOpts()],
   thumb(c,w,h){c.fillStyle='#2a8a96';c.fillRect(0,0,w,h);c.fillStyle='#ecd59c';c.beginPath();c.ellipse(w+6,h/2,26,40,0,0,7);c.fill();c.fillStyle='#4f8a3e';c.beginPath();c.arc(w-6,h/2-14,9,0,7);c.fill();
     ['#ffc93c','#e8602c','#5b7fd1','#7b9e62'].forEach((col,i)=>{const x=20+i*14,y=12+i*18;c.fillStyle=col;c.beginPath();c.moveTo(x-12,y);c.lineTo(x+12,y);c.lineTo(x+8,y+6);c.lineTo(x-8,y+6);c.fill()})},
   create(env){A.tune(RIVALS);const lv=A.opt('quizLv');
