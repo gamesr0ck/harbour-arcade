@@ -67,13 +67,22 @@ A.register({
     if(A.opt('townSave')===1||!S.town||S.town.v!==1){S.town=null;if(S.opt)S.opt.townSave=0}
     if(S.town){const t=S.town;area=AREAS[t.area]?t.area:'town';me.x=t.x;me.safeX=t.x;stage=t.stage;coins=t.coins;inv=[...t.inv];t.got.forEach(k=>got.add(k));(t.taken||[]).forEach(k=>taken.add(k))}
     function save(){if(done)return;S.town={v:1,area,x:Math.round(me.x),stage,coins,inv:[...inv],got:[...got],taken:[...taken]};A.save()}
-    const crabs={},bats={},rolls={};for(const id in AREAS)rolls[id]=[];let rollT=0;for(const [id,a] of Object.entries(AREAS)){crabs[id]=(a.crabs||[]).map(([x])=>({x,dir:Math.random()<.5?-1:1}));bats[id]=(a.bats||a.birds||[]).map(([x,y])=>({x,y,bx:x,t:Math.random()*6,bird:!!a.birds}))}
+    const crabs={},bats={},rolls={};for(const id in AREAS)rolls[id]=[];let rollT=0;for(const [id,a] of Object.entries(AREAS)){crabs[id]=(a.crabs||[]).map(([x])=>({x:x+A.rnd(-50,50),dir:Math.random()<.5?-1:1,sp:A.rnd(.8,1.25)}));bats[id]=(a.bats||a.birds||[]).map(([x,y])=>({x:x+A.rnd(-40,40),y:y+A.rnd(-15,15),bx:x+A.rnd(-40,40),t:Math.random()*6,bird:!!a.birds}))}
+    // a little different every play: weather, bonus coins and one hidden treasure chest
+    const RUN=Math.random().toString(36).slice(2,6),OUT=Object.keys(AREAS).filter(id=>!AREAS[id].inside&&!AREAS[id].dark&&!AREAS[id].clouds);
+    const WX=['clear','clear','sunset','night','snow','rain','fog'][Math.floor(Math.random()*7)];
+    const okX=(a,x)=>x>60&&x<a.w-60&&!(a.pits||[]).some(p=>x>p.x-20&&x<p.x+p.w+20)&&!(a.plats||[]).some(p=>(p.hill||p.wall)&&x>p.x-14&&x<p.x+p.w+14)&&!(a.doors||[]).some(d=>Math.abs(d.x-x)<40)&&!(a.npcs||[]).some(n=>Math.abs(n.x-x)<40);
+    const spot=a=>{for(let g=0;g<40;g++){const x=A.rnd(80,a.w-80);if(okX(a,x))return x}return null};
+    const bonus={};for(const id in AREAS)bonus[id]=[];for(let i=0;i<4;i++){const id=OUT[Math.floor(Math.random()*OUT.length)],x=spot(AREAS[id]);if(x!=null)bonus[id].push({x,key:'b'+RUN+id+i})}
+    const chest=(()=>{for(let g=0;g<10;g++){const id=OUT[Math.floor(Math.random()*OUT.length)],x=spot(AREAS[id]);if(x!=null)return{area:id,x,open:false}}return null})();
+    const flakes=Array.from({length:40},(_,i)=>({x:Math.random()*W,y:Math.random()*600,v:A.rnd(30,70),ph:Math.random()*6}));
     const A_=()=>AREAS[area];
     function go(to,x){fadeTo={to,x};fade=0}
     function arrive(){const {to,x}=fadeTo;fadeTo=null;area=to;me.x=x;me.y=Math.max(0,...(A_().plats||[]).filter(p=>(p.hill||p.wall)&&x>p.x-8&&x<p.x+p.w+8).map(p=>p.y));me.vy=0;me.vx=0;me.ground=true;me.safeX=x;me.safeY=me.y;camX=A.clamp(me.x-W/2,0,A_().w-W);fade=-.35;
       if(to==='cave'&&stage===5){stage=6;say('Gate opened! Find the glow crystal.')}
       if(to==='jbeach'&&stage===13)say('Welcome to Jungle Isle! Find Chief Koa in the jungle.');save()}
     function say(t){pops.push({txt:t,t:0})}
+    say({sunset:'A golden sunset today!',night:'It is night time. Look at the stars!',snow:'It is snowing today!',rain:'Rainy day today!',fog:'A foggy morning today!',clear:'A sunny day! Look for a hidden chest.'}[WX]);
     function lines(id){const s=stage;switch(id){
       case 'mayor':if(s===0){stage=1;return'The festival is tonight, but the lighthouse lamp went dark! Keeper Lu needs help. Baker Bea knows the town best. Go see her in the bakery.'}
         if(s===12){stage=13;return'The ship is safe! But oh no, the fireworks got wet in the storm! Only a Fire Flower from Jungle Isle can light them. Captain Gale will lend you his ship. It is at the end of the docks.'}
@@ -107,7 +116,7 @@ A.register({
     function finish(){if(done)return;S.town=null;A.save();done=true;env.finish({place:1,score:coins,cleared:true,big:'Festival saved!',title:'You are the hero of Seaside Town!',lines:[`Coins left: ${coins}`,'The whole town says thank you!'],gold:coins*2+150,delay:900})}
     const ground=(x)=>{const a=A_();return!(a.pits||[]).some(p=>x>p.x+6&&x<p.x+p.w-6)};
     return{
-      get dbg(){return{me,get area(){return area},get stage(){return stage},set stage(v){stage=v},get inv(){return inv},get coins(){return coins},get talk(){return talk},AREAS,go:(a,x)=>{area=a;me.x=x;me.y=0;me.vy=0;me.ground=true;camX=A.clamp(me.x-W/2,0,A_().w-W)}}},
+      get dbg(){return{me,WX,bonus,chest,get area(){return area},get stage(){return stage},set stage(v){stage=v},get inv(){return inv},get coins(){return coins},get talk(){return talk},AREAS,go:(a,x)=>{area=a;me.x=x;me.y=0;me.vy=0;me.ground=true;camX=A.clamp(me.x-W/2,0,A_().w-W)}}},
       update(dt){
         parts=A.stepParts(parts,dt,500);pops=pops.filter(p=>(p.t+=dt)<2.2);
         const k=env.keys,jp=env.pressed(),up=k.up&&!prev.up;prev={...k};
@@ -132,6 +141,8 @@ A.register({
         if(me.y<-140){me.x=me.safeX;me.y=me.safeY||0;me.vy=0;me.stun=.4;say(a.clouds?'Whoa! Back to the last safe spot.':a.dark?'Oops! Mind the hole.':'Splash! Jump over the water.')}
         camX+=(A.clamp(me.x-W/2,0,a.w-W)-camX)*Math.min(1,8*dt);
         // coins
+        for(const b of bonus[area]){if(got.has(b.key))continue;if(Math.abs(b.x-me.x)<16&&me.y<30){got.add(b.key);coins++;A.sfx&&A.sfx('coin');A.puff(parts,b.x-camX,gy()-14,8,'#ffc93c',90)}}
+        if(chest&&!chest.open&&chest.area===area&&Math.abs(chest.x-me.x)<22&&me.y<30){chest.open=true;coins+=5;A.sfx&&A.sfx('chest');A.puff(parts,chest.x-camX,gy()-16,24,'#ffc93c',160);say('A hidden treasure chest! +5 coins')}
         (a.coins||[]).forEach(([cx,cy],i)=>{const key=area+i;if(got.has(key))return;if(Math.abs(cx-me.x)<16&&Math.abs(cy+14-(me.y+16))<26){got.add(key);coins++;A.sfx&&A.sfx('coin');A.puff(parts,cx-camX,gy()-cy-14,8,'#ffc93c',90)}});
         // items lying around
         if(a.flour&&stage===2&&Math.abs(a.flour-me.x)<20){stage=3;inv.push('Flour');say('Got a bag of flour!')}
@@ -139,7 +150,7 @@ A.register({
         for(const it of a.items||[]){if(taken.has(it.id)||stage!==it.stage)continue;if(it.id==='idol3'&&stage<15)continue;if(Math.abs(it.x-me.x)<22&&Math.abs(it.y-me.y)<30){taken.add(it.id);inv.push(it.name);say('Got the '+it.name+'!');A.puff(parts,it.x-camX,gy()-it.y-20,18,'#ffc93c',150);
           if(it.name==='Golden idol'&&inv.filter(i=>i==='Golden idol').length>=3){stage=16;say('All 3 idols! Back to Chief Koa!')}if(it.id==='flower')stage=18;if(it.id==='bell')stage=20;save()}}
         // hazards
-        for(const c of crabs[area]){c.x+=c.dir*45*dt;if(c.x<220||c.x>a.w-40)c.dir*=-1;
+        for(const c of crabs[area]){c.x+=c.dir*45*(c.sp||1)*dt;if(c.x<220||c.x>a.w-40)c.dir*=-1;
           if(me.inv<=0&&Math.abs(c.x-me.x)<18){if(me.vy<0&&me.y>6&&me.y<30){c.flip=1.2;me.vy=jv*.55;say('Boing!')}else if(me.y<10&&!(c.flip>0)){me.vx=(me.x<c.x?-1:1)*300;me.stun=.4;me.inv=1;say('Pinch!')}}if(c.flip>0)c.flip-=dt}
         for(const b of bats[area]){b.t+=dt;b.x=b.bx+Math.sin(b.t*1.3)*70;const by=b.y+Math.sin(b.t*3)*20;if(me.inv<=0&&Math.abs(b.x-me.x)<18&&Math.abs(by-(me.y+18))<22){me.vx=(me.x<b.x?-1:1)*260;me.stun=.35;me.inv=1;say(b.bird?'Squawk! A gull!':'Eek, a bat!')}}
         if(a.rolls){rollT-=dt;if(rollT<=0){rollT=A.rnd(2.2,3.6);rolls[area].push({x:a.w+20,y:0,vy:0,r:12})}
@@ -209,6 +220,9 @@ A.register({
               ctx.fillStyle='#cfeaf5';ctx.fillRect(d.x-hw+10,G0-hh+16,24,22);ctx.fillRect(d.x+hw-34,G0-hh+16,24,22);
               if(d.mill){ctx.save();ctx.translate(d.x,G0-hh-30);ctx.rotate(tt*.8);ctx.fillStyle='#f4f1e8';for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);ctx.fillRect(-6,0,12,62)}ctx.restore()}
               ctx.font='400 13px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillStyle='#0e2f3acc';const tw=ctx.measureText(d.label).width+12;ctx.beginPath();ctx.roundRect(d.x-tw/2,G0-hh-8,tw,17,6);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(d.label,d.x,G0-hh+5);ctx.restore()}}
+          for(const b of bonus[area]){if(got.has(b.key))continue;const y=G0-14+Math.sin(tt*3+b.x)*3;ctx.fillStyle='#ffc93c';ctx.beginPath();ctx.ellipse(b.x,y,6*Math.abs(Math.cos(tt*3+b.x))+1,7,0,0,7);ctx.fill();ctx.fillStyle='#fff3b8';ctx.fillRect(b.x-1,y-4,2,3)}
+          if(chest&&chest.area===area){const x=chest.x;ctx.fillStyle='#8a5a2b';ctx.fillRect(x-14,G0-18,28,18);ctx.fillStyle='#a8703a';if(chest.open){ctx.fillRect(x-14,G0-30,28,6)}else{ctx.beginPath();ctx.ellipse(x,G0-18,14,8,0,Math.PI,0);ctx.fill()}ctx.fillStyle='#ffc93c';ctx.fillRect(x-14,G0-13,28,3);ctx.fillRect(x-2,G0-17,4,6);
+            if(!chest.open){const g=ctx.createRadialGradient(x,G0-14,2,x,G0-14,30);g.addColorStop(0,'#ffe48a55');g.addColorStop(1,'#ffe48a00');ctx.fillStyle=g;ctx.fillRect(x-30,G0-44,60,60)}}
           (a.coins||[]).forEach(([cx,cy],i)=>{if(got.has(area+i))return;const y=G0-cy-14+Math.sin(tt*3+i)*3;ctx.fillStyle='#ffc93c';ctx.beginPath();ctx.ellipse(cx,y,6*Math.abs(Math.cos(tt*3+cx))+1,7,0,0,7);ctx.fill();ctx.fillStyle='#fff3b8';ctx.fillRect(cx-1,y-4,2,3)});
           for(const it of a.items||[]){if(taken.has(it.id))continue;const x=it.x,y=G0-it.y-22+Math.sin(tt*2+x)*4;ctx.globalAlpha=stage===it.stage?1:.35;
             if(it.name==='Golden idol'){ctx.shadowColor='#ffe48a';ctx.shadowBlur=14;ctx.fillStyle='#ffc93c';ctx.beginPath();ctx.roundRect(x-8,y-12,16,22,5);ctx.fill();ctx.beginPath();ctx.arc(x,y-14,7,0,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#a8821f';ctx.fillRect(x-4,y-16,2,2);ctx.fillRect(x+2,y-16,2,2);ctx.fillRect(x-3,y-11,6,1.5)}
@@ -226,6 +240,14 @@ A.register({
           if(want){ctx.fillStyle='#ffc93c';ctx.font='400 26px "Lilita One",sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0e2f3a';ctx.strokeText('!',n.x,G0-(n.y||0)-56+Math.sin(tt*5)*3);ctx.fillText('!',n.x,G0-(n.y||0)-56+Math.sin(tt*5)*3)}}
         if(!(me.inv>0&&Math.floor(tt*12)%2)){ctx.save();ctx.translate(me.x,G0-me.y);ctx.scale(1.3,1.3);if(me.stun>0)ctx.rotate(Math.sin(tt*30)*.12);A.drawAvatar(ctx,env.look,me.face,me.sq);ctx.restore()}
         ctx.restore();
+        if(!a.inside&&!a.dark&&WX!=='clear'){ctx.save();
+          if(WX==='sunset'){ctx.fillStyle='rgba(255,120,60,.16)';ctx.fillRect(0,0,W,vh)}
+          else if(WX==='night'){ctx.fillStyle='rgba(10,20,60,.38)';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#fff';for(let i=0;i<30;i++){ctx.globalAlpha=.4+.4*Math.sin(tt*2+i);ctx.fillRect((i*97+(-camX*.05))%W+(i*97-camX*.05<0?W:0),(i*53)%(G0*.6),1.6,1.6)}ctx.globalAlpha=1;
+            const px=me.x-camX,py=G0-me.y-20,g=ctx.createRadialGradient(px,py,40,px,py,200);g.addColorStop(0,'rgba(255,240,180,.16)');g.addColorStop(1,'rgba(255,240,180,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,vh)}
+          else if(WX==='fog'){const g=ctx.createLinearGradient(0,G0-160,0,G0);g.addColorStop(0,'rgba(235,240,245,0)');g.addColorStop(1,'rgba(235,240,245,.5)');ctx.fillStyle=g;ctx.fillRect(0,G0-160,W,vh-G0+160)}
+          else{const snow=WX==='snow';ctx.fillStyle=snow?'#ffffff':'#bfe9ee';ctx.strokeStyle='#bfe9eeaa';ctx.lineWidth=1.2;for(const f of flakes){const y=(f.y+tt*(snow?f.v:f.v*6))%(G0+10),x=((f.x+Math.sin(tt+f.ph)*(snow?12:0)-camX*.2+(snow?0:-tt*40))%W+W)%W;
+              if(snow){ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(x,y,1.8,0,7);ctx.fill()}else{ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3,y+10);ctx.stroke()}}ctx.globalAlpha=1;if(!snow){ctx.fillStyle='rgba(40,60,80,.12)';ctx.fillRect(0,0,W,vh)}}
+          ctx.restore()}
         if(a.dark){const px=me.x-camX,py=G0-me.y-20,g=ctx.createRadialGradient(px,py,60,px,py,280);g.addColorStop(0,'#00000000');g.addColorStop(1,'#00000080');ctx.fillStyle=g;ctx.fillRect(0,0,W,vh)}
         A.drawParts(ctx,parts);
         // goal + bag
