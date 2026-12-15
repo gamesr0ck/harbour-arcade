@@ -159,7 +159,7 @@ A.register({
     const nearTerm=()=>terms.find(t=>Math.abs(t.y-me.y)<50&&Math.hypot(t.x-me.x,t.y-me.y)<40);
     const gateNear=()=>gates.find(g=>!g.open&&Math.abs(me.x-(g.x+g.w/2))<(g.vert?46:50)&&Math.abs(me.y-(g.y+g.h/2))<(g.vert?50:46));
     const switchesOf=r=>items.filter(i=>i.k==='switch'&&i.r===r);
-    function codeQuiz(){const set=new Set([code]);while(set.size<4)set.add([0,1,2].map(()=>SYM[Math.floor(Math.random()*4)]).join(''));const choices=[...set].sort(()=>Math.random()-.5);return{q:'Which code opens the door?',ans:code,choices,correct:choices.indexOf(code)}}
+    function codeQuiz(){const set=new Set([code]);while(set.size<4)set.add([0,1,2].map(()=>SYM[Math.floor(Math.random()*4)]).join(''));const choices=[...set].sort(()=>Math.random()-.5);return{q:'Which code opens the door?',ans:code,choices,correct:choices.indexOf(code),noType:true}}
     const upCost=lv=>cost(15+10*lv);
     function shopRows(){const r=[{kind:'up',of:'bl',id:'basic'}];for(const id of ['spray','zapper','mortar','rainbow']){if(id==='rainbow'&&!me.own.rainbow)continue;r.push({kind:'bl',id});if(me.own[id])r.push({kind:'up',of:'bl',id})}
       for(const id of Object.keys(GD)){r.push({kind:'gd',id});if(me.gown[id])r.push({kind:'up',of:'gd',id})}if(!me.flash)r.push({kind:'tool',id:'flash'});return r}
@@ -182,6 +182,7 @@ A.register({
       else{streak=0;pop('Not quite!','#ff8fb1');A.sfx&&A.sfx('hit')}fb={pick:i,ok,t:ok?.4:1.2}}
     function respawn(){me.hp=me.max;me.rev=0;const r=me.koF;me.x=start.x;me.y=roomTop(r)+RH-50;say('Back in action!')}
     return{
+      typeOn(){return!!(ui&&ui.kind==='quiz'&&quiz&&!fb&&!quiz.noType)},
       get dbg(){return{me,pals,foes,gates,terms,pads,items,code,solid,NR,RH,RW,roomTop,start,get ui(){return ui},get quiz(){return quiz},get room(){return room},get fb(){return fb},get lives(){return lives},
         answer:i=>answer(i),tp:(x,y)=>{me.x=x;me.y=y},use:()=>{forceUse=true},buy:i=>buy(shopRows()[i]),rows:()=>shopRows(),openMap:()=>{ui={kind:'map'}},near:()=>nearest(me,BL[me.bl].range,BL[me.bl].lob),blocked}},
       update(dt){
@@ -196,8 +197,8 @@ A.register({
           env.taps.push(...rest);
           if(ui.kind!=='code'&&jp){ui.kind=ui.kind==='quiz'?'shop':'quiz';sel=0}
           if(ui.kind==='shop'){const rows=shopRows();if(env.hit('up'))sel=(sel+rows.length-1)%rows.length;if(env.hit('down'))sel=(sel+1)%rows.length;if(env.hit('right')||env.hit('left'))buy(rows[sel]);env.taps.length=0}
-          else{if(fb){fb.t-=dt;if(fb.t<=0){fb=null;quiz=ui&&ui.kind==='code'?codeQuiz():A.quizMake(lv)}env.taps.length=0}else{const i=A.quizInput(env,qPrev,rects);if(i>=0)answer(i)}}
-          if(ui&&(use||(ui.kind==='code'?!gateNear():!nearTerm()))){ui=null;quiz=null;fb=null}
+          else{if(fb){fb.t-=dt;if(fb.t<=0){fb=null;quiz=ui&&ui.kind==='code'?codeQuiz():A.quizMake(lv)}env.taps.length=0}else{let i=A.quizTyped(quiz);if(i<0)i=A.quizInput(env,qPrev,rects);if(i>=0)answer(i)}}
+          if(ui&&(use||(ui.kind==='code'?!gateNear():!nearTerm()))){ui=null;quiz=null;fb=null;A.quizType.buf=''}
           // friends answer too while you're at a terminal
           if(ui&&ui.kind!=='code')for(const p of pals){if(p.down>0)continue;p.ansT-=dt;if(p.ansT<=0){p.ansT=A.rnd(2.4,3.6);if(Math.random()<.75){const e=3*(rush>0?2:1);me.energy+=e;pop(`${p.name} answered! +${e}`,'#bfe9ee')}}}
           qPrev={...k};time+=dt;rush=Math.max(0,rush-dt);stepWorld(dt,false);return}
@@ -392,7 +393,7 @@ A.register({
         ctx.textAlign='center';ctx.fillStyle='#ffe48a';ctx.font='800 12px Nunito,sans-serif';ctx.font="800 11px Nunito,sans-serif";ctx.fillText(`⚡ ${me.energy} · ▲▼ pick · ▶ buy or equip · Blast: questions`,W/2,vh-16);return}
       ctx.fillStyle='#7fd3c6';ctx.font='400 16px "Lilita One",sans-serif';const e=EA*(rush>0?2:1);
       ctx.fillText(ui.kind==='code'?'Door code: pick the right symbols':`+${e} energy per right answer${rush>0?' (RUSH!)':''}  ·  🔥 ${streak}/5`,W/2,ui.kind==='code'?60:94);
-      rects=A.drawQuiz(ctx,quiz,20,ui.kind==='code'?76:104,W-40,Math.min(300,vh-190),fb);ctx.fillStyle='#ffe48a';ctx.font='800 13px Nunito,sans-serif';ctx.fillText(ui.kind==='code'?'Use (X) to close':`Team ⚡ ${me.energy}   Blast: shop · Use (X): close`,W/2,vh-16)}
+      rects=A.drawQuiz(ctx,quiz,20,ui.kind==='code'?76:104,W-40,Math.min(300,vh-190),fb);if(!fb&&ui.kind!=='code')A.drawQuizType(ctx,quiz,20,104+Math.min(300,vh-190)+12,W-40);ctx.fillStyle='#ffe48a';ctx.font='800 13px Nunito,sans-serif';ctx.fillText(ui.kind==='code'?'Use (X) to close':`Team ⚡ ${me.energy}   Blast: shop · Use (X): close`,W/2,vh-16)}
     function spawn(k,x,y,f){if(solid(x,y,14)||cellOf({x,y})!==cellOf(f)){x=f.x;y=f.y+30}const n=mkFoe(k,x,y,f.r);foes.push(n);return n}
     function stepWorld(dt,live){
       // vines hurt and slow

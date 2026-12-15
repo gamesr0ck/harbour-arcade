@@ -40,7 +40,7 @@ function mine(){const L=(A.S.myQ||[]).filter(x=>x&&x.q&&x.a);if(!L.length)return
   return fromRow([it.q,it.a,...w.slice(0,3)])}
 // "No math" setting: find the matching picture, no reading or sums
 const PICS=['🦀','🐚','⭐','🐟','🐙','🌴','🍎','🚀','🐢','🎈','🍩','⚽','🐳','🌋','❄️','🍭'];
-function picQ(){const set=new Set();while(set.size<4)set.add(PICS[Math.floor(Math.random()*PICS.length)]);const choices=[...set],ans=choices[Math.floor(Math.random()*4)];return{q:'Find the '+ans,ans,choices,correct:choices.indexOf(ans)}}
+function picQ(){const set=new Set();while(set.size<4)set.add(PICS[Math.floor(Math.random()*PICS.length)]);const choices=[...set],ans=choices[Math.floor(Math.random()*4)];return{q:'Find the '+ans,ans,choices,correct:choices.indexOf(ans),noType:true}}
 A.QUIZ_MATH=['With math','No math (find the picture)'];
 A.quizMath=lv=>mathQ(Math.max(0,Math.min(2,lv|0)));
 A.quizNoMath=()=>A.opt('quizMath')===1;
@@ -73,6 +73,17 @@ A.drawQuiz=(ctx,Q,x,y,w,h,fb)=>{ // fb: {pick, ok, t} feedback after an answer
     ctx.fillStyle='#fff';ctx.textAlign='center';fitText(ctx,String(Q.choices[i]),r.x+r.w/2,r.y+r.h/2,r.w-14,28,12)});
   if(fb){ctx.font='400 30px "Lilita One",sans-serif';ctx.lineWidth=5;ctx.strokeStyle='#0e2f3a';const t=fb.ok?'Correct!':'The answer was '+Q.ans;let fs=30;while(fs>14){ctx.font=`400 ${fs}px "Lilita One",sans-serif`;if(ctx.measureText(t).width<w)break;fs-=2}ctx.strokeText(t,x+w/2,y+h/2+48);ctx.fillStyle=fb.ok?'#7ee08a':'#ff8fb1';ctx.fillText(t,x+w/2,y+h/2+48)}
   ctx.restore();return rs};
+// Typed answers: the shell fills A.quizType.buf while a game says typing is on; Enter sets .enter.
+A.quizType={buf:'',enter:false};
+const norm=v=>String(v).trim().toLowerCase().replace(/\s+/g,' ');
+// returns the picked choice index once Enter is pressed (a wrong index if the typed answer matches none), else -1
+A.quizTyped=Q=>{const T=A.quizType;if(!T.enter)return-1;T.enter=false;const t=norm(T.buf);T.buf='';if(!t||!Q||Q.noType)return-1;
+  let i=Q.choices.findIndex(c=>norm(c)===t);if(i<0&&t!==''&&!isNaN(+t))i=Q.choices.findIndex(c=>String(c).trim()!==''&&+c===+t);
+  if(i<0)i=Q.correct===0?1:0;return i};
+A.drawQuizType=(ctx,Q,x,y,w)=>{if(!Q||Q.noType)return;const T=A.quizType,blink=Math.floor(performance.now()/450)%2;ctx.save();
+  ctx.fillStyle='#fffaf1';ctx.beginPath();ctx.roundRect(x,y,w,34,10);ctx.fill();ctx.strokeStyle='#e8602c';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.textAlign='left';ctx.font='800 16px Nunito,sans-serif';if(T.buf){ctx.fillStyle='#0e2f3a';ctx.fillText(T.buf+(blink?'|':''),x+12,y+23)}else{ctx.fillStyle='#9aa7b4';ctx.fillText((blink?'|':' ')+' Type your answer and press Enter',x+10,y+23)}
+  ctx.restore()};
 // read an answer from arrow keys (edge) or taps on the rects; returns choice index or -1
 A.quizInput=(env,prev,rects)=>{const k=env.keys;for(let i=0;i<4;i++){const key=A.QUIZ_KEYS[i];if(env.hit?env.hit(key):(k[key]&&!prev[key])){for(const o of A.QUIZ_KEYS)env.hit&&env.hit(o);return i}}
   for(const t of env.taps.splice(0)){for(let i=0;i<4;i++){const r=rects&&rects[i];if(r&&t.x>=r.x&&t.x<=r.x+r.w&&t.y>=r.y&&t.y<=r.y+r.h)return i}}return-1};

@@ -193,6 +193,11 @@ addEventListener('keydown',e=>{
   if((e.code==='Space'||e.code==='Enter')&&card.classList.contains('arming')){e.preventDefault();return}
   if(e.code==='KeyP'||e.code==='Escape'){state==='paused'?resume():pause();return}
   if(state!=='play')return;
+  // typed quiz answers (games that say typeOn()): letters/numbers go into the answer box, Enter submits
+  if(inst&&inst.typeOn&&inst.typeOn()&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const T=A.quizType;
+    if(e.key==='Enter'){e.preventDefault();if(!e.repeat)T.enter=true;return}
+    if(e.key==='Backspace'){e.preventDefault();T.buf=T.buf.slice(0,-1);return}
+    if(e.key.length===1&&/[\w .,'\-\/:]/.test(e.key)&&(T.buf||!/[ xXcC]/.test(e.key))){e.preventDefault();if(T.buf.length<24)T.buf+=e.key;return}}
   if(twoKey(e,true))return;
   if(e.code==='Enter'||e.code==='Tab'){e.preventDefault();return}
   if(def.gridKeys){const gi=['KeyQ','KeyW','KeyE','KeyA','KeyS','KeyD','KeyZ','KeyX','KeyC'].indexOf(e.code);const ni=['Numpad7','Numpad8','Numpad9','Numpad4','Numpad5','Numpad6','Numpad1','Numpad2','Numpad3'].indexOf(e.code);const c=gi>=0?gi:ni;if(c>=0){e.preventDefault();if(!e.repeat)env.taps.push({cell:c});return}}
