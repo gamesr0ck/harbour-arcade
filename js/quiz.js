@@ -80,6 +80,12 @@ const norm=v=>String(v).trim().toLowerCase().replace(/\s+/g,' ');
 A.quizTyped=Q=>{const T=A.quizType;if(!T.enter)return-1;T.enter=false;const t=norm(T.buf);T.buf='';if(!t||!Q||Q.noType)return-1;
   let i=Q.choices.findIndex(c=>norm(c)===t);if(i<0&&t!==''&&!isNaN(+t))i=Q.choices.findIndex(c=>String(c).trim()!==''&&+c===+t);
   if(i<0)i=Q.correct===0?1:0;return i};
+// type-only questions: just the question, a big answer box and feedback
+A.drawQuizTypeOnly=(ctx,Q,x,y,w,fb)=>{ctx.save();ctx.fillStyle='#fffaf1';ctx.beginPath();ctx.roundRect(x,y,w,90,14);ctx.fill();ctx.strokeStyle='#0e2f3a';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.fillStyle='#0e2f3a';ctx.textAlign='center';fitText(ctx,Q.q,x+w/2,y+45,w-20,36,15);ctx.restore();
+  if(!fb){ctx.save();ctx.translate(0,0);A.drawQuizType(ctx,Q,x,y+110,w);ctx.fillStyle='#bfe9ee';ctx.font='800 12px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Type answers only: +2 bonus energy for each right answer',x+w/2,y+166);ctx.restore();return}
+  ctx.save();ctx.textAlign='center';const t=fb.ok?'Correct!':'The answer was '+Q.ans;let fs=30;while(fs>14){ctx.font=`400 ${fs}px "Lilita One",sans-serif`;if(ctx.measureText(t).width<w)break;fs-=2}
+  ctx.lineWidth=5;ctx.strokeStyle='#0e2f3a';ctx.strokeText(t,x+w/2,y+140);ctx.fillStyle=fb.ok?'#7ee08a':'#ff8fb1';ctx.fillText(t,x+w/2,y+140);ctx.restore()};
 A.drawQuizType=(ctx,Q,x,y,w)=>{if(!Q||Q.noType)return;const T=A.quizType,blink=Math.floor(performance.now()/450)%2;ctx.save();
   ctx.fillStyle='#fffaf1';ctx.beginPath();ctx.roundRect(x,y,w,34,10);ctx.fill();ctx.strokeStyle='#e8602c';ctx.lineWidth=2.5;ctx.stroke();
   ctx.textAlign='left';ctx.font='800 16px Nunito,sans-serif';if(T.buf){ctx.fillStyle='#0e2f3a';ctx.fillText(T.buf+(blink?'|':''),x+12,y+23)}else{ctx.fillStyle='#9aa7b4';ctx.fillText((blink?'|':' ')+' Type your answer and press Enter',x+10,y+23)}

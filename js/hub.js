@@ -49,14 +49,14 @@ function renderFaces(){
 }
 function renderHats(){
   const box=$('hats');
-  box.innerHTML=A.HATS.map(h=>{const lock=h.lv&&A.level()<h.lv,own=S.owned.includes(h.id)||(h.lv&&!lock),on=S.look.hat===h.id,afford=S.gold>=h.cost&&!lock;
-    const note=on?'Wearing':own?'Owned':lock?`Reach level ${h.lv}`:`Buy for ${h.cost} gold`;
+  box.innerHTML=A.HATS.map(h=>{const lock=h.lv&&A.level()<h.lv||h.earn&&!S.owned.includes(h.id),own=S.owned.includes(h.id)||(h.lv&&!lock),on=S.look.hat===h.id,afford=S.gold>=h.cost&&!lock;
+    const note=on?'Wearing':own?'Owned':lock?(h.earn&&!h.lv?h.earn:`Reach level ${h.lv}`):`Buy for ${h.cost} gold`;
     return`<button data-h="${h.id}" aria-pressed="${on}" class="${own?'':'buy'}" ${!own&&!afford?'disabled':''}><canvas></canvas>${h.name}<em>${note}</em></button>`}).join('');
   for(const b of box.children){
     const cv=b.querySelector('canvas'),d=fitCanvas(cv,60,46),c=cv.getContext('2d');
     c.setTransform(d*1.5,0,0,d*1.5,0,0);c.translate(20,30);A.drawAvatar(c,{...S.look,hat:b.dataset.h,pet:'none'},1,0,false);
     b.onclick=()=>{const h=A.HATS.find(x=>x.id===b.dataset.h);
-      if(h.lv){if(A.level()<h.lv)return}else if(!S.owned.includes(h.id)){if(S.gold<h.cost)return;S.gold-=h.cost;S.owned.push(h.id);A.sfx('buy')}
+      if(h.earn&&!S.owned.includes(h.id))return;if(h.lv){if(A.level()<h.lv)return}else if(!S.owned.includes(h.id)){if(S.gold<h.cost)return;S.gold-=h.cost;S.owned.push(h.id);A.sfx('buy')}
       S.look.hat=h.id;A.save();renderAll()};
   }
 }
