@@ -15,7 +15,7 @@ A.register({
   blurb:'Run across the warehouse roofs on your own, or race Pip, Marlo and Juno to the 300 m flag. Jump the gaps, slide under washing lines and signs, stomp pigeons, and watch out for swinging crane hooks.',
   how:['Jump with Space, W, Up or tap the screen. You get a free double jump in the air','Slide with Down or S (the ▼ button) to get under washing lines, signs and crane hooks','Run into a chimney or a roof wall and you grab on for a moment: jump to wall-jump over it','Land on pigeons for a coin. Grappling hook and Jetpack from the shop save you from gaps'],
   pad:['down','jump'],tapJump:true,fmt:s=>s+' m',
-  opts:[{key:'runMode',label:'How do you want to run?',items:MODES}],
+  opts:[{key:'runMode',label:'How do you want to run?',items:MODES},{key:'runObs',label:'Which obstacles? (tap to turn on or off)',multi:true,items:['Chimneys','Washing lines','Signs','Pigeons','Crane hooks','Wide gaps']}],
   cpuIf:()=>A.opt('runMode')===1,
   thumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#2b2a5c');g.addColorStop(1,'#c46a8a');c.fillStyle=g;c.fillRect(0,0,w,h);
     c.fillStyle='#fff1c4';c.beginPath();c.arc(w-22,18,9,0,7);c.fill();
@@ -35,14 +35,15 @@ A.register({
     function addRoof(){
       const L=roofs[roofs.length-1],s=Math.max(speed,200)+60,air=2*BASEJ/G;nRoof++;
       const y=A.clamp(L.y+Math.round(A.rnd(-50,45)),-70,60),up=L.y-y;
-      let gmax=s*air*.62;if(up>0)gmax*=1-up/160;
+      let gmax=s*air*.62;if(up>0)gmax*=1-up/160;if(!A.optOn('runObs',5))gmax=Math.min(gmax,70);
       const gap=Math.round(A.rnd(34,Math.max(46,Math.min(gmax,190)))),w=Math.round(A.rnd(170,420));
       const R={x:L.x+L.w+gap,y,w,c:ROOF[Math.random()*ROOF.length|0]};roofs.push(R);
       for(let i=0;i<5;i++){const k=i/4;gold.push({x:L.x+L.w-12+(gap+24)*k,y:Math.min(L.y,R.y)-34-Math.sin(k*Math.PI)*44,got:false})}
       // up to two things on each roof, 90 px in from either end and 150 px apart
       const n=nRoof<2?0:w>300&&Math.random()<.55?2:1;let x0=R.x+90;
       for(let k=0;k<n;k++){const room=R.x+w-70-x0;if(room<40)break;const x=Math.round(x0+A.rnd(0,Math.min(room,n===2&&k===0?room/2-40:room)));
-        const kind=nRoof<4?['chim','chim','line'][Math.random()*3|0]:['chim','chim','line','sign','pigeon','crane'][Math.random()*6|0];
+        const OB=['chim','line','sign','pigeon','crane'],ok=OB.filter((o,i)=>A.optOn('runObs',i)),early=ok.filter(o=>o==='chim'||o==='line'),pool=nRoof<4&&early.length?early:ok;if(!pool.length)break;
+        const kind=pool[Math.random()*pool.length|0];
         if(kind==='chim'){const cw=Math.round(A.rnd(20,30)),ch=Math.round(A.rnd(22,40));chims.push({x,y:R.y-ch,w:cw,h:ch});if(Math.random()<.6)gold.push({x:x+cw/2,y:R.y-ch-30,got:false})}
         else if(kind==='line')haz.push({kind,x,w:84,top:R.y-24,bot:R.y-15,base:R.y,hit:new Set()});
         else if(kind==='sign')haz.push({kind,x,w:32,top:R.y-62,bot:R.y-16,base:R.y,hit:new Set(),txt:['FISH','ICE','NETS','INN'][Math.random()*4|0]});

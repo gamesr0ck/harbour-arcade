@@ -39,6 +39,8 @@ A.adjustSkill=(id,place)=>{if(!A.diffAuto(id)||!place)return null;const from=A.s
 const TUNE={pace:'s',rate:'s',aggr:'s',see:'s',depth:'s',think:'t',react:'t',err:'e',jerr:'e',aim:'e',jumpy:'e'};
 A.tune=(R,map)=>{const m=A.cpu();for(const r of R){if(!r._b)r._b={...r};for(const k in r._b){const kind=(map&&map[k])||TUNE[k];if(!kind)continue;const v=r._b[k],x=m[kind];r[k]=Array.isArray(v)?v.map(y=>y*x):v*x}}return R};
 A.opt=k=>(S.opt&&S.opt[k])|0;
+// multi-pick options (opts item with multi:true): S.opt[key] is a bitmask of items turned OFF, so everything starts on
+A.optOn=(k,i)=>!((A.opt(k)>>i)&1);
 A.boardSize=k=>Math.max(0,Math.min(2,(S.size&&S.size[k])|0));
 A.applyPad=()=>document.body.classList.toggle('padoff',!S.pad);
 A.save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};

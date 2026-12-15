@@ -57,7 +57,7 @@ A.open=(id,picked)=>{
     +(two?`<p class="twohint">Player 1 is you (${def.topdown||def.id==='pong'?'bottom':'left'}): arrow keys + Enter or M. Player 2 (${def.topdown||def.id==='pong'?'top':'right'}): W A S D + Space. Or use the buttons: Player 2's are above the game.</p>`:'')
     +(def.modes&&!A.seq?`<div class="modes">${def.modes.map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===def.id}">${l}</button>`).join('')}</div>`:'')
     +(def.sizes?`<div class="sizelbl">${def.sizeLabel||'Board size'}</div><div class="modes">${def.sizes.map(([s,l],i)=>`<button data-s="${i}" aria-pressed="${i===A.boardSize(def.sizeKey||def.id)}">${l}</button>`).join('')}</div>`:'')
-    +(def.opts&&!A.seq?def.opts.filter(o=>!o.showIf||o.showIf()).map(o=>`<div class="sizelbl">${o.label}</div><div class="modes">${o.items.map((l,i)=>`<button data-o="${o.key}" data-oi="${i}" aria-pressed="${i===A.opt(o.key)}">${l}</button>`).join('')}</div>`).join(''):'')
+    +(def.opts&&!A.seq?def.opts.filter(o=>!o.showIf||o.showIf()).map(o=>`<div class="sizelbl">${o.label}</div><div class="modes">${o.items.map((l,i)=>`<button data-o="${o.key}" data-oi="${i}"${o.multi?' data-multi="1"':''} aria-pressed="${o.multi?A.optOn(o.key,i):i===A.opt(o.key)}">${o.multi?(A.optOn(o.key,i)?'✓ ':'✗ '):''}${l}</button>`).join('')}</div>`).join(''):'')
     +(cpuG&&!two&&(!def.cpuIf||def.cpuIf())?(()=>{const au=A.diffAuto(def.id),sk=A.skillOf(def.id),g=au?A.cpuAt(sk).g:A.CPU_LV[A.cpuLvOf(def.id)][1].g;return `<div class="sizelbl">How good are the CPUs?</div><div class="modes"><button data-auto="1" aria-pressed="${au}">Match my level</button><button data-auto="0" aria-pressed="${!au}">Play for fun</button></div>`
       +(au?`<div class="sizelbl">CPUs now: ${A.skillName(sk)}. They get harder when you win and easier when you lose.</div>`:`<div class="sizelbl">Stays the same:</div><div class="modes">${A.CPU_LV.map(([l],i)=>`<button data-c="${i}" aria-pressed="${i===A.cpuLvOf(def.id)}">${l}</button>`).join('')}</div>`)
       +`<div class="sizelbl">Gold ×${(+g).toFixed(2).replace(/\.?0+$/,'')}</div>`})():'')
@@ -75,7 +75,7 @@ A.open=(id,picked)=>{
   for(const b of card.querySelectorAll('[data-math]'))b.onclick=()=>{A.S.mathOn=b.dataset.math==='1';A.save();A.renderAll&&A.renderAll();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-mlv]'))b.onclick=()=>{A.S.mathLv=+b.dataset.mlv;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-cb]'))b.onclick=()=>def.cardBtns[+b.dataset.cb].run(()=>A.open(def.id,true));
-  for(const b of card.querySelectorAll('[data-o]'))b.onclick=()=>{A.S.opt=A.S.opt||{};A.S.opt[b.dataset.o]=+b.dataset.oi;A.save();A.open(def.id,true)};
+  for(const b of card.querySelectorAll('[data-o]'))b.onclick=()=>{A.S.opt=A.S.opt||{};A.S.opt[b.dataset.o]=b.dataset.multi?(A.opt(b.dataset.o)^(1<<+b.dataset.oi)):+b.dataset.oi;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-s]'))b.onclick=()=>{A.S.size=A.S.size||{};A.S.size[def.sizeKey||def.id]=+b.dataset.s;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-m]'))b.onclick=()=>{if(b.dataset.m===def.id)return;const g=def.modes[0][0];A.S.mode=A.S.mode||{};A.S.mode[g]=b.dataset.m;A.save();A.open(b.dataset.m,true)};
 };
