@@ -29,7 +29,11 @@ const SFX={
   go:()=>{tone(523,.12,'square',.2);tone(784,.25,'square',.22,0,.12)},
   boom:()=>{noise(.3,.4);tone(110,.3,'sine',.45,-60)},
   splash:()=>noise(.2,.16),
-  stomp:()=>{tone(220,.1,'square',.22,240);tone(440,.12,'square',.16,0,.06)}
+  stomp:()=>{tone(220,.1,'square',.22,240);tone(440,.12,'square',.16,0,.06)},
+  door:()=>{noise(.15,.18);tone(260,.18,'sawtooth',.14,180)},
+  alarm:()=>[880,660,880,660].forEach((f,i)=>tone(f,.14,'square',.16,0,i*.15)),
+  zap:()=>tone(1200,.06,'square',.08,-700),
+  page:()=>{noise(.1,.08);tone(700,.08,'triangle',.15,200)}
 };
 let lastS={};
 A.sfx=n=>{if(S.mute||!SFX[n])return;const now=performance.now();if(now-(lastS[n]||0)<(n==='coin'?70:40))return;lastS[n]=now;try{SFX[n]()}catch(e){}};
@@ -41,7 +45,7 @@ const puff0=A.puff;A.puff=(arr,x,y,n,c,sp)=>{if(A.curId&&GOLDS.includes(c)&&n<=1
 const SCALE=[0,2,4,7,9],CH=[[0,4,7],[9,12,16],[5,9,12],[7,11,14]];
 let musT=0,step=0,musOn=false,mode='hub';
 function midi(n){return 440*Math.pow(2,(n-69)/12)}
-function musicTick(){const c=ac;if(!c||!musOn)return;const bpm=mode==='play'?132:100,sl=60/bpm/2;
+function musicTick(){const c=ac;if(!c||!musOn)return;const bpm=mode==='boss'?172:mode==='play'?132:100,sl=60/bpm/2;
   while(musT<c.currentTime+.25){const bar=Math.floor(step/8)%4,ch=CH[bar],s=step%8,root=48+ch[0];
     if(s===0||s===4)tone(midi(root-12),sl*1.8,'triangle',.5,0,musT-c.currentTime,musG);
     if(s%2===0)tone(midi(60+ch[(s/2)%3]),sl*.9,'square',.12,0,musT-c.currentTime,musG);

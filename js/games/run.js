@@ -165,6 +165,7 @@ A.register({
       },
       hud(){const h=race?[['place',['1st','2nd','3rd','4th'][place?place-1:all.filter(r=>r!==me&&(r.fin&&!me.fin||!r.fin&&r.x>me.x)).length]],['to go',Math.max(0,Math.ceil((FIN-me.x)/PX))+' m']]:[['coins',String(coins)],['distance',Math.floor(me.dist/PX)+' m']];
         if(st.hook&&st.jet)h.push(['hook · jet',hooks+' · '+jets]);else if(st.hook)h.push(['hooks',String(hooks)]);else if(st.jet)h.push(['jets',String(jets)]);return h},
+      canMath(){return !!me.ground&&!me.vault&&!me.cling},
       get dbg(){return{me,cpus,roofs,chims,haz,race,get hooks(){return hooks},get jets(){return jets},get done(){return done},get place(){return place},grapple:()=>grapple(me),auto(ai){me.ai=ai;me.bot=true}}},
       draw(ctx,vh){
         const base=vh*.64;

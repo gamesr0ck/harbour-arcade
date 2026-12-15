@@ -114,7 +114,7 @@ const mathOn=()=>!!A.S.mathOn&&!isTwo()&&!!def&&!(def.opts&&def.opts.some(o=>o.k
 function mathReset(){mathQ=null;mathFb=null;mathT=8;mathGold=0;mathRight=0;mathAsked=0}
 function mathAnswer(i){if(!mathQ||mathFb)return;const ok=i===mathQ.correct;mathAsked++;if(ok){mathRight++;mathGold+=3;A.sfx&&A.sfx('coin')}else A.sfx&&A.sfx('hit');mathFb={pick:i,ok,t:ok?.7:1.6}}
 function mathStep(dt){if(!mathOn())return false;
-  if(!mathQ){mathT-=dt;if(mathT>0)return false;mathQ=A.quizMath(A.S.mathLv||0);mathFb=null;clearKeys();return true}
+  if(!mathQ){mathT-=dt;if(mathT>0)return false;if(inst&&inst.canMath&&!inst.canMath())return false;mathQ=A.quizMath(A.S.mathLv||0);mathFb=null;clearKeys();return true}
   if(mathFb){mathFb.t-=dt;if(mathFb.t<=0){mathQ=null;mathFb=null;mathT=30;clearKeys();last=performance.now()}return true}
   // pad buttons: up/left/right/down pick that answer; Jump picks the top one if the game has no up button
   const P={up:0,left:1,right:2,down:3};for(const k in P)if(HIT[k]){HIT[k]=false;mathAnswer(P[k]);return true}

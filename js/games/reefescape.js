@@ -12,71 +12,93 @@ const BL={
 const GD={slow:{name:'Slow zapper',desc:'Slows monsters near you',cost:20,cd:12,icon:'❄️'},shield:{name:'Shield bubble',desc:'No damage for 4 seconds',cost:25,cd:15,icon:'🛡️'},speed:{name:'Speed boost',desc:'Run fast for 4 seconds',cost:15,cd:10,icon:'💨'}};
 const PADS={dmg:{name:'Blaster power up',cost:20,lbl:'POWER'},hp:{name:'Max health +40',cost:25,lbl:'HEALTH'},rate:{name:'Faster blasting',cost:30,lbl:'SPEED'}};
 const KEYC={blue:'#4f8fe8',gold:'#ffc93c'},SYM=['🐚','⭐','🐟','🦀'];
-const FOE={crab:{hp:5,r:12},weed:{hp:8,r:14},turtle:{hp:10,r:14},jelly:{hp:3,r:11},pincher:{hp:90,r:24},boss:{hp:260,r:34}};
+const FOE={crab:{hp:5,r:12},weed:{hp:8,r:14},turtle:{hp:10,r:14},jelly:{hp:3,r:11},pincher:{hp:90,r:24},boss:{hp:360,r:34},nest:{hp:30,r:18},queen:{hp:120,r:26}};
+const CLASSES=[{id:'blaster',name:'Blaster',desc:'+35% blaster damage'},{id:'medic',name:'Medic',desc:'Heals you and friends, revives fast'},{id:'scout',name:'Scout',desc:'Runs faster, sees the whole map, sees further in the dark'},{id:'engineer',name:'Engineer',desc:'Doors, shop and gadgets cost less'}];
+const PALS4={Kai:{look:{body:'#2a9d8f',hat:'cap'},skill:'fast',sk:'fast blaster'},Bo:{look:{body:'#c46a8a',hat:'bow'},skill:'heal',sk:'heals you'},Nia:{look:{body:'#5b7fd1',hat:'crown'},skill:'shield',sk:'shields you'},Rex:{look:{body:'#e8602c',hat:'bandana'},skill:'finder',sk:'points to keys and secrets'}};
+const PAIRS=[['Kai','Bo'],['Kai','Nia'],['Kai','Rex'],['Bo','Nia'],['Bo','Rex'],['Nia','Rex']];
+const NOTES=K=>[`Day 1: Welcome to ${K.place}! The terminals give energy to anyone who answers questions. Easy!`,`Day 9: Something is growing in the lower rooms. The crabs have started acting strange…`,`Day 14: The lights went out on floor 4. Keep a flashlight handy, or find the light switch.`,`Day 20: The ${K.queen} keeps making more jellies. Our blasters barely tickle her!`,`Day 27: Monster nests everywhere. Blast the nest and the monsters stop coming.`,`Day 31: The ${K.mini} got loose again. It guards the blue key upstairs.`,`Day 33: Only two floors left. Save your energy for the top!`,`Last note: The ${K.boss} took over the top floor. The ${K.veh} is still up there. If you read this… escape!`];
 const FRIENDS=[{name:'Kai',look:{body:'#2a9d8f',hat:'cap'}},{name:'Bo',look:{body:'#c46a8a',hat:'bow'}}];
 const SKINS={
-  harbour:{floor:['#235a6b','#1f4f60'],side:'#284a5c',top:'#24485a',bg:'#071a22',rock:['#0d1f27','#132b35','#1b3a45'],deco:'#c46a8a55',light:'#7fd3c6',amb:'#bfe9ee',crab:'#d9563c',pinch:'#a8324f',weed:['#5d9a4a','#3f6e2e'],wall:['#b7c2cc','#7d8a97'],place:'a sunken reef base',boss:'Mega Weed',mini:'Big Pincher',veh:'sub',sub:'#ffc93c'},
-  volcano:{floor:['#4a2216','#3d1c12'],side:'#33170e',top:'#5a2414',bg:'#120503',rock:['#1a0805','#2a0d08','#3a1208'],deco:'#ff6a2c88',light:'#ff9a3c',amb:'#ffb347',crab:'#ff7a2c',pinch:'#c8401c',weed:['#c8401c','#8a2a14'],wall:['#6a5a55','#3a2e2a'],place:'the heart of an erupting volcano',boss:'Magma Weed',mini:'Lava Pincher',veh:'escape pod',sub:'#9aa7b4'},
-  space:{floor:['#2a2a5a','#24244e'],side:'#2e2a5e',top:'#30306a',bg:'#05041a',rock:['#0b0a24','#14123a','#1c1a4a'],deco:'#c9b8ff66',light:'#b48cff',amb:'#e0d8ff',crab:'#5fd38a',pinch:'#2a9d6f',weed:['#b48cff','#6a3fbf'],wall:['#c9cde6','#7d82a8'],place:'a broken space station',boss:'Star Weed',mini:'Alien Pincher',veh:'rocket',sub:'#f4f1e8'},
-  jungle:{floor:['#3a5a2a','#33502a'],side:'#2e4a26',top:'#40662e',bg:'#0a1a0c',rock:['#14240f','#1c3216','#26401c'],deco:'#ffc93c66',light:'#ffe48a',amb:'#d8f0c0',crab:'#e8a33c',pinch:'#b86a1c',weed:['#3f8f3a','#2a6a28'],wall:['#a89a7a','#6a5e48'],place:'a lost jungle temple',boss:'Mega Vine',mini:'Temple Pincher',veh:'escape raft',sub:'#c8885a'},
-  snow:{floor:['#5a7a9a','#527090'],side:'#4a6a8a',top:'#6a8aaa',bg:'#0c1622',rock:['#1a2a3a','#24384c','#30485e'],deco:'#ffffff66',light:'#ffffff',amb:'#ffffff',crab:'#4f8fe8',pinch:'#2a5fae',weed:['#7fd3c6','#2a9d8f'],wall:['#e8f1f6','#a9c0d6'],place:'a frozen ice castle',boss:'Frost Weed',mini:'Ice Pincher',veh:'escape sled',sub:'#c8553d'},
-  candy:{floor:['#c46a9a','#b45f8c'],side:'#a8577f',top:'#d07aa6',bg:'#2a0f22',rock:['#4a1a3d','#5a2449','#6a2e57'],deco:'#ffd23c88',light:'#fff0f8',amb:'#ffffff',crab:'#ff5fa2',pinch:'#d43f86',weed:['#7ee08a','#3faa5a'],wall:['#fff5fa','#e0a9c8'],place:'a candy factory gone wild',boss:'Sour Weed',mini:'Gummy Pincher',veh:'escape cart',sub:'#ffd23c'}};
-const MODES=['Story escape','Hard escape','Endless floors'];
+  harbour:{queen:'Jelly Queen',floor:['#235a6b','#1f4f60'],side:'#284a5c',top:'#24485a',bg:'#071a22',rock:['#0d1f27','#132b35','#1b3a45'],deco:'#c46a8a55',light:'#7fd3c6',amb:'#bfe9ee',crab:'#d9563c',pinch:'#a8324f',weed:['#5d9a4a','#3f6e2e'],wall:['#b7c2cc','#7d8a97'],place:'a sunken reef base',boss:'Mega Weed',mini:'Big Pincher',veh:'sub',sub:'#ffc93c'},
+  volcano:{queen:'Ember Queen',floor:['#4a2216','#3d1c12'],side:'#33170e',top:'#5a2414',bg:'#120503',rock:['#1a0805','#2a0d08','#3a1208'],deco:'#ff6a2c88',light:'#ff9a3c',amb:'#ffb347',crab:'#ff7a2c',pinch:'#c8401c',weed:['#c8401c','#8a2a14'],wall:['#6a5a55','#3a2e2a'],place:'the heart of an erupting volcano',boss:'Magma Weed',mini:'Lava Pincher',veh:'escape pod',sub:'#9aa7b4'},
+  space:{queen:'Nebula Queen',floor:['#2a2a5a','#24244e'],side:'#2e2a5e',top:'#30306a',bg:'#05041a',rock:['#0b0a24','#14123a','#1c1a4a'],deco:'#c9b8ff66',light:'#b48cff',amb:'#e0d8ff',crab:'#5fd38a',pinch:'#2a9d6f',weed:['#b48cff','#6a3fbf'],wall:['#c9cde6','#7d82a8'],place:'a broken space station',boss:'Star Weed',mini:'Alien Pincher',veh:'rocket',sub:'#f4f1e8'},
+  jungle:{queen:'Swamp Queen',floor:['#3a5a2a','#33502a'],side:'#2e4a26',top:'#40662e',bg:'#0a1a0c',rock:['#14240f','#1c3216','#26401c'],deco:'#ffc93c66',light:'#ffe48a',amb:'#d8f0c0',crab:'#e8a33c',pinch:'#b86a1c',weed:['#3f8f3a','#2a6a28'],wall:['#a89a7a','#6a5e48'],place:'a lost jungle temple',boss:'Mega Vine',mini:'Temple Pincher',veh:'escape raft',sub:'#c8885a'},
+  snow:{queen:'Frost Queen',floor:['#5a7a9a','#527090'],side:'#4a6a8a',top:'#6a8aaa',bg:'#0c1622',rock:['#1a2a3a','#24384c','#30485e'],deco:'#ffffff66',light:'#ffffff',amb:'#ffffff',crab:'#4f8fe8',pinch:'#2a5fae',weed:['#7fd3c6','#2a9d8f'],wall:['#e8f1f6','#a9c0d6'],place:'a frozen ice castle',boss:'Frost Weed',mini:'Ice Pincher',veh:'escape sled',sub:'#c8553d'},
+  candy:{queen:'Jelly Bean Queen',floor:['#c46a9a','#b45f8c'],side:'#a8577f',top:'#d07aa6',bg:'#2a0f22',rock:['#4a1a3d','#5a2449','#6a2e57'],deco:'#ffd23c88',light:'#fff0f8',amb:'#ffffff',crab:'#ff5fa2',pinch:'#d43f86',weed:['#7ee08a','#3faa5a'],wall:['#fff5fa','#e0a9c8'],place:'a candy factory gone wild',boss:'Sour Weed',mini:'Gummy Pincher',veh:'escape cart',sub:'#ffd23c'}};
+const MODES=['Story escape','Hard escape','Endless floors','Daily base'];
 // story base, floor 0 at the bottom. Room coords: x 0..360, y as a fraction of the room height
 const STORY=[
  {gate:{t:'energy',cost:15},main:{term:[70,.55],foes:[['crab',250,.35],['crab',120,.25]],walls:[[150,.62,80,16]]},
   L:{foes:[['crab',200,.4]],items:[['orb',80,.3],['coin',250,.7],['coin',290,.75],['key',40,.15,'gold']]}},
  {gate:{t:'switch'},main:{term:[300,.72],pad:['dmg',60,.3],foes:[['weed',80,.42],['weed',280,.25],['crab',180,.5],['turtle',220,.18]],walls:[[100,.56,60,16],[220,.44,60,16]],items:[['switch',180,.86]]},
   L:{door:'gold',items:[['chest',180,.45,'A'],['coin',80,.3],['coin',280,.3],['coin',80,.7],['coin',280,.7]]},
-  R:{foes:[['jelly',180,.3],['jelly',250,.62],['turtle',100,.5]],items:[['switch',300,.2],['orb',60,.85]]}},
+  R:{foes:[['jelly',180,.3],['jelly',250,.62],['turtle',100,.5]],items:[['switch',300,.2],['orb',60,.85],['note',180,.85,0]]}},
  {gate:{t:'key',key:'blue'},main:{term:[60,.85],pad:['hp',300,.65],foes:[['pincher',180,.35],['crab',80,.6],['crab',280,.6]]},
-  L:{foes:[['weed',60,.3],['weed',300,.3],['turtle',180,.62]],items:[['key',180,.15,'blue'],['orb',300,.82]]},
+  L:{foes:[['weed',60,.3],['weed',300,.3],['turtle',180,.62]],items:[['key',180,.15,'blue'],['orb',300,.82],['note',60,.82,1]]},
   R:{foes:[['jelly',100,.3],['jelly',260,.3],['jelly',180,.7]],items:[['key',300,.15,'gold'],['coin',60,.8]]}},
+ {gate:{t:'energy',cost:30},main:{dark:1,term:[60,.82],pad:['dmg',300,.82],foes:[['nest',180,.3],['crab',100,.5],['jelly',260,.45]],items:[['light',330,.62]]},
+  L:{dark:1,foes:[['turtle',180,.4],['weed',60,.2]],items:[['note',300,.2,2],['orb',80,.8],['coin',200,.8]]}},
  {gate:{t:'code'},main:{term:[180,.86],pad:['rate',300,.15],foes:[['weed',60,.6],['weed',300,.55],['weed',180,.3],['crab',120,.42],['turtle',250,.35],['jelly',180,.15]],walls:[[90,.6,16,80],[254,.6,16,80]]},
   L:{door:'gold',items:[['chest',180,.45,'B'],['coin',80,.3],['coin',280,.3],['coin',80,.7],['coin',280,.7]]},
-  R:{foes:[['weed',300,.5],['crab',100,.3],['turtle',200,.7]],items:[['poster',180,.22],['orb',60,.85]]}},
- {top:1,main:{term:[60,.88],boss:1,foes:[['crab',80,.55],['crab',280,.55]]}}];
-function endlessFloor(r){
-  const R=(a,b)=>a+Math.random()*(b-a),pk=a=>a[Math.floor(Math.random()*a.length)];
+  R:{foes:[['weed',300,.5],['crab',100,.3],['turtle',200,.7]],items:[['poster',180,.22],['orb',60,.85],['note',300,.85,3]]}},
+ {gate:{t:'key',key:'blue'},main:{term:[300,.86],pad:['hp',60,.86],foes:[['queen',180,.32],['jelly',80,.6],['jelly',280,.6]]},
+  L:{dark:1,foes:[['weed',300,.3],['nest',180,.6]],items:[['key',60,.2,'blue'],['note',300,.85,4]]},
+  R:{foes:[['crab',180,.4],['turtle',100,.7]],items:[['orb',300,.2],['coin',180,.8]]}},
+ {gate:{t:'switch'},main:{term:[180,.86],pad:['rate',60,.62],foes:[['nest',80,.3],['nest',280,.3],['weed',180,.5],['turtle',180,.2]],walls:[[140,.68,80,16]]},
+  L:{foes:[['jelly',180,.4],['crab',100,.7]],items:[['switch',60,.2],['orb',300,.82]]},
+  R:{dark:1,foes:[['weed',180,.3],['turtle',100,.6]],items:[['switch',300,.2],['orb',60,.85]]}},
+ {gate:{t:'energy',cost:45},main:{term:[60,.86],pad:['dmg',300,.86],foes:[['jelly',100,.3],['jelly',260,.3],['nest',180,.5],['turtle',180,.2]],walls:[[60,.62,80,16],[220,.62,80,16]]},
+  R:{dark:1,foes:[['crab',100,.3],['crab',260,.3],['weed',180,.6]],items:[['note',300,.85,5],['orb',60,.85],['coin',180,.2]]}},
+ {gate:{t:'key',key:'blue'},main:{dark:1,term:[300,.86],pad:['hp',60,.86],foes:[['pincher',180,.35],['nest',80,.6],['jelly',280,.55]],items:[['light',40,.2]]},
+  L:{foes:[['weed',60,.3],['weed',300,.3],['turtle',180,.6]],items:[['key',180,.15,'blue'],['note',60,.82,6]]},
+  R:{foes:[['jelly',180,.4],['crab',100,.7]],items:[['orb',300,.2],['coin',180,.8],['coin',60,.8]]}},
+ {top:1,main:{term:[60,.88],boss:1,foes:[['crab',80,.55],['crab',280,.55]],items:[['note',300,.88,7]]}}];
+function endlessFloor(r,rnd=Math.random){
+  const R=(a,b)=>a+rnd()*(b-a),pk=a=>a[Math.floor(rnd()*a.length)];
   const pool=['crab','crab','weed'];if(r>=2)pool.push('turtle');if(r>=3)pool.push('jelly','weed');
   const tc=pk([[60,.82],[300,.82],[60,.2],[300,.2]]),foes=[],n=Math.min(10,2+Math.floor(r*.7));
   for(let i=0;i<n;i++){let x,f,g=0;do{x=R(40,320);f=R(.12,.7)}while(g++<20&&Math.hypot(x-tc[0],(f-tc[1])*RH)<90);foes.push([pk(pool),x,f])}
-  if(r%5===4)foes.push(['pincher',180,.3]);
-  const walls=[],nw=Math.floor(R(0,3));for(let i=0;i<nw;i++)walls.push(Math.random()<.5?[R(40,200),R(.32,.58),R(60,110),16]:[R(70,280),R(.3,.5),16,R(50,90)]);
+  if(r%5===4)foes.push([r%10===9?'queen':'pincher',180,.3]);if(r>=3&&rnd()<.35)foes.push(['nest',R(80,280),R(.2,.5)]);
+  const walls=[],nw=Math.floor(R(0,3));for(let i=0;i<nw;i++)walls.push(rnd()<.5?[R(40,200),R(.32,.58),R(60,110),16]:[R(70,280),R(.3,.5),16,R(50,90)]);
   const t=['energy','switch','key','code'][r%4],gate=t==='energy'?{t,cost:Math.min(60,12+r*3)}:t==='key'?{t,key:'blue'}:{t};
-  const side=Math.random()<.5?'L':'R',fl={gate,main:{term:tc,foes,walls,items:[]}};
+  const side=rnd()<.5?'L':'R',fl={gate,main:{term:tc,foes,walls,items:[],dark:r>=4&&rnd()<.25?1:0}};
   if(r%3===2)fl.main.pad=[pk(['dmg','hp','rate']),tc[0]===60?300:60,tc[1]];
   if(t!=='energy'){const sf=[],nf=Math.min(5,1+Math.floor(r*.4));for(let i=0;i<nf;i++)sf.push([pk(pool),R(60,300),R(.2,.8)]);
     const it=t==='switch'?['switch',R(60,300),R(.15,.3)]:t==='key'?['key',R(60,300),R(.15,.3),'blue']:['poster',R(80,280),R(.15,.3)];
     fl[side]={foes:sf,items:[it,['orb',R(60,300),R(.75,.85)],['coin',R(60,300),R(.4,.6)]]};
     if(t==='switch')fl.main.items.push(['switch',R(100,260),R(.8,.88)])}
-  else if(Math.random()<.4)fl[side]={foes:[[pk(pool),R(80,280),R(.3,.7)]],items:[['coin',R(60,300),R(.2,.8)],['coin',R(60,300),R(.2,.8)],['orb',R(60,300),R(.2,.8)]]};
+  else if(rnd()<.4)fl[side]={foes:[[pk(pool),R(80,280),R(.3,.7)]],items:[['coin',R(60,300),R(.2,.8)],['coin',R(60,300),R(.2,.8)],['orb',R(60,300),R(.2,.8)]]};
   return fl}
 A.register({
   id:'reefescape',name:'Reef Base Escape',tag:'Escape a sunken base! Answer questions for energy, find keys and blast your way out.',
-  themeBlurb:id=>{const K=SKINS[id]||SKINS.harbour;return`You and your friends Kai and Bo are trapped in ${K.place}. Answer questions at the glowing terminals for team energy, then spend it on blasters, gadgets, doors and upgrades. Explore side rooms for keys, switches, door codes and treasure, beat the ${K.mini} and the ${K.boss}, and reach the ${K.veh}!`},
-  blurb:'You and your friends Kai and Bo are trapped in a sunken reef base. Answer questions at the glowing terminals for team energy, then spend it on blasters, gadgets, doors and upgrades. Explore side rooms for keys, switches, door codes and treasure, beat the Big Pincher and the Mega Weed, and reach the escape sub!',
+  themeBlurb:id=>{const K=SKINS[id]||SKINS.harbour;return`You and two friends are trapped in ${K.place}. Answer questions at the glowing terminals for team energy, then spend it on blasters, gadgets, doors and upgrades. Explore side rooms for keys, switches, door codes and treasure, beat the ${K.mini} and the ${K.boss}, and reach the ${K.veh}!`},
+  blurb:'You and two friends are trapped in a sunken reef base. Answer questions at the glowing terminals for team energy, then spend it on blasters, gadgets, doors and upgrades. Explore side rooms for keys, switches, door codes and treasure, beat the Big Pincher and the Mega Weed, and reach the escape sub!',
   how:['Move with the arrow buttons. Blast (Space) shoots the nearest monster','Use (X or C): answer questions at a terminal, open doors, open chests, or fire your gadget','At a terminal press Blast to switch between Questions and the Shop','Terminals are safe zones. Tap the little map (top right) to see the whole base','5 right answers in a row = Energy rush: double energy for 30 seconds!'],
   pad:['left','up','down','right','pet','jump'],jumpLabel:'Blast',petLabel:'Use',topdown:true,grid:true,themed:true,
   fmt:s=>s+(s===1?' room':' rooms'),cardBtns:A.quizCardBtns,
-  opts:[{key:'reefMode',label:'Mode',items:MODES},...A.quizOpts()],
+  opts:[{key:'reefMode',label:'Mode',items:MODES},{key:'reefSave',label:'Saved game',items:['Continue','New game'],showIf:()=>{const v=A.S.reefSave;return!!v&&v.mode===A.opt('reefMode')}},
+    {key:'reefClass',label:'Class',items:CLASSES.map(c=>c.name+': '+c.desc)},{key:'reefPals',label:'Friends',items:PAIRS.map(([a,b])=>`${a} (${PALS4[a].sk}) + ${b} (${PALS4[b].sk})`)},...A.quizOpts()],
   thumb(c,w,h){c.fillStyle='#173c4a';c.fillRect(0,0,w,h);c.fillStyle='#2a6f8f';c.fillRect(8,8,w-16,h-16);c.fillStyle='#9aa7b4';c.fillRect(8,8,w-16,6);c.fillStyle='#ffc93c';c.fillRect(w/2-14,8,28,6);
     c.fillStyle='#7fd3c644';c.beginPath();c.arc(26,60,16,0,7);c.fill();c.fillStyle='#7fd3c6';c.fillRect(22,54,8,12);c.fillStyle='#5d9a4a';c.beginPath();c.arc(90,40,9,0,7);c.fill();c.fillStyle='#d9563c';c.beginPath();c.ellipse(70,66,8,5,0,0,7);c.fill();
     c.fillStyle='#4f8fe8';c.fillRect(96,62,10,5);c.beginPath();c.arc(94,64,5,0,7);c.fill();
     c.save();c.translate(52,60);A.drawAvatar(c,A.S.look,1,0,false);c.restore()},
   create(env){
-    const SK=SKINS[A.theme?A.theme().id:'harbour']||SKINS.harbour,mode=A.opt('reefMode'),hard=mode===1,endless=mode===2,lv=A.opt('quizLv'),st=env.stats;
+    const SK=SKINS[A.theme?A.theme().id:'harbour']||SKINS.harbour,mode=A.opt('reefMode'),hard=mode===1,daily=mode===3,endless=mode===2||daily,lv=A.opt('quizLv'),st=env.stats,S=A.S;
+    const CL=CLASSES[A.opt('reefClass')]||CLASSES[0],cls=CL.id,PR=PAIRS[A.opt('reefPals')]||PAIRS[0],TXT=NOTES(SK);
+    const today=new Date().toISOString().slice(0,10);let sd=0;for(const ch of today)sd=(sd*31+ch.charCodeAt(0))>>>0;const drng=()=>{sd=(sd+0x6D2B79F5)>>>0;let t=sd;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+    const cost=c=>Math.round(c*(cls==='engineer'?.75:1));
+    const SAVE=!endless&&A.opt('reefSave')===0&&S.reefSave&&S.reefSave.mode===mode?S.reefSave:null;
     const HM=hard?1.5:1,DM=hard?1.4:1,CDM=hard?.75:1,EA=hard?4:5;
-    const FL=endless?Array.from({length:40},(_,r)=>endlessFloor(r)):STORY,NR=FL.length,MH=RH*NR;
+    const FL=endless?Array.from({length:40},(_,r)=>endlessFloor(r,daily?drng:Math.random)):STORY,NR=FL.length,MH=RH*NR;
     const roomTop=r=>MH-(r+1)*RH,gy=(r,f)=>roomTop(r)+RH*f,gx=(c,x)=>c*RW+x;
     const floorOf=y=>A.clamp(Math.floor((MH-y)/RH),0,NR-1),colOf=x=>A.clamp(Math.floor(x/RW),0,COLS-1),cellOf=o=>floorOf(o.y)*COLS+colOf(o.x);
     // ---------- build the base ----------
     const walls=[],gates=[],terms=[],pads=[],items=[],foes=[],rocks=[];
     walls.push([0,0,WW,WT],[0,MH-WT,WW,WT],[0,0,WT,MH],[WW-WT,0,WT,MH]);
-    const code=[0,1,2].map(()=>SYM[Math.floor(Math.random()*4)]).join('');
+    const code=SAVE?SAVE.code:[0,1,2].map(()=>SYM[Math.floor((daily?drng():Math.random())*4)]).join('');const darkC=new Set(),lit=new Set();
     FL.forEach((F,r)=>{const t=roomTop(r);
       const side=[F.L||null,F.main,F.R||null];
-      side.forEach((R,c)=>{if(!R){rocks.push({r,c});walls.push([c*RW,t,RW,RH]);return}
+      side.forEach((R,c)=>{if(!R){rocks.push({r,c});walls.push([c*RW,t,RW,RH]);return}if(R.dark)darkC.add(r*COLS+c);
         for(const [x,f,w,h] of R.walls||[])walls.push([gx(c,x),gy(r,f),w,h]);
         if(R.term)terms.push({x:gx(c,R.term[0]),y:gy(r,R.term[1]),r});
         if(R.pad)pads.push({k:R.pad[0],x:gx(c,R.pad[1]),y:gy(r,R.pad[2]),r,bought:false});
@@ -101,11 +123,18 @@ A.register({
     const move=(o,dx,dy,rr)=>{if(!solid(o.x+dx,o.y,rr))o.x+=dx;if(!solid(o.x,o.y+dy,rr))o.y+=dy};
     const safe=(x,y)=>terms.some(t=>Math.abs(t.y-y)<60&&Math.hypot(t.x-x,t.y-y)<56);
     const start={x:RW+RW/2,y:MH-60};
-    const me={x:start.x,y:start.y,hp:100,max:100,dmgLv:0,rateM:1,cd:0,face:1,down:0,energy:6,isMe:1,keys:{blue:0,gold:0},bl:'basic',own:{basic:1},gd:null,gown:{},gcd:0,shield:0,boost:0,vineT:0};
-    const pals=FRIENDS.map((f,i)=>({...f,x:start.x+(i?30:-30),y:start.y+20,hp:60,max:60,cd:Math.random(),down:0,ansT:A.rnd(2,3.5),vineT:0}));
+    const me={x:start.x,y:start.y,hp:100,max:100,dmgLv:0,rateM:1,cd:0,face:1,down:0,energy:6,isMe:1,keys:{blue:0,gold:0},bl:'basic',own:{basic:1},gd:null,gown:{},gcd:0,shield:0,boost:0,vineT:0,blv:{},glv:{},flash:0,rev:0};
+    const pals=PR.map((n,i)=>({name:n,...PALS4[n],x:start.x+(i?30:-30),y:start.y+20,hp:60,max:60,cd:Math.random(),down:0,rev:0,ansT:A.rnd(2,3.5),vineT:0,skT:8}));
     let forceUse=false,room=0,shots=[],spores=[],parts=[],pops=[],rings=[],vines=[],bubbles=[],drips=[],ui=null,quiz=null,fb=null,qPrev={},rects=null,sel=0,done=false;
-    let camX=RW,camY=MH-600,msg='',msgT=0,right=0,asked=0,kos=0,time=0,useHint='',streak=0,rush=0,coins=0,bonusGold=0,codeSeen=false,shake=0,lives=3,mapRect=null,tabRects=null,rowRects=null;
+    let camX=RW,camY=MH-600,msg='',msgT=0,right=0,asked=0,kos=0,time=0,useHint='',streak=0,rush=0,coins=0,bonusGold=0,codeSeen=false,shake=0,lives=3,mapRect=null,tabRects=null,rowRects=null,notes=0,petCd=1,bite=null,saveT=0,lastFloor=0,shopTop=0;
+    const N0I=items.length,N0F=foes.length;
     const visited=new Set();
+    if(SAVE){const v=SAVE;Object.assign(me,v.me);me.down=0;me.shield=0;me.boost=0;me.rev=0;(v.gates||[]).forEach((o,i)=>{if(gates[i])gates[i].open=o});(v.items||[]).forEach((t,i)=>{if(items[i])items[i].taken=t});(v.pads||[]).forEach((b,i)=>{if(pads[i])pads[i].bought=b});
+      (v.foes||[]).forEach((h,i)=>{if(foes[i])foes[i].hp=h});time=v.time||0;right=v.right||0;asked=v.asked||0;kos=v.kos||0;coins=v.coins||0;bonusGold=v.bonusGold||0;codeSeen=!!v.codeSeen;notes=v.notes||0;room=v.room||0;lastFloor=room;
+      (v.visited||[]).forEach(c=>visited.add(c));(v.lit||[]).forEach(c=>lit.add(c));pals.forEach(p=>{p.x=me.x+20;p.y=me.y+20});camY=A.clamp(me.y-400,0,MH-600)}
+    function saveRun(){if(endless||done)return;S.reefSave={mode,code,me:{x:Math.round(me.x),y:Math.round(me.y),hp:Math.max(1,me.hp),max:me.max,energy:me.energy,dmgLv:me.dmgLv,rateM:me.rateM,keys:{...me.keys},bl:me.bl,own:{...me.own},gd:me.gd,gown:{...me.gown},blv:{...me.blv},glv:{...me.glv},flash:me.flash},
+      gates:gates.map(g=>g.open),items:items.slice(0,N0I).map(i=>i.taken),pads:pads.map(p=>p.bought),foes:foes.slice(0,N0F).map(f=>f.hp),time,right,asked,kos,coins,bonusGold,codeSeen,notes,room,visited:[...visited],lit:[...lit]};A.save()}
+    const sfx=n=>A.sfx&&A.sfx(n);
     const say=t=>{msg=t;msgT=2.4};
     const pop=(t,c)=>pops.push({txt:t,t:0,c});
     function blocked(a,b){const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/14);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;if(solid(x,y,1))return true}return false}
@@ -115,34 +144,43 @@ A.register({
       if(B.lob){shots.push({x:o.x,y:o.y-10,sx:o.x,sy:o.y-10,tx:t.x,ty:t.y,T:.6,t:0,lob:1,dmg,splash:B.splash,col:B.col});return}
       const n=B.n||1;for(let i=0;i<n;i++){const aa=a+(i-(n-1)/2)*.22;shots.push({x:o.x,y:o.y-10,vx:Math.cos(aa)*B.speed,vy:Math.sin(aa)*B.speed,dmg,col:B.col,t:0,life:B.range/B.speed+.1,pierce:B.pierce,hitSet:B.pierce?new Set():null})}}
     function hurt(o,n){if(o.down>0||safe(o.x,o.y)||(o===me&&me.shield>0))return;o.hp-=n*DM;o.hit=.2;if(o===me)shake=Math.max(shake,.12);
-      if(o.hp<=0){o.hp=0;o.down=o===me?3:6;
+      if(o.hp<=0){o.hp=0;o.down=o===me?8:25;o.rev=0;sfx(o===me?'lose':'hit');
         if(o===me){kos++;const lose=Math.min(me.energy,Math.max(2,Math.floor(me.energy*.25)));me.energy-=lose;if(lose>0)items.push({k:'orb',x:me.x,y:me.y,v:lose,r:floorOf(me.y),taken:false,drop:1});me.koF=floorOf(me.y);
-          if(endless){lives--;if(lives<=0){finishEndless();return}say(`Knocked out! ${lives} ${lives===1?'life':'lives'} left. Dropped ${lose} energy`)}else say(lose?`Knocked out! You dropped ${lose} energy. Go get it back!`:'Knocked out!')}}}
-    function finish(){if(done)return;done=true;const t=Math.round(time);env.finish({place:1,score:NR,cleared:true,big:'You escaped!',title:hard?'Hard escape complete!':'Out of the reef base!',
-      lines:[`Time: ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`,`Right answers: ${right} of ${asked}`,`Knock-outs: ${kos}`,coins?`Coins found: ${coins}`:''].filter(Boolean),
-      gold:Math.round((60+right*2+coins*2+bonusGold+Math.max(0,40-kos*8))*(hard?1.4:1)),delay:1200})}
-    function finishEndless(){if(done)return;done=true;const n=room+1;env.finish({place:1,score:n,cleared:false,big:'Floor '+n,title:'Endless run over',
-      lines:[`You reached floor ${n}`,`Right answers: ${right} of ${asked}`,coins?`Coins found: ${coins}`:''].filter(Boolean),gold:n*10+right*2+coins*2+bonusGold,delay:1200})}
+          if(endless){lives--;if(lives<=0){finishEndless();return}say(`Knocked out! ${lives} ${lives===1?'life':'lives'} left. A friend can revive you!`)}else say(lose?`Knocked out! Dropped ${lose} energy. Wait for a friend to revive you!`:'Knocked out! Wait for a friend to revive you!')}else say(o.name+' is knocked out! Stand next to them to revive.')}}
+    const mmss=t=>`${Math.floor(t/60)}:${String(Math.round(t)%60).padStart(2,'0')}`;
+    function finish(){if(done)return;done=true;const t=Math.round(time),lim=hard?[600,900]:[480,780],medal=t<=lim[0]?['🥇 Gold medal',30]:t<=lim[1]?['🥈 Silver medal',15]:['🥉 Bronze medal',5];
+      S.reefBest=S.reefBest||{};const prevB=S.reefBest[mode],nb=!prevB||t<prevB;if(nb)S.reefBest[mode]=t;S.reefSave=null;A.save();sfx('win');
+      env.finish({place:1,score:NR,cleared:true,big:'You escaped!',title:hard?'Hard escape complete!':'You got out!',
+      lines:[`Time: ${mmss(t)} · ${medal[0]} (+${medal[1]} gold)`,nb?(prevB?`New best time! (was ${mmss(prevB)})`:'First escape time set!'):`Best time: ${mmss(prevB)}`,`Right answers: ${right} of ${asked}`,`Knock-outs: ${kos} · Notes found: ${notes} of ${TXT.length}`,coins?`Coins found: ${coins}`:''].filter(Boolean),
+      gold:Math.round((60+right*2+coins*2+bonusGold+medal[1]+Math.max(0,40-kos*8))*(hard?1.4:1)),delay:1200})}
+    function finishEndless(){if(done)return;done=true;const n=room+1;let dl='';if(daily){const d=S.reefDaily&&S.reefDaily.date===today?S.reefDaily:{date:today,best:0};if(n>d.best){d.best=n;dl='New best for today!'}else dl=`Today's best: floor ${d.best}`;S.reefDaily=d;A.save()}
+      env.finish({place:1,score:n,cleared:false,big:'Floor '+n,title:daily?`Daily base (${today})`:'Endless run over',
+      lines:[`You reached floor ${n}`,dl,`Right answers: ${right} of ${asked}`,coins?`Coins found: ${coins}`:''].filter(Boolean),gold:n*10+right*2+coins*2+bonusGold,delay:1200})}
     const nearTerm=()=>terms.find(t=>Math.abs(t.y-me.y)<50&&Math.hypot(t.x-me.x,t.y-me.y)<40);
     const gateNear=()=>gates.find(g=>!g.open&&Math.abs(me.x-(g.x+g.w/2))<(g.vert?46:50)&&Math.abs(me.y-(g.y+g.h/2))<(g.vert?50:46));
     const switchesOf=r=>items.filter(i=>i.k==='switch'&&i.r===r);
     function codeQuiz(){const set=new Set([code]);while(set.size<4)set.add([0,1,2].map(()=>SYM[Math.floor(Math.random()*4)]).join(''));const choices=[...set].sort(()=>Math.random()-.5);return{q:'Which code opens the door?',ans:code,choices,correct:choices.indexOf(code)}}
-    function shopRows(){const r=[];for(const id of ['spray','zapper','mortar'])r.push({kind:'bl',id});if(me.own.rainbow)r.push({kind:'bl',id:'rainbow'});for(const id of Object.keys(GD))r.push({kind:'gd',id});return r}
-    function buy(row){if(!row)return;if(row.kind==='bl'){const B=BL[row.id];if(me.own[row.id]){me.bl=me.bl===row.id?'basic':row.id;say(me.bl==='basic'?'Back to the bubble blaster':B.name+' equipped!');return}
-        if(me.energy<B.cost){say(`Needs ${B.cost} energy. You have ${me.energy}.`);return}me.energy-=B.cost;me.own[row.id]=1;me.bl=row.id;say(B.name+'! Equipped.');A.sfx&&A.sfx('buy')}
+    const upCost=lv=>cost(15+10*lv);
+    function shopRows(){const r=[{kind:'up',of:'bl',id:'basic'}];for(const id of ['spray','zapper','mortar','rainbow']){if(id==='rainbow'&&!me.own.rainbow)continue;r.push({kind:'bl',id});if(me.own[id])r.push({kind:'up',of:'bl',id})}
+      for(const id of Object.keys(GD)){r.push({kind:'gd',id});if(me.gown[id])r.push({kind:'up',of:'gd',id})}if(!me.flash)r.push({kind:'tool',id:'flash'});return r}
+    function buy(row){if(!row)return;
+      if(row.kind==='up'){const L=row.of==='bl'?me.blv:me.glv,lv=L[row.id]||0,nm=row.of==='bl'?BL[row.id].name:GD[row.id].name;if(lv>=3){say(nm+' is fully upgraded!');return}const c=upCost(lv);if(me.energy<c){say(`Needs ${c} energy. You have ${me.energy}.`);return}me.energy-=c;L[row.id]=lv+1;say(`${nm} upgraded to level ${lv+2}!`);sfx('buy');return}
+      if(row.kind==='tool'){const c=cost(15);if(me.energy<c){say(`Needs ${c} energy.`);return}me.energy-=c;me.flash=1;say('Flashlight! Dark rooms are easier to see.');sfx('buy');return}
+      if(row.kind==='bl'){const B=BL[row.id];if(me.own[row.id]){me.bl=me.bl===row.id?'basic':row.id;say(me.bl==='basic'?'Back to the bubble blaster':B.name+' equipped!');return}
+        if(me.energy<cost(B.cost)){say(`Needs ${cost(B.cost)} energy. You have ${me.energy}.`);return}me.energy-=cost(B.cost);me.own[row.id]=1;me.bl=row.id;say(B.name+'! Equipped.');A.sfx&&A.sfx('buy')}
       else{const G=GD[row.id];if(me.gown[row.id]){me.gd=row.id;say(G.name+' ready! Press Use to fire it.');return}
-        if(me.energy<G.cost){say(`Needs ${G.cost} energy. You have ${me.energy}.`);return}me.energy-=G.cost;me.gown[row.id]=1;me.gd=row.id;me.gcd=0;say(G.name+'! Press Use away from things to fire it.');A.sfx&&A.sfx('buy')}}
-    function gadget(){if(!me.gd){ui={kind:'map'};return}if(me.gcd>0){say('Gadget recharging…');return}const G=GD[me.gd];me.gcd=G.cd;
-      if(me.gd==='slow'){let n=0;for(const f of foes)if(f.hp>0&&Math.hypot(f.x-me.x,f.y-me.y)<180){f.slow=3.5;n++}rings.push({x:me.x,y:me.y,t:0,R:180,col:'#bfe9ee'});say(n?`Slowed ${n} monster${n>1?'s':''}!`:'Slow zap!')}
-      else if(me.gd==='shield'){me.shield=4;say('Shield bubble!')}else{me.boost=4;say('Speed boost!')}}
-    function openChest(it){it.taken=true;boom(it.x,it.y,'#ffc93c',true);A.sfx&&A.sfx('chest');
+        if(me.energy<cost(G.cost)){say(`Needs ${cost(G.cost)} energy. You have ${me.energy}.`);return}me.energy-=cost(G.cost);me.gown[row.id]=1;me.gd=row.id;me.gcd=0;say(G.name+'! Press Use away from things to fire it.');A.sfx&&A.sfx('buy')}}
+    function gadget(){if(!me.gd){ui={kind:'map'};return}if(me.gcd>0){say('Gadget recharging…');return}const G=GD[me.gd],gl=me.glv[me.gd]||0;me.gcd=Math.max(3,(G.cd-2*gl)*(cls==='engineer'?.7:1));sfx('zap');
+      if(me.gd==='slow'){let n=0;for(const f of foes)if(f.hp>0&&Math.hypot(f.x-me.x,f.y-me.y)<180+30*gl){f.slow=3.5+gl;n++}rings.push({x:me.x,y:me.y,t:0,R:180+30*gl,col:'#bfe9ee'});say(n?`Slowed ${n} monster${n>1?'s':''}!`:'Slow zap!')}
+      else if(me.gd==='shield'){me.shield=4+gl;say('Shield bubble!')}else{me.boost=4+gl;say('Speed boost!')}}
+    function openChest(it){it.taken=true;setTimeout(saveRun,0);boom(it.x,it.y,'#ffc93c',true);A.sfx&&A.sfx('chest');
       if(it.v==='A'){me.own.rainbow=1;me.bl='rainbow';me.energy+=15;bonusGold+=20;say('Treasure! The Rainbow ray blaster, +15 energy!')}
       else{const S=A.S;if(!S.owned.includes('reefhelm')){S.owned.push('reefhelm');A.save();say('Treasure! A diving helmet hat for your climber!')}else{bonusGold+=30;say('Treasure! +30 bonus gold')}bonusGold+=20}}
     function answer(i){if(!quiz||fb)return;const ok=i===quiz.correct;
-      if(ui&&ui.kind==='code'){if(ok){const g=ui.gate;g.open=true;boom(g.x+g.w/2,g.y,'#ffc93c',true);say('Code accepted! Door open.');ui=null;quiz=null;return}fb={pick:i,ok,t:1.2};say(codeSeen?'Wrong code!':'Wrong code! Find the code poster in a side room.');return}
+      if(ui&&ui.kind==='code'){if(ok){const g=ui.gate;g.open=true;boom(g.x+g.w/2,g.y,'#ffc93c',true);sfx('door');setTimeout(saveRun,0);say('Code accepted! Door open.');ui=null;quiz=null;return}fb={pick:i,ok,t:1.2};say(codeSeen?'Wrong code!':'Wrong code! Find the code poster in a side room.');return}
       asked++;if(ok){right++;streak++;const e=EA*(rush>0?2:1);me.energy+=e;pop('+'+e+' energy','#7ee08a');A.sfx&&A.sfx('coin');if(streak===5){rush=30;pop('🔥 ENERGY RUSH! x2 for 30 s','#ffb347');streak=0}}
       else{streak=0;pop('Not quite!','#ff8fb1');A.sfx&&A.sfx('hit')}fb={pick:i,ok,t:ok?.4:1.2}}
-    function respawn(){me.hp=me.max;const r=endless?me.koF:me.koF;me.x=start.x;me.y=roomTop(r)+RH-50;say('Back in action!')}
+    function respawn(){me.hp=me.max;me.rev=0;const r=me.koF;me.x=start.x;me.y=roomTop(r)+RH-50;say('Back in action!')}
     return{
       get dbg(){return{me,pals,foes,gates,terms,pads,items,code,solid,NR,RH,RW,roomTop,start,get ui(){return ui},get quiz(){return quiz},get room(){return room},get fb(){return fb},get lives(){return lives},
         answer:i=>answer(i),tp:(x,y)=>{me.x=x;me.y=y},use:()=>{forceUse=true},buy:i=>buy(shopRows()[i]),rows:()=>shopRows(),openMap:()=>{ui={kind:'map'}},near:()=>nearest(me,BL[me.bl].range,BL[me.bl].lob),blocked}},
@@ -152,9 +190,9 @@ A.register({
         if(done){env.taps.length=0;return}
         // ---- overlays ----
         if(ui){
-          if(ui.kind==='map'){if(use||jp||env.taps.length){ui=null;env.taps.length=0}return}
+          if(ui.kind==='map'||ui.kind==='note'){if(use||jp||env.taps.length){ui=null;env.taps.length=0}return}
           const taps=env.taps.splice(0),rest=[];for(const t of taps){let hitTab=-1;if(tabRects&&ui.kind!=='code')tabRects.forEach((r,i)=>{if(t.x>=r.x&&t.x<=r.x+r.w&&t.y>=r.y&&t.y<=r.y+r.h)hitTab=i});
-            if(hitTab>=0){ui.kind=hitTab?'shop':'quiz';continue}if(ui.kind==='shop'&&rowRects){const i=rowRects.findIndex(r=>t.x>=r.x&&t.x<=r.x+r.w&&t.y>=r.y&&t.y<=r.y+r.h);if(i>=0){sel=i;buy(shopRows()[i]);continue}}rest.push(t)}
+            if(hitTab>=0){ui.kind=hitTab?'shop':'quiz';continue}if(ui.kind==='shop'&&rowRects){const R=rowRects.find(r=>t.x>=r.x&&t.x<=r.x+r.w&&t.y>=r.y&&t.y<=r.y+r.h);if(R){sel=R.i;buy(shopRows()[R.i]);continue}}rest.push(t)}
           env.taps.push(...rest);
           if(ui.kind!=='code'&&jp){ui.kind=ui.kind==='quiz'?'shop':'quiz';sel=0}
           if(ui.kind==='shop'){const rows=shopRows();if(env.hit('up'))sel=(sel+rows.length-1)%rows.length;if(env.hit('down'))sel=(sel+1)%rows.length;if(env.hit('right')||env.hit('left'))buy(rows[sel]);env.taps.length=0}
@@ -169,34 +207,37 @@ A.register({
         if(ui)return;
         // ---- player ----
         me.gcd=Math.max(0,me.gcd-dt);me.shield=Math.max(0,me.shield-dt);me.boost=Math.max(0,me.boost-dt);
-        if(me.down>0){me.down-=dt;if(me.down<=0)respawn()}
+        if(me.down>0){me.down-=dt;const hp_=pals.find(p=>p.down<=0&&Math.hypot(p.x-me.x,p.y-me.y)<32);if(hp_){me.rev+=dt;if(me.rev>=2){me.down=0;me.rev=0;me.hp=me.max*.5;say(`${hp_.name} revived you!`);sfx('level')}}if(me.down<=0&&me.hp<=0)respawn()}
         else{let dx=(k.right?1:0)-(k.left?1:0),dy=(k.down?1:0)-(k.up?1:0);const l=Math.hypot(dx,dy);if(l){dx/=l;dy/=l;if(dx)me.face=Math.sign(dx)}
-          const sp=150*st.speed*(me.boost>0?1.8:1)*(me.inVine?.5:1);move(me,dx*sp*dt,dy*sp*dt,10);
-          me.cd-=dt;const B=BL[me.bl];if((jp||k.jump)&&me.cd<=0){const t=nearest(me,B.range,B.lob);if(t){if(me.energy>=B.e){me.energy-=B.e;fire(me,t,B,B.dmg*(1+.5*me.dmgLv));me.cd=B.rate*me.rateM}else if(jp)say(`No energy! Answer questions at a terminal.`)}else if(jp)say('No monster in sight')}
+          const sp=150*st.speed*(me.boost>0?1.8:1)*(me.inVine?.5:1)*(cls==='scout'?1.25:1);if(cls==='medic')me.hp=Math.min(me.max,me.hp+2*dt);move(me,dx*sp*dt,dy*sp*dt,10);
+          me.cd-=dt;const B=BL[me.bl];if((jp||k.jump)&&me.cd<=0){const t=nearest(me,B.range,B.lob);if(t){if(me.energy>=B.e){me.energy-=B.e;const L=me.blv[me.bl]||0;fire(me,t,B,B.dmg*(1+.5*me.dmgLv)*(1+.25*L)*(cls==='blaster'?1.35:1));me.cd=B.rate*me.rateM*(1-.1*L);sfx('zap')}else if(jp)say(`No energy! Answer questions at a terminal.`)}else if(jp)say('No monster in sight')}
           // pick-ups
           for(const it of items){if(it.taken||Math.abs(it.y-me.y)>30||Math.hypot(it.x-me.x,it.y-me.y)>22)continue;
             if(it.k==='orb'){it.taken=true;const v=it.v||3;me.energy+=v;pop('+'+v+' energy','#ffe48a');A.sfx&&A.sfx('coin')}
+            else if(it.k==='note'){it.taken=true;notes++;ui={kind:'note',i:it.v};sfx('page')}
+            else if(it.k==='light'){if(!lit.has(cellOf(it))){lit.add(cellOf(it));it.taken=true;say('Lights on!');sfx('door');boom(it.x,it.y,'#ffe48a',false)}}
             else if(it.k==='coin'){it.taken=true;coins++;pop('+2 gold','#ffc93c');A.sfx&&A.sfx('coin')}
             else if(it.k==='key'){it.taken=true;me.keys[it.v]++;say(it.v==='gold'?'Gold key! It opens a treasure room.':'Blue key! It opens the locked door on this floor.');boom(it.x,it.y,KEYC[it.v],false)}
             else if(it.k==='switch'){it.taken=true;const sw=switchesOf(it.r),on=sw.filter(s=>s.taken).length;boom(it.x,it.y,'#7ee08a',false);
-              if(on===sw.length){const g=gates.find(g=>g.r===it.r&&g.t==='switch');if(g){g.open=true;boom(g.x+g.w/2,g.y,'#7ee08a',true)}say('All switches on! The door is open.')}else say(`Switch ${on} of ${sw.length} on! Find the other one.`)}}
+              if(on===sw.length){const g=gates.find(g=>g.r===it.r&&g.t==='switch');if(g){g.open=true;boom(g.x+g.w/2,g.y,'#7ee08a',true);sfx('door');saveRun()}say('All switches on! The door is open.')}else say(`Switch ${on} of ${sw.length} on! Find the other one.`)}}
           for(const it of items)if(it.k==='poster'&&!codeSeen&&Math.hypot(it.x-me.x,it.y-me.y)<80){codeSeen=true;say('Door code: '+code+'  Remember it!')}
           // use
           useHint='';const tm=nearTerm(),g=gateNear(),pd=pads.find(p=>!p.bought&&Math.hypot(p.x-me.x,p.y-me.y)<30),ch=items.find(i=>i.k==='chest'&&!i.taken&&Math.hypot(i.x-me.x,i.y-me.y)<34);
-          if(tm)useHint='Use: questions and shop';
-          else if(g){if(g.t==='energy')useHint=`Use: unlock the door (${g.cost} energy)`;else if(g.t==='switch'){const sw=switchesOf(g.r);useHint=`Step on the switches to open (${sw.filter(s=>s.taken).length}/${sw.length})`}
+          const dp=pals.find(p=>p.down>0&&Math.hypot(p.x-me.x,p.y-me.y)<32);if(dp)useHint=`Reviving ${dp.name}… stay close`;else if(tm)useHint='Use: questions and shop';
+          else if(g){if(g.t==='energy')useHint=`Use: unlock the door (${cost(g.cost)} energy)`;else if(g.t==='switch'){const sw=switchesOf(g.r);useHint=`Step on the switches to open (${sw.filter(s=>s.taken).length}/${sw.length})`}
             else if(g.t==='key')useHint=me.keys[g.key]?`Use: unlock with the ${g.key} key`:(g.key==='gold'?'Treasure door: find a gold key':'Locked: find the blue key in a side room');else useHint=codeSeen?'Use: enter the door code':'Code door: find the code poster first'}
-          else if(pd)useHint=`Use: ${PADS[pd.k].name} (${PADS[pd.k].cost} energy)`;else if(ch)useHint='Use: open the treasure chest!';
+          else if(pd)useHint=`Use: ${PADS[pd.k].name} (${cost(PADS[pd.k].cost)} energy)`;else if(ch)useHint='Use: open the treasure chest!';
           if(use){if(tm){ui={kind:'quiz'};quiz=A.quizMake(lv);fb=null;qPrev={...k}}
-            else if(g){if(g.t==='energy'){if(me.energy>=g.cost){me.energy-=g.cost;g.open=true;boom(g.x+g.w/2,g.y,'#ffc93c',true);say('Door unlocked!')}else say(`This door needs ${g.cost} energy. You have ${me.energy}.`)}
-              else if(g.t==='key'){if(me.keys[g.key]){me.keys[g.key]--;g.open=true;boom(g.x+g.w/2,g.y+g.h/2,KEYC[g.key],true);say(g.key==='gold'?'Treasure room open!':'Door unlocked!')}else say(g.key==='gold'?'You need a gold key.':'You need the blue key.')}
+            else if(g){if(g.t==='energy'){if(me.energy>=cost(g.cost)){me.energy-=cost(g.cost);g.open=true;boom(g.x+g.w/2,g.y,'#ffc93c',true);say('Door unlocked!');sfx('door');saveRun()}else say(`This door needs ${cost(g.cost)} energy. You have ${me.energy}.`)}
+              else if(g.t==='key'){if(me.keys[g.key]){me.keys[g.key]--;g.open=true;boom(g.x+g.w/2,g.y+g.h/2,KEYC[g.key],true);sfx('door');saveRun();say(g.key==='gold'?'Treasure room open!':'Door unlocked!')}else say(g.key==='gold'?'You need a gold key.':'You need the blue key.')}
               else if(g.t==='code'){ui={kind:'code',gate:g};quiz=codeQuiz();fb=null;qPrev={...k}}else say('Find and step on all the switches.')}
-            else if(pd){const P=PADS[pd.k];if(me.energy>=P.cost){me.energy-=P.cost;pd.bought=true;if(pd.k==='dmg')me.dmgLv++;else if(pd.k==='hp'){me.max+=40;me.hp=me.max}else me.rateM*=.7;say(P.name+'!');boom(pd.x,pd.y,'#ffc93c',false)}else say(`Needs ${P.cost} energy.`)}
+            else if(pd){const P=PADS[pd.k];if(me.energy>=cost(P.cost)){me.energy-=cost(P.cost);pd.bought=true;if(pd.k==='dmg')me.dmgLv++;else if(pd.k==='hp'){me.max+=40;me.hp=me.max}else me.rateM*=.7;say(P.name+'!');boom(pd.x,pd.y,'#ffc93c',false);sfx('buy')}else say(`Needs ${cost(P.cost)} energy.`)}
             else if(ch)openChest(ch);else gadget()}}
-        room=Math.max(room,floorOf(me.y));visited.add(cellOf(me));
+        room=Math.max(room,floorOf(me.y));visited.add(cellOf(me));if(floorOf(me.y)!==lastFloor){lastFloor=floorOf(me.y);saveRun()}
+        {const bn=foes.some(f=>f.hp>0&&(f.k==='boss'||f.k==='queen'||f.k==='pincher')&&cellOf(f)===cellOf(me))?'boss':'play';if(bn!==this._mus){this._mus=bn;A.music&&A.music(bn)}}
         stepWorld(dt,true);
       },
-      hud(){return[['energy','⚡'+me.energy],['room',endless?'Floor '+(floorOf(me.y)+1):(floorOf(me.y)+1)+'/'+NR]]},
+      hud(){return[['energy','⚡'+me.energy],['room',endless?'Floor '+(floorOf(me.y)+1):(floorOf(me.y)+1)+'/'+NR]].concat(endless?[]:[['time',mmss(time)]])},
       draw(ctx,vh){
         camX+=((A.clamp(me.x-W/2,0,WW-W))-camX)*.15;camY+=((A.clamp(me.y-vh*.6,0,MH-vh))-camY)*.15;const tt=performance.now()/1000;
         const sx=shake>0?A.rnd(-4,4)*shake/.35:0,sy=shake>0?A.rnd(-4,4)*shake/.35:0;
@@ -227,6 +268,8 @@ A.register({
         for(const p of pads){if(!vis(p.x-30,p.y-40,60,70))continue;ctx.fillStyle=p.bought?'#ffffff1a':`rgba(255,201,60,${.3+.15*Math.sin(tt*3)})`;ctx.beginPath();ctx.arc(p.x,p.y,20,0,7);ctx.fill();if(!p.bought){ctx.fillStyle='#ffe48a';ctx.font='800 10px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText(PADS[p.k].cost+'⚡',p.x,p.y+4);ctx.fillText(PADS[p.k].lbl,p.x,p.y-24)}}
         for(const it of items){if(!vis(it.x-40,it.y-40,80,80))continue;const bob=Math.sin(tt*3+it.x)*2;ctx.save();ctx.translate(it.x,it.y);ctx.textAlign='center';
           if(it.k==='switch'){ctx.fillStyle=it.taken?'#7ee08a':'#c8553d';ctx.beginPath();ctx.arc(0,0,14,0,7);ctx.fill();ctx.fillStyle='#14303a';ctx.beginPath();ctx.arc(0,0,8,0,7);ctx.fill();ctx.fillStyle=it.taken?'#bfffc6':'#ff9b85';ctx.beginPath();ctx.arc(0,it.taken?0:-2,6,0,7);ctx.fill();if(!it.taken){ctx.fillStyle='#fff';ctx.font='800 9px Nunito,sans-serif';ctx.fillText('SWITCH',0,-18)}}
+          else if(it.k==='light'){ctx.fillStyle='#33415c';ctx.fillRect(-9,-14,18,26);ctx.fillStyle=it.taken?'#ffe48a':'#9aa7b4';ctx.fillRect(-4,it.taken?-10:-2,8,10);if(!it.taken){ctx.fillStyle='#ffe48a';ctx.font='800 9px Nunito,sans-serif';ctx.fillText('LIGHTS',0,-18)}}
+          else if(it.k==='note'&&!it.taken){ctx.translate(0,bob);ctx.fillStyle='#f4f1e8';ctx.rotate(-.15);ctx.fillRect(-10,-12,20,24);ctx.fillStyle='#9aa7b4';for(let i=0;i<4;i++)ctx.fillRect(-7,-7+i*5,14,1.5);ctx.rotate(.15);const g=ctx.createRadialGradient(0,0,2,0,0,24);g.addColorStop(0,'#ffffff44');g.addColorStop(1,'#ffffff00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,24,0,7);ctx.fill()}
           else if(it.k==='poster'){ctx.fillStyle='#f4f1e8';ctx.fillRect(-34,-22,68,40);ctx.strokeStyle='#8a6a1d';ctx.lineWidth=3;ctx.strokeRect(-34,-22,68,40);ctx.fillStyle='#0e2f3a';ctx.font='800 9px Nunito,sans-serif';ctx.fillText('DOOR CODE',0,-10);ctx.font='16px sans-serif';ctx.fillText(code,0,10)}
           else if(!it.taken){ctx.translate(0,bob);
             if(it.k==='orb'){const g=ctx.createRadialGradient(0,0,2,0,0,14);g.addColorStop(0,'#fff6c8');g.addColorStop(1,'#ffc93c00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,14,0,7);ctx.fill();ctx.fillStyle='#ffe48a';ctx.font='800 11px Nunito,sans-serif';ctx.fillText('⚡',0,4);if(it.v>3){ctx.fillStyle='#fff';ctx.fillText(it.v,0,-12)}}
@@ -243,7 +286,7 @@ A.register({
           if(g.vert){ctx.save();ctx.translate(g.x+g.w/2+(colOf(g.x-1)===1?-24:24),g.y+g.h/2);ctx.fillText(lbl,0,4);ctx.restore()}else ctx.fillText(lbl,g.x+g.w/2,g.y+30)}
         // monsters
         for(const f of foes){if(f.hp<=0||!vis(f.x-60,f.y-60,120,120))continue;drawFoe(ctx,f,tt)}
-        for(const s of spores){ctx.fillStyle=s.big?'#d9563c':'#c46a8a';ctx.beginPath();ctx.arc(s.x,s.y,s.big?7:5,0,7);ctx.fill();ctx.fillStyle='#ffd1dc';ctx.beginPath();ctx.arc(s.x-1,s.y-1,2,0,7);ctx.fill()}
+        for(const s of spores){ctx.fillStyle=s.zap?'#ffe48a':s.big?'#d9563c':'#c46a8a';ctx.beginPath();ctx.arc(s.x,s.y,s.big?7:5,0,7);ctx.fill();ctx.fillStyle='#ffd1dc';ctx.beginPath();ctx.arc(s.x-1,s.y-1,2,0,7);ctx.fill()}
         for(const s of shots){const c=s.col==='rainbow'?`hsl(${(tt*400+s.t*900)%360},90%,65%)`:s.col;
           if(s.lob){const h=Math.sin(Math.PI*s.t/s.T)*60;ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(s.x,s.y,6,3,0,0,7);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(s.x,s.y-h,7,0,7);ctx.fill();ctx.fillStyle='#fff8';ctx.beginPath();ctx.arc(s.x-2,s.y-h-2,2.5,0,7);ctx.fill()}
           else{ctx.strokeStyle=c;ctx.lineWidth=s.pierce?4:3;ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.vx*.03,s.y-s.vy*.03);ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle=c;ctx.beginPath();ctx.arc(s.x,s.y,s.pierce?5:4,0,7);ctx.fill()}}
@@ -252,6 +295,15 @@ A.register({
           if(o===me&&me.boost>0&&Math.random()<.5)A.puff(parts,me.x,me.y+8,1,'#bfe9ee',40);
           if(o.hp<o.max&&o.down<=0){ctx.fillStyle='#0008';ctx.fillRect(o.x-14,o.y-36,28,4);ctx.fillStyle=o===me?'#ffc93c':'#7fd3c6';ctx.fillRect(o.x-14,o.y-36,28*o.hp/o.max,4)}
           if(o.name){ctx.fillStyle='#ffffffaa';ctx.font='800 9px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText(o.name,o.x,o.y+24)}}
+        // revive rings
+        for(const o of [me,...pals])if(o.down>0&&o.rev>0){ctx.strokeStyle='#7ee08a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(o.x,o.y-6,22,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,o.rev/2));ctx.stroke()}
+        for(const p of pals)if(p.down>0){ctx.fillStyle='#fff';ctx.font='800 10px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('HELP!',p.x,p.y-34)}
+        if(bite){ctx.strokeStyle='#ffffffcc';ctx.lineWidth=3;ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(bite.x1,bite.y1-10);ctx.lineTo(bite.x2,bite.y2);ctx.stroke();ctx.setLineDash([]);ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText('💥',bite.x2,bite.y2-14)}
+        // Rex points to the nearest secret on this floor
+        if(pals.some(p=>p.skill==='finder'&&p.down<=0)&&me.down<=0){const fl=floorOf(me.y);let b=null,bd=1e9;for(const it of items){if(it.taken||it.r!==fl||!['key','switch','poster','chest','note','light'].includes(it.k))continue;if(it.k==='poster'&&codeSeen)continue;const d=Math.hypot(it.x-me.x,it.y-me.y);if(d<bd&&d>40){bd=d;b=it}}
+          if(b){const a=Math.atan2(b.y-me.y,b.x-me.x),ax=me.x+Math.cos(a)*40,ay=me.y-6+Math.sin(a)*40;ctx.save();ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle=`rgba(232,96,44,${.6+.3*Math.sin(tt*6)})`;ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,-7);ctx.lineTo(-6,7);ctx.fill();ctx.restore()}}
+        // dark rooms you're not standing in stay black
+        for(const id of darkC){if(lit.has(id)||id===cellOf(me))continue;const r=Math.floor(id/COLS),c=id%COLS;if(!vis(c*RW,roomTop(r),RW,RH))continue;ctx.fillStyle='#000000e8';ctx.fillRect(c*RW,roomTop(r),RW,RH)}
         for(const r of rings){ctx.strokeStyle=r.col;ctx.globalAlpha=1-r.t/.5;ctx.lineWidth=4;ctx.beginPath();ctx.arc(r.x,r.y,8+r.R*r.t/.5,0,7);ctx.stroke()}ctx.globalAlpha=1;
         A.drawParts(ctx,parts);
         // bubbles and drips
@@ -260,6 +312,9 @@ A.register({
         if(drips.length<6&&Math.random()<.05){const r=floorOf(camY+vh/2),x=camX+Math.random()*W;if(!solid(x,roomTop(r)+WT+2,1))drips.push({x,y:roomTop(r)+WT,vy:0,end:roomTop(r)+A.rnd(80,RH-20)})}
         for(const d of drips){d.vy+=500/60;d.y+=d.vy/60;ctx.fillStyle=SK.amb+'cc';ctx.beginPath();ctx.ellipse(d.x,d.y,1.6,3.2,0,0,7);ctx.fill();if(d.y>=d.end){d.dead=1;A.puff(parts,d.x,d.y,3,'#bfe9ee',40)}}drips=drips.filter(d=>!d.dead);
         ctx.restore();
+        if(darkC.has(cellOf(me))&&!lit.has(cellOf(me))){const px=me.x-camX+sx,py=me.y-camY+sy-6,R0=90+(me.flash?110:0)+(cls==='scout'?60:0),g=ctx.createRadialGradient(px,py,R0*.45,px,py,R0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.94)');ctx.fillStyle=g;ctx.fillRect(0,0,W,vh);
+          ctx.fillStyle='#ffe48a';ctx.font='800 11px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText(me.flash?'Dark room: find the light switch 💡':'Dark room! Buy a flashlight or find the light switch 💡',W/2,vh-52)}
+        if(me.down>0){ctx.fillStyle='rgba(120,0,20,.25)';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#fff';ctx.font='400 22px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillText(pals.some(p=>p.down<=0)?'Knocked out! A friend is coming…':'Knocked out!',W/2,vh*.4)}
         if(rush>0){ctx.fillStyle=`rgba(255,140,40,${.08+.05*Math.sin(tt*6)})`;ctx.fillRect(0,0,W,vh)}
         // ---- HUD ----
         ctx.fillStyle='#0e2f3acc';ctx.beginPath();ctx.roundRect(8,8,W-16,22,10);ctx.fill();ctx.fillStyle='#ff5a6e';ctx.fillRect(16,15,(W/2-60)*me.hp/me.max,8);ctx.font='800 11px Nunito,sans-serif';ctx.textAlign='left';ctx.fillStyle='#fff';ctx.fillText('❤ '+Math.ceil(me.hp),16,23);
@@ -284,6 +339,12 @@ A.register({
         ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(0,0,12*s,8*s,0,0,7);ctx.fill();ctx.fillStyle='#ffffff33';ctx.beginPath();ctx.ellipse(-3*s,-3*s,6*s,3*s,0,0,7);ctx.fill();
         const open=f.chg>0?.6:.2+.15*Math.sin(tt*6+f.ph);for(const sd of[-1,1]){ctx.fillStyle=col;ctx.beginPath();ctx.arc(sd*15*s,-6*s,5*s,sd>0?-open:Math.PI+open,sd>0?Math.PI*1.5+open:Math.PI*1.5-open,sd<0);ctx.lineTo(sd*15*s,-6*s);ctx.fill()}
         ctx.fillStyle='#9aa7b4';ctx.fillRect(-3*s,-12*s,2*s,5*s);ctx.fillRect(1*s,-12*s,2*s,5*s);ctx.fillStyle=f.k==='pincher'?'#ffe48a':'#ff5a6e';ctx.beginPath();ctx.arc(-2*s,-12*s,1.8*s,0,7);ctx.arc(2*s,-12*s,1.8*s,0,7);ctx.fill()}
+      else if(f.k==='nest'){const pul=1+.08*Math.sin(tt*4+f.ph);ctx.fillStyle=hit?'#fff':A.shade(SK.rock[2],.25);ctx.beginPath();ctx.ellipse(0,0,20*pul,15*pul,0,0,7);ctx.fill();ctx.fillStyle=SK.deco;for(let i=0;i<6;i++){const a=i/6*Math.PI*2;ctx.beginPath();ctx.arc(Math.cos(a)*14,Math.sin(a)*9-4,4,0,7);ctx.fill()}
+        ctx.fillStyle='#0b0810';ctx.beginPath();ctx.ellipse(0,-2,8,5,0,0,7);ctx.fill();ctx.fillStyle=`rgba(255,90,110,${.5+.5*Math.sin(tt*6)})`;ctx.beginPath();ctx.arc(-3,-2,1.6,0,7);ctx.arc(3,-2,1.6,0,7);ctx.fill()}
+      else if(f.k==='queen'){const pul=1+.1*Math.sin(tt*3+f.ph);const g=ctx.createRadialGradient(0,-4,2,0,-4,48);g.addColorStop(0,'#ff8fd866');g.addColorStop(1,'#ff8fd800');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,-4,48,0,7);ctx.fill();
+        ctx.strokeStyle=hit?'#fff':'#e46ab8';ctx.lineWidth=3;for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(i*6,4);ctx.quadraticCurveTo(i*6+Math.sin(tt*6+i)*7,18,i*6,32);ctx.stroke()}
+        ctx.fillStyle=hit?'#fff':'#ff8fd8dd';ctx.beginPath();ctx.ellipse(0,-2,26*pul,20/pul,0,Math.PI,0);ctx.fill();ctx.fillStyle='#ffc93c';ctx.beginPath();ctx.moveTo(-12,-20);ctx.lineTo(-8,-32);ctx.lineTo(-3,-22);ctx.lineTo(0,-34);ctx.lineTo(3,-22);ctx.lineTo(8,-32);ctx.lineTo(12,-20);ctx.fill();
+        ctx.fillStyle='#14303a';ctx.beginPath();ctx.arc(-7,-8,2.5,0,7);ctx.arc(7,-8,2.5,0,7);ctx.fill()}
       else if(f.k==='turtle'){ctx.fillStyle=hit?'#fff':'#5d9a4a';if(!f.shell){ctx.beginPath();ctx.arc(f.face||0,-12,5,0,7);ctx.fill();for(const [x,y] of[[-10,-6],[10,-6],[-10,7],[10,7]]){ctx.beginPath();ctx.arc(x,y+Math.sin(tt*8+x)*1.5,4,0,7);ctx.fill()}}
         ctx.fillStyle=hit?'#fff':f.shell?'#3d5e2e':'#6b8f3a';ctx.beginPath();ctx.ellipse(0,0,13,11,0,0,7);ctx.fill();ctx.strokeStyle='#2c4420';ctx.lineWidth=1.5;for(let i=0;i<6;i++){const a=i/6*Math.PI*2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*12,Math.sin(a)*10);ctx.stroke()}ctx.beginPath();ctx.arc(0,0,5,0,7);ctx.stroke();
         if(f.shell){ctx.strokeStyle='#bfe9ee';ctx.globalAlpha=.6;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,17,0,7);ctx.stroke();ctx.globalAlpha=1}}
@@ -294,15 +355,16 @@ A.register({
         for(let i=0;i<(big?7:5);i++){const a=i/(big?7:5)*Math.PI*2+Math.sin(tt*(angry?5:2)+f.ph)*.25;ctx.beginPath();ctx.ellipse(Math.cos(a)*9*s,Math.sin(a)*9*s,7*s,4*s,a,0,7);ctx.fill()}
         ctx.fillStyle=angry?'#e8402c':big?'#a8432f':'#c46a8a';ctx.beginPath();ctx.arc(0,0,7*s*(1+(big?.05*Math.sin(tt*4):0)),0,7);ctx.fill();ctx.fillStyle='#14303a';ctx.fillRect(-3*s,-2*s,2*s,2*s);ctx.fillRect(1*s,-2*s,2*s,2*s);
         if(angry){ctx.strokeStyle='#14303a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-4*s,-4*s);ctx.lineTo(-1*s,-3*s);ctx.moveTo(4*s,-4*s);ctx.lineTo(1*s,-3*s);ctx.stroke()}}
-      if(f.hp<f.max){const big=f.k==='boss'||f.k==='pincher',w=big?120:26,y=-(FOE[f.k].r+14);ctx.fillStyle='#0008';ctx.fillRect(-w/2,y,w,big?6:4);ctx.fillStyle=f.k==='boss'?'#ff5a6e':'#7ee08a';ctx.fillRect(-w/2,y,w*f.hp/f.max,big?6:4);
-        if(big){ctx.fillStyle='#fff';ctx.font='800 10px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText((f.k==='boss'?SK.boss:SK.mini).toUpperCase(),0,y-4)}}
+      if(f.hp<f.max){const big=f.k==='boss'||f.k==='pincher'||f.k==='queen',w=big?120:26,y=-(FOE[f.k].r+14);ctx.fillStyle='#0008';ctx.fillRect(-w/2,y,w,big?6:4);ctx.fillStyle=f.k==='boss'?'#ff5a6e':'#7ee08a';ctx.fillRect(-w/2,y,w*f.hp/f.max,big?6:4);
+        if(big){ctx.fillStyle='#fff';ctx.font='800 10px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText((f.k==='boss'?SK.boss:f.k==='queen'?SK.queen:SK.mini).toUpperCase(),0,y-4)}}
       ctx.restore()}
     function cellsWindow(){const r0=endless?Math.max(0,Math.min(NR-6,room-2)):0,n=endless?6:NR;return{r0,n}}
     function drawCells(ctx,x0,y0,cw,ch,icons){const {r0,n}=cellsWindow(),cur=cellOf(me);
       for(let i=0;i<n;i++){const r=r0+i,y=y0+(n-1-i)*ch;for(let c=0;c<COLS;c++){const x=x0+c*cw,id=r*COLS+c,rock=rocks.some(o=>o.r===r&&o.c===c);
         ctx.fillStyle=rock?SK.rock[0]:id===cur?'#ffe48a':visited.has(id)?'#2a6f8f':'#ffffff22';ctx.fillRect(x+1,y+1,cw-2,ch-2);
-        if(icons&&!rock&&(visited.has(id)||id===cur)){ctx.font=`${Math.round(ch*.28)}px sans-serif`;ctx.textAlign='center';const ic=[];if(terms.some(t=>t.r===r&&colOf(t.x)===c))ic.push('❓');
-          for(const it of items)if(!it.taken&&it.r===r&&colOf(it.x)===c){if(it.k==='key')ic.push(it.v==='gold'?'🗝️':'🔑');else if(it.k==='chest')ic.push('💰');else if(it.k==='switch')ic.push('⚙️');else if(it.k==='poster')ic.push('🔢')}
+        if(icons&&!rock&&(visited.has(id)||id===cur||cls==='scout')){ctx.font=`${Math.round(ch*.28)}px sans-serif`;ctx.textAlign='center';const ic=[];if(terms.some(t=>t.r===r&&colOf(t.x)===c))ic.push('❓');
+          for(const it of items)if(!it.taken&&it.r===r&&colOf(it.x)===c){if(it.k==='key')ic.push(it.v==='gold'?'🗝️':'🔑');else if(it.k==='chest')ic.push('💰');else if(it.k==='switch')ic.push('⚙️');else if(it.k==='poster')ic.push('🔢');else if(it.k==='note')ic.push('📜');else if(it.k==='light')ic.push('💡')}
+          if(darkC.has(id)&&!lit.has(id))ic.push('🌑');if(foes.some(f=>f.hp>0&&f.k==='queen'&&f.r===r&&colOf(f.x)===c))ic.push('👑');if(foes.some(f=>f.hp>0&&f.k==='nest'&&f.r===r&&colOf(f.x)===c))ic.push('🕳️');
           if(foes.some(f=>f.hp>0&&f.k==='boss'&&f.r===r&&colOf(f.x)===c))ic.push('🌿');if(foes.some(f=>f.hp>0&&f.k==='pincher'&&f.r===r&&colOf(f.x)===c))ic.push('🦀');
           ic.slice(0,3).forEach((s,j)=>ctx.fillText(s,x+cw/2+(j-(Math.min(3,ic.length)-1)/2)*ch*.32,y+ch*.62));if(id===cur){ctx.fillStyle='#0e2f3a';ctx.font=`800 ${Math.round(ch*.2)}px Nunito,sans-serif`;ctx.fillText('YOU',x+cw/2,y+ch*.25)}}}
         // gate marks
@@ -312,24 +374,37 @@ A.register({
     function drawUI(ctx,vh,tt){ctx.fillStyle='#0b2530ee';ctx.fillRect(0,36,W,vh-36);ctx.textAlign='center';
       if(ui.kind==='map'){const {n}=cellsWindow(),cw=96,ch=Math.min(70,(vh-140)/n),x=(W-cw*COLS)/2,y=70;ctx.fillStyle='#ffe48a';ctx.font='400 22px "Lilita One",sans-serif';ctx.fillText(endless?'Base map (floors near you)':'Base map',W/2,60);drawCells(ctx,x,y,cw,ch,true);
         ctx.fillStyle='#fff';ctx.font='800 12px Nunito,sans-serif';ctx.fillText('❓ terminal  🔑 key  ⚙️ switch  🔢 code  💰 treasure',W/2,y+ch*n+22);ctx.fillText('Tap or press Use to close',W/2,y+ch*n+42);return}
+      if(ui.kind==='note'){const x=26,y=90,w=W-52;ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.roundRect(x,y,w,250,10);ctx.fill();ctx.fillStyle='#8a6a1d';ctx.font='400 20px "Lilita One",sans-serif';ctx.fillText(`📜 Note ${ui.i+1} of ${TXT.length}`,W/2,y+34);
+        ctx.fillStyle='#33415c';ctx.font='700 15px Nunito,sans-serif';const words=TXT[ui.i].split(' ');let line='',ly=y+70;for(const wd of words){const t=line?line+' '+wd:wd;if(ctx.measureText(t).width>w-30){ctx.fillText(line,W/2,ly);ly+=22;line=wd}else line=t}ctx.fillText(line,W/2,ly);
+        ctx.fillStyle='#ffe48a';ctx.font='800 12px Nunito,sans-serif';ctx.fillText(`Notes found: ${notes} of ${TXT.length} · Tap or press Use to close`,W/2,y+280);return}
       if(ui.kind!=='code'){tabRects=[{x:20,y:42,w:(W-50)/2,h:30},{x:30+(W-50)/2,y:42,w:(W-50)/2,h:30}];['Questions','Shop'].forEach((l,i)=>{const r=tabRects[i],on=(ui.kind==='shop')===!!i;ctx.fillStyle=on?'#7fd3c6':'#ffffff22';ctx.beginPath();ctx.roundRect(r.x,r.y,r.w,r.h,10);ctx.fill();ctx.fillStyle=on?'#0e2f3a':'#fff';ctx.font='400 17px "Lilita One",sans-serif';ctx.fillText(l,r.x+r.w/2,r.y+21)})}
-      if(ui.kind==='shop'){const rows=shopRows();rowRects=[];const y0=84,rh=Math.min(46,(vh-150)/rows.length);rows.forEach((row,i)=>{const D=row.kind==='bl'?BL[row.id]:GD[row.id],own=row.kind==='bl'?me.own[row.id]:me.gown[row.id],eq=row.kind==='bl'?me.bl===row.id:me.gd===row.id,y=y0+i*rh,r={x:16,y,w:W-32,h:rh-5};rowRects.push(r);
+      if(ui.kind==='shop'){const rows=shopRows();rowRects=[];const y0=84,rh=42,nv=Math.max(3,Math.floor((vh-130)/rh));sel=A.clamp(sel,0,rows.length-1);if(sel<shopTop)shopTop=sel;if(sel>=shopTop+nv)shopTop=sel-nv+1;shopTop=A.clamp(shopTop,0,Math.max(0,rows.length-nv));
+        if(shopTop>0){ctx.fillStyle='#ffffff88';ctx.fillText('▲ more',W/2,y0-2)}if(shopTop+nv<rows.length){ctx.fillStyle='#ffffff88';ctx.fillText('▼ more',W/2,y0+nv*rh+8)}
+        rows.forEach((row,i)=>{if(i<shopTop||i>=shopTop+nv)return;
+          if(row.kind==='up'||row.kind==='tool'){const y=y0+(i-shopTop)*rh,r={x:16,y,w:W-32,h:rh-5,i};rowRects.push(r);ctx.fillStyle=i===sel?'#2a6f8f':'#ffffff0c';ctx.beginPath();ctx.roundRect(r.x+(row.kind==='up'?18:0),r.y,r.w-(row.kind==='up'?18:0),r.h,9);ctx.fill();if(i===sel){ctx.strokeStyle='#ffe48a';ctx.lineWidth=2;ctx.stroke()}
+            ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='800 12px Nunito,sans-serif';let nm,lvN=0,c;if(row.kind==='tool'){nm='🔦 Flashlight';c=cost(15);ctx.fillText(nm,r.x+10,r.y+16);ctx.fillStyle='#bfe9ee';ctx.font='700 10px Nunito,sans-serif';ctx.fillText('See much further in dark rooms',r.x+10,r.y+30)}
+            else{lvN=(row.of==='bl'?me.blv:me.glv)[row.id]||0;nm=(row.of==='bl'?BL[row.id].name:GD[row.id].name);c=upCost(lvN);ctx.fillText(`⬆ Upgrade ${nm}`,r.x+28,r.y+16);ctx.fillStyle='#bfe9ee';ctx.font='700 10px Nunito,sans-serif';ctx.fillText('Level '+(lvN+1)+' of 4 '+'★'.repeat(lvN+1)+'☆'.repeat(3-lvN),r.x+28,r.y+30)}
+            ctx.textAlign='right';ctx.font='800 12px Nunito,sans-serif';ctx.fillStyle=lvN>=3?'#7ee08a':me.energy>=c?'#ffe48a':'#ff8fb1';ctx.fillText(lvN>=3?'MAX':c+'⚡',r.x+r.w-10,r.y+22);return}
+          const D=row.kind==='bl'?BL[row.id]:GD[row.id],own=row.kind==='bl'?me.own[row.id]:me.gown[row.id],eq=row.kind==='bl'?me.bl===row.id:me.gd===row.id,y=y0+(i-shopTop)*rh,r={x:16,y,w:W-32,h:rh-5,i};rowRects.push(r);
           ctx.fillStyle=i===sel?'#2a6f8f':'#ffffff14';ctx.beginPath();ctx.roundRect(r.x,r.y,r.w,r.h,9);ctx.fill();if(i===sel){ctx.strokeStyle='#ffe48a';ctx.lineWidth=2;ctx.stroke()}
           ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='800 13px Nunito,sans-serif';ctx.fillText((row.kind==='gd'?GD[row.id].icon+' ':'🔫 ')+D.name,r.x+10,r.y+17);ctx.fillStyle='#bfe9ee';ctx.font='700 10px Nunito,sans-serif';ctx.fillText(D.desc+(row.kind==='bl'?` · ${D.e}⚡/shot`:` · recharge ${D.cd}s`),r.x+10,r.y+31);
-          ctx.textAlign='right';ctx.font='800 12px Nunito,sans-serif';ctx.fillStyle=eq?'#7ee08a':own?'#fff':me.energy>=D.cost?'#ffe48a':'#ff8fb1';ctx.fillText(eq?'Equipped':own?'Equip':D.cost+'⚡',r.x+r.w-10,r.y+24)});
+          ctx.textAlign='right';ctx.font='800 12px Nunito,sans-serif';ctx.fillStyle=eq?'#7ee08a':own?'#fff':me.energy>=cost(D.cost)?'#ffe48a':'#ff8fb1';ctx.fillText(eq?'Equipped':own?'Equip':cost(D.cost)+'⚡',r.x+r.w-10,r.y+24)});
         ctx.textAlign='center';ctx.fillStyle='#ffe48a';ctx.font='800 12px Nunito,sans-serif';ctx.font="800 11px Nunito,sans-serif";ctx.fillText(`⚡ ${me.energy} · ▲▼ pick · ▶ buy or equip · Blast: questions`,W/2,vh-16);return}
       ctx.fillStyle='#7fd3c6';ctx.font='400 16px "Lilita One",sans-serif';const e=EA*(rush>0?2:1);
       ctx.fillText(ui.kind==='code'?'Door code: pick the right symbols':`+${e} energy per right answer${rush>0?' (RUSH!)':''}  ·  🔥 ${streak}/5`,W/2,ui.kind==='code'?60:94);
       rects=A.drawQuiz(ctx,quiz,20,ui.kind==='code'?76:104,W-40,Math.min(300,vh-190),fb);ctx.fillStyle='#ffe48a';ctx.font='800 13px Nunito,sans-serif';ctx.fillText(ui.kind==='code'?'Use (X) to close':`Team ⚡ ${me.energy}   Blast: shop · Use (X): close`,W/2,vh-16)}
-    function spawn(k,x,y,f){if(solid(x,y,14)||cellOf({x,y})!==cellOf(f)){x=f.x;y=f.y+30}foes.push(mkFoe(k,x,y,f.r))}
+    function spawn(k,x,y,f){if(solid(x,y,14)||cellOf({x,y})!==cellOf(f)){x=f.x;y=f.y+30}const n=mkFoe(k,x,y,f.r);foes.push(n);return n}
     function stepWorld(dt,live){
       // vines hurt and slow
       vines=vines.filter(v=>(v.t-=dt)>0);
       for(const o of [me,...pals]){o.inVine=o.down<=0&&vines.some(v=>Math.hypot(v.x-o.x,v.y-o.y)<26);if(o.inVine){o.vineT+=dt;if(o.vineT>.5){o.vineT=0;hurt(o,3)}}}
       // friends
-      pals.forEach((p,i)=>{if(p.down>0){p.down-=dt;if(p.down<=0){p.hp=p.max;p.x=me.x;p.y=me.y}return}p.hit=Math.max(0,(p.hit||0)-dt);
-        const tx=me.x+(i?34:-34),ty=me.y+30,d=Math.hypot(tx-p.x,ty-p.y);if(d>8){const sp=Math.min(170,d*3)*(p.inVine?.5:1);move(p,(tx-p.x)/d*sp*dt,(ty-p.y)/d*sp*dt,9)}if(d>260||cellOf(p)!==cellOf(me)&&d>120){p.x=me.x;p.y=me.y}
-        p.cd-=dt;if(p.cd<=0){const t=nearest(p,240);if(t){fire(p,t,BL.basic,1);p.cd=.9+Math.random()*.4}else p.cd=.3}});
+      pals.forEach((p,i)=>{if(p.down>0){p.down-=dt;if(me.down<=0&&Math.hypot(me.x-p.x,me.y-p.y)<32){p.rev+=dt*(cls==='medic'?2:1);if(p.rev>=2){p.down=0;p.rev=0;p.hp=p.max*.6;say(`You revived ${p.name}!`);sfx('level')}}else p.rev=Math.max(0,p.rev-dt*.5);if(p.down<=0&&p.hp<=0)p.hp=p.max;return}p.hit=Math.max(0,(p.hit||0)-dt);
+        if(cls==='medic'&&Math.hypot(me.x-p.x,me.y-p.y)<90)p.hp=Math.min(p.max,p.hp+5*dt);
+        if(p.skill==='heal'&&me.down<=0&&Math.hypot(me.x-p.x,me.y-p.y)<90&&me.hp<me.max){me.hp=Math.min(me.max,me.hp+3*dt);if(Math.random()<dt*4)A.puff(parts,me.x,me.y-14,1,'#7ee08a',30)}
+        if(p.skill==='shield'){p.skT-=dt;if(p.skT<=0&&foes.some(f=>f.hp>0&&cellOf(f)===cellOf(me)&&Math.hypot(f.x-me.x,f.y-me.y)<220)){p.skT=14;me.shield=Math.max(me.shield,2.5);pop(p.name+' shields you!','#bfe9ee')}}
+        const tx=me.down>0?me.x:me.x+(i?34:-34),ty=me.down>0?me.y:me.y+30,d=Math.hypot(tx-p.x,ty-p.y);if(d>8){const sp=Math.min(170,d*3)*(p.inVine?.5:1);move(p,(tx-p.x)/d*sp*dt,(ty-p.y)/d*sp*dt,9)}if(d>260||cellOf(p)!==cellOf(me)&&d>120){p.x=me.x+(i?16:-16);p.y=me.y+12}
+        p.cd-=dt;if(p.cd<=0){const t=nearest(p,240);if(t){fire(p,t,BL.basic,1);p.cd=(p.skill==='fast'?.45:.9)+Math.random()*.3}else p.cd=.3}});
       // monsters
       for(const f of foes){if(f.hp<=0)continue;f.hit=Math.max(0,f.hit-dt);if(Math.abs(f.y-me.y)>RH*1.3)continue;f.slow=Math.max(0,f.slow-dt);const sm=f.slow>0?.3:1,cf=cellOf(f);
         const tgts=[me,...pals].filter(o=>o.down<=0&&cellOf(o)===cf);let t=null,td=1e9;for(const o of tgts){const d=Math.hypot(o.x-f.x,o.y-f.y);if(d<td){td=d;t=o}}
@@ -337,14 +412,17 @@ A.register({
         if(!t)continue;const a=Math.atan2(t.y-f.y,t.x-f.x);
         const chase=sp=>{if(!safe(f.x+Math.cos(a)*24,f.y+Math.sin(a)*24))move(f,Math.cos(a)*sp*sm*dt,Math.sin(a)*sp*sm*dt,FOE[f.k].r-2)};
         const melee=(n,cd)=>{if(td<FOE[f.k].r+12){f.cd-=dt*sm;if(f.cd<=0){hurt(t,n);f.cd=cd*CDM}}};
-        if(f.k==='crab'){chase(62);melee(10,.9)}
+        if(f.k==='nest'){f.spT=(f.spT??2.5)-dt*sm;f.kids=(f.kids||[]).filter(x=>x.hp>0);if(f.spT<=0){f.spT=6*CDM;if(f.kids.length<3){f.kids.push(spawn((f.n=(f.n||0)+1)%2?'crab':'jelly',f.x+A.rnd(-30,30),f.y+28,f));A.puff(parts,f.x,f.y,8,SK.deco,80)}}}
+        else if(f.k==='queen'){chase(38);melee(14,1);f.kids=(f.kids||[]).filter(x=>x.hp>0);f.spT=(f.spT??2)-dt*sm;if(f.spT<=0){f.spT=3*CDM;if(f.kids.length<4)f.kids.push(spawn('jelly',f.x+A.rnd(-40,40),f.y+30,f))}
+          f.zT=(f.zT??1.5)-dt*sm;if(f.zT<=0){f.zT=2.2*CDM;for(let i=0;i<6;i++){const aa=i/6*Math.PI*2+time;spores.push({x:f.x,y:f.y,vx:Math.cos(aa)*130,vy:Math.sin(aa)*130,t:0,zap:1})}}}
+        else if(f.k==='crab'){chase(62);melee(10,.9)}
         else if(f.k==='turtle'){f.face=Math.cos(a)*6;if(!f.shell)chase(40);melee(12,1)}
         else if(f.k==='jelly'){const aa=a+Math.sin(time*4+f.ph)*.8;if(!safe(f.x+Math.cos(aa)*20,f.y+Math.sin(aa)*20))move(f,Math.cos(aa)*105*sm*dt,Math.sin(aa)*105*sm*dt,9);melee(8,.8)}
         else if(f.k==='pincher'){if(f.chg>0){f.chg-=dt;move(f,f.cv.x*dt*sm,f.cv.y*dt*sm,20)}else{chase(48);f.cd2=(f.cd2??3)-dt*sm;if(f.cd2<=0&&td<260){f.chg=.6;f.cv={x:Math.cos(a)*270,y:Math.sin(a)*270};f.cd2=4*CDM;say(`The ${SK.mini} charges!`)}}
           melee(18,.7);if(!f.spawned&&f.hp<f.max/2){f.spawned=1;for(const sd of[-1,1])spawn('crab',f.x+sd*40,f.y,f);say(`The ${SK.mini} calls for help!`)}}
         else if(f.k==='weed'){f.cd-=dt*sm;if(f.cd<=0&&td<320&&!blocked(f,t)){spores.push({x:f.x,y:f.y,vx:Math.cos(a)*150,vy:Math.sin(a)*150,t:0});f.cd=(1.8+Math.random())*CDM}}
         else if(f.k==='boss'){const ph=f.hp>f.max*.66?1:f.hp>f.max*.33?2:3;
-          if(ph!==f.phase){f.phase=ph;shake=.5;if(ph===2){say(`The ${SK.boss} grows vines and calls helpers!`);for(const sd of[-1,1])spawn('weed',f.x+sd*120,f.y+60,f)}else say(`The ${SK.boss} is ANGRY!`)}
+          if(ph!==f.phase){f.phase=ph;shake=.5;sfx('alarm');if(ph===2){say(`The ${SK.boss} grows vines and calls helpers!`);for(const sd of[-1,1])spawn('weed',f.x+sd*120,f.y+60,f)}else say(`The ${SK.boss} is ANGRY!`)}
           f.cd-=dt*sm;if(f.cd<=0&&td<380){const n=ph===3?12:8;for(let i=0;i<n;i++){const aa=i/n*Math.PI*2+f.ph;spores.push({x:f.x,y:f.y,vx:Math.cos(aa)*(ph===3?140:120),vy:Math.sin(aa)*(ph===3?140:120),t:0,big:1})}f.ph+=.3;f.cd=(ph===3?1.1:1.8)*CDM}
           if(ph>=2){f.vcd=(f.vcd??2)-dt*sm;if(f.vcd<=0){f.vcd=ph===3?2.5:3.5;vines.push({x:t.x+A.rnd(-20,20),y:t.y+A.rnd(-20,20),t:6});if(foes.filter(x=>x.k==='weed'&&x.hp>0&&x.r===f.r).length<2&&Math.random()<.3)spawn('weed',A.rnd(RW+60,2*RW-60),f.y+A.rnd(40,140),f)}}
           if(ph===3){f.acd=(f.acd??2)-dt*sm;if(f.acd<=0){f.acd=2*CDM;for(const d of[-.2,0,.2])spores.push({x:f.x,y:f.y,vx:Math.cos(a+d)*200,vy:Math.sin(a+d)*200,t:0,big:1})}}}}
@@ -352,8 +430,10 @@ A.register({
         for(const o of [me,...pals]){if(o.down<=0&&Math.hypot(o.x-s.x,o.y-10-s.y)<14){s.dead=1;if(o===me&&me.shield>0){A.puff(parts,s.x,s.y,4,'#bfe9ee',60);break}hurt(o,s.big?12:8);break}}}
       spores=spores.filter(s=>!s.dead&&s.t<4);
       const dmgFoe=(f,n)=>{if(f.k==='turtle'&&f.shell){A.puff(parts,f.x,f.y,3,'#bfe9ee',60);return false}f.hp-=n;f.hit=.12;
-        if(f.hp<=0){boom(f.x,f.y,f.k==='crab'||f.k==='pincher'?SK.crab:f.k==='jelly'?'#ff8fd8':SK.weed[0],f.k==='boss'||f.k==='pincher');if(Math.random()<.35&&f.k!=='boss')items.push({k:'orb',x:f.x,y:f.y,v:2,r:f.r,taken:false});
-          if(f.k==='boss'){say(`The ${SK.boss} is beaten! Get to the ${SK.veh}!`);vines=[]}else if(f.k==='pincher')say(`You beat the ${SK.mini}!`)}return true};
+        if(f.hp<=0){boom(f.x,f.y,f.k==='crab'||f.k==='pincher'?SK.crab:f.k==='jelly'?'#ff8fd8':SK.weed[0],f.k==='boss'||f.k==='pincher'||f.k==='queen'||f.k==='nest');if(Math.random()<.35&&f.k!=='boss')items.push({k:'orb',x:f.x,y:f.y,v:2,r:f.r,taken:false});
+          if(f.k==='boss'){say(`The ${SK.boss} is beaten! Get to the ${SK.veh}!`);vines=[]}else if(f.k==='pincher')say(`You beat the ${SK.mini}!`);else if(f.k==='queen')say(`You beat the ${SK.queen}!`);else if(f.k==='nest')say('Nest destroyed!')}return true};
+      // your pet comes along and bites monsters
+      const pet=env.look&&env.look.pet;if(pet&&pet!=='none'&&me.down<=0){petCd-=dt;if(petCd<=0){const f=nearest(me,130);if(f){petCd=1.4;bite={x1:me.x,y1:me.y,x2:f.x,y2:f.y,t:.25};dmgFoe(f,1.5+.3*(A.petLv?A.petLv():1));sfx('stomp')}else petCd=.3}}if(bite&&(bite.t-=dt)<=0)bite=null;
       for(const s of shots){s.t+=dt;
         if(s.lob){const p=Math.min(1,s.t/s.T);s.x=s.sx+(s.tx-s.sx)*p;s.y=s.sy+(s.ty-s.sy)*p;if(p>=1){s.dead=1;boom(s.x,s.y,'#ff8fb1',false);rings.push({x:s.x,y:s.y,t:0,R:s.splash,col:'#ff8fb1'});for(const f of foes)if(f.hp>0&&Math.hypot(f.x-s.x,f.y-s.y)<s.splash+FOE[f.k].r)dmgFoe(f,s.dmg)}continue}
         s.x+=s.vx*dt;s.y+=s.vy*dt;if(solid(s.x,s.y,2)){s.dead=1;continue}
