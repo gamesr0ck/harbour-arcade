@@ -267,6 +267,7 @@ A.TROPHIES=[
   {id:'merge',name:'Shark tank',desc:'Score 5,000 in Shell Merge',gold:80,test:e=>e.game==='merge'&&e.score>=5000},
   {id:'tennis',name:'Game, set and match',desc:'Win a Beach Tennis match',gold:80,test:e=>e.game==='tennis'&&e.place===1},
   {id:'football',name:'Touchdown!',desc:'Win a Beach Football game',gold:80,test:e=>e.game==='football'&&e.place===1},
+  {id:'saga',name:'Seaglass hero',desc:'Bring all 3 Seaglass pieces home in Seaglass Saga',gold:200,test:e=>e.game==='saga'&&e.cleared},
   {id:'island',name:'Island hero',desc:'Beat Captain Blackfin and save the islands in Island Quest',gold:150,test:e=>e.game==='island'&&e.cleared},
   {id:'swingrace',name:'Rope racer',desc:'Win a Rope Swing race against the CPUs',gold:80,test:e=>e.game==='swing'&&e.place===1},
   {id:'swinglava',name:'Lava leaper',desc:'Reach the flag in the Rope Swing volcano',gold:100,test:e=>e.game==='swing'&&e.cleared&&A.opt('swingMode')===0&&A.opt('swingWorld')===3},
