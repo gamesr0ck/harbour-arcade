@@ -16,7 +16,7 @@ const BLADECOL=['#5ff0ff','#ff5ad8','#9bff5a','#ffd34a'];
 A.register({
   id:'shipclash',name:'Ship Clash',tag:'Battle CPUs on a ship with swords, shields, spears, bows, cannons and energy blades!',
   blurb:'Fight on the deck of a pirate ship. Swing a sword, poke with a spear, shoot arrows or slash with a glowing energy blade. Hold up your shield to block, and fire the deck cannons at your rivals. Watch out for cannonballs from the enemy ship! Grab weapon crates and hearts. Free-for-all or 2 vs 2 teams.',
-  how:['Move with the arrow keys or WASD','Attack with Space or M (it turns toward the nearest rival)','Hold Shield (or X) to block hits from the front','Stand next to a deck cannon and Attack to fire it','Red circles = enemy cannonballs coming, move away!','Walk over crates to get a new weapon, hearts heal you'],
+  how:['Move with the arrow keys or WASD','Attack with Space or M (it turns toward the nearest rival)','Hold Shield (or X) to block hits from the front. With the sword, your shield also comes up by itself each time you swing','Stand next to a deck cannon and Attack to fire it','Red circles = enemy cannonballs coming, move away!','Walk over crates to get a new weapon, hearts heal you'],
   pad:['left','up','down','right','pet','jump'],jumpLabel:'Attack',petLabel:'Shield',topdown:true,powers:true,fmt:s=>s+(s===1?' knockout':' knockouts'),
   opts:[{key:'shipMode',label:'Which battle?',items:['Free-for-all','Team 2 vs 2']},
         {key:'shipWeapon',label:'Start with',items:['Sword','Spear','Bow and arrows','Energy blade']},
@@ -51,7 +51,7 @@ A.register({
     const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;return Math.abs(d)};
     function damage(v,amt,src,fx,fy,kb){if(v.out||pre>0)return 0;
       const from=Math.atan2(fy-v.y,fx-v.x);
-      if(v.block&&angDiff(from,v.ang)<1.5){amt*=.2;kb*=.3;A.puff(parts,v.x+Math.cos(v.ang)*16,v.y-10+Math.sin(v.ang)*16,6,'#ffe48a',90);if(v.isMe||src&&src.isMe)A.sfx('stomp');pop(v.x,v.y-40,'Blocked!','#ffe48a')}
+      if((v.block||v.guard>0)&&angDiff(from,v.ang)<1.5){amt*=.2;kb*=.3;A.puff(parts,v.x+Math.cos(v.ang)*16,v.y-10+Math.sin(v.ang)*16,6,'#ffe48a',90);if(v.isMe||src&&src.isMe)A.sfx('stomp');pop(v.x,v.y-40,'Blocked!','#ffe48a')}
       else{A.puff(parts,v.x,v.y-12,8,v.isMe?'#ff8fb1':'#fff',110);if(v.isMe||src&&src.isMe)A.sfx('hit')}
       amt=Math.round(amt*(v.isMe?1/(1+(st.armor||0)*.1):1));v.hp-=amt;v.hurt=.25;
       const a=Math.atan2(v.y-fy,v.x-fx);v.kx+=Math.cos(a)*kb;v.ky+=Math.sin(a)*kb;
@@ -66,7 +66,7 @@ A.register({
         else if(e.isMe){pop(cn.x,cn.y-24,'Reloading...','#fff');e.cd=.3;return}}
       const W0=WEP[e.wep],n=nearest(e);
       if(n&&n.d<W0.range+80)e.ang=Math.atan2(n.o.y-e.y,n.o.x-e.x);
-      e.face=Math.cos(e.ang)<0?-1:1;e.cd=W0.cd;e.swing=.22;
+      e.face=Math.cos(e.ang)<0?-1:1;e.cd=W0.cd;e.swing=.22;if(e.wep==='sword')e.guard=.45;
       if(W0.shoot){arrows.push({x:e.x+Math.cos(e.ang)*16,y:e.y-12+Math.sin(e.ang)*16,vx:Math.cos(e.ang)*390,vy:Math.sin(e.ang)*390,by:e,t:0});if(e.isMe)A.sfx('jump');return}
       slashes.push({x:e.x,y:e.y-12,ang:e.ang,arc:W0.arc,r:W0.range+6,col:W0.glow?e.col:'#ffffff',t:0,glow:W0.glow});
       if(e.isMe)A.sfx(W0.glow?'zap':'click');
@@ -115,7 +115,7 @@ A.register({
         t+=dt;PW.update(dt,true);if(t>=TIME){end();return}
         const k=env.keys;if(env.pressed()&&!me.out)attack(me);
         for(const c of cannons)c.cd=Math.max(0,c.cd-dt);
-        for(const e of people){if(e.out)continue;e.cd=Math.max(0,e.cd-dt);e.swing=Math.max(0,e.swing-dt);e.hurt=Math.max(0,e.hurt-dt);
+        for(const e of people){if(e.out)continue;e.cd=Math.max(0,e.cd-dt);e.swing=Math.max(0,e.swing-dt);e.guard=Math.max(0,(e.guard||0)-dt);e.hurt=Math.max(0,e.hurt-dt);
           let mx=0,my=0;
           if(e.isMe){mx=(k.right?1:0)-(k.left?1:0);my=(k.down?1:0)-(k.up?1:0);const l=Math.hypot(mx,my);if(l){mx/=l;my/=l}e.block=!!k.pet&&e.sh>0}
           else{const m=cpu(e,dt);mx=m.mx;my=m.my}
@@ -242,7 +242,7 @@ A.register({
             if(e.wep==='bow'){ctx.strokeStyle='#8a5a2b';ctx.lineWidth=3;ctx.beginPath();ctx.arc(10,0,12,-1.2,1.2);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(10+12*Math.cos(-1.2),12*Math.sin(-1.2));ctx.lineTo(e.cd>.3?4:10,0);ctx.lineTo(10+12*Math.cos(1.2),12*Math.sin(1.2));ctx.stroke()}
             if(e.wep==='blade'){ctx.fillStyle='#555';ctx.fillRect(4,-2.5,10,5);ctx.fillStyle='#aaa';ctx.fillRect(12,-3.5,2,7);ctx.shadowColor=e.col;ctx.shadowBlur=12;ctx.strokeStyle=e.col;ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(38,0);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(38,0);ctx.stroke()}
             ctx.restore()};
-          const drawShield=()=>{if(!e.block)return;ctx.save();ctx.translate(e.x+Math.cos(e.ang)*14,e.y-12+Math.sin(e.ang)*12);ctx.fillStyle='#b8c2cc';ctx.strokeStyle='#5a6b7a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,10,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=mode===1&&e.team===0||e.isMe?'#e8602c':'#5b7fd1';ctx.beginPath();ctx.arc(0,0,4,0,7);ctx.fill();ctx.restore()};
+          const drawShield=()=>{if(!e.block&&!(e.guard>0))return;ctx.save();ctx.translate(e.x+Math.cos(e.ang)*14,e.y-12+Math.sin(e.ang)*12);ctx.fillStyle='#b8c2cc';ctx.strokeStyle='#5a6b7a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,10,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=mode===1&&e.team===0||e.isMe?'#e8602c':'#5b7fd1';ctx.beginPath();ctx.arc(0,0,4,0,7);ctx.fill();ctx.restore()};
           if(back){drawWep();drawShield()}
           ctx.save();ctx.translate(e.x,e.y);ctx.scale(.9,.9);A.drawAvatar(ctx,e.look,e.face,0,true);ctx.restore();
           if(!back){drawWep();drawShield()}
