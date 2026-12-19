@@ -163,15 +163,24 @@ function pause(){if(state!=='play')return;state='paused';clearKeys();
   ov.hidden=false;$('res').onclick=resume;$('quit').onclick=close;armCard('res')}
 function resume(){if(state==='paused'){state='play';ov.hidden=true;last=performance.now();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}}
 
+// Screen shake and a flash on big hits, for every game (set by the sounds games already play)
+let shk=0,flash=0,shkT=performance.now();{const s0=A.sfx;A.sfx=n=>{if(state==='play'&&!(A.S.calm)){if(n==='boom'){shk=Math.max(shk,5);flash=Math.max(flash,.25)}else if(n==='hit'||n==='stomp')shk=Math.max(shk,2.2)}return s0&&s0(n)}}
 function draw(){if(!inst||play.hidden)return;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
-  ctx.setTransform(scale,0,0,scale,0,0);inst.draw(ctx,viewH);A.themeFX&&A.themeFX(ctx,viewH);polish(ctx,viewH);mathDraw()}
+  const now=performance.now(),sd=Math.min(.05,(now-shkT)/1000);shkT=now;shk=Math.max(0,shk-sd*30);flash=Math.max(0,flash-sd*1.5);
+  const ox=shk?(Math.random()-.5)*shk:0,oy=shk?(Math.random()-.5)*shk:0;
+  ctx.setTransform(scale,0,0,scale,ox*scale,oy*scale);inst.draw(ctx,viewH);A.themeFX&&A.themeFX(ctx,viewH);polish(ctx,viewH);
+  if(flash>0){ctx.fillStyle=`rgba(255,240,200,${flash})`;ctx.fillRect(-10,-10,A.W+20,viewH+20)}ctx.setTransform(scale,0,0,scale,0,0);mathDraw()}
 // Screen polish drawn over every game: a soft light from the top and darker corners
 let polG=null,polH=0;
 function polish(c,vh){if(!polG||polH!==vh){polH=vh;const W=A.W;
     const v=c.createRadialGradient(W/2,vh*.45,Math.min(W,vh)*.35,W/2,vh*.45,Math.max(W,vh)*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,10,25,.28)');
     const l=c.createLinearGradient(0,0,0,vh*.35);l.addColorStop(0,'rgba(255,250,230,.10)');l.addColorStop(1,'rgba(255,250,230,0)');polG=[v,l]}
   if(!polN){const n=document.createElement('canvas');n.width=n.height=96;const x=n.getContext('2d'),im=x.createImageData(96,96);for(let i=0;i<im.data.length;i+=4){const v=110+Math.random()*36|0;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}x.putImageData(im,0,0);polN=c.createPattern(n,'repeat')}
-  c.save();c.globalAlpha=.22;c.globalCompositeOperation='soft-light';c.fillStyle=polN;c.fillRect(0,0,A.W,vh);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle=polG[0];c.fillRect(0,0,A.W,vh);c.fillStyle=polG[1];c.fillRect(0,0,A.W,vh*.35);c.restore()}
+  c.save();c.globalAlpha=.22;c.globalCompositeOperation='soft-light';c.fillStyle=polN;c.fillRect(0,0,A.W,vh);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle=polG[0];c.fillRect(0,0,A.W,vh);c.fillStyle=polG[1];c.fillRect(0,0,A.W,vh*.35);
+  const t=performance.now()/1000;c.globalCompositeOperation='lighter';
+  for(let i=0;i<4;i++){const x=A.W*(.1+i*.27)+Math.sin(t*.2+i)*20,a=.025+.02*Math.sin(t*.5+i*1.7);c.fillStyle=`rgba(255,245,215,${Math.max(0,a)})`;c.beginPath();c.moveTo(x-10,0);c.lineTo(x+18,0);c.lineTo(x+70,vh*.8);c.lineTo(x+20,vh*.8);c.closePath();c.fill()}
+  for(let i=0;i<14;i++){const x=((i*71.3+t*(6+i%4*3))%(A.W+20))-10,y=((i*137.7-t*(8+i%3*4))%vh+vh)%vh,a=.18+.15*Math.sin(t*2+i);c.fillStyle=`rgba(255,250,225,${a})`;c.beginPath();c.arc(x,y,1+(i%3)*.5,0,7);c.fill()}
+  c.restore()}
 let polN=null;
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
