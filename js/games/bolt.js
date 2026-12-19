@@ -136,7 +136,7 @@ A.register({
     function dmgFoe(e,d,w){if(e.hp<=0)return;e.hp-=d;e.hurt=.15;if(w==='ice')e.frz=2;A.puff(parts,e.x,e.y-10,6,'#fff',90);if(e.hp<=0){A.puff(parts,e.x,e.y-10,14,'#ffb35a',150);A.sfx('stomp');if(Math.random()<.25)items.push({x:e.x,y:e.y,k:'hp',big:0,vy:-120})}}
     function stepStage(dt){
       if(won){won.t-=dt;if(won.t<=0){if(won.fin){mode='done';env.finish({score:5,big:'You win!',title:GM.boss+' is beaten!',cleared:true,lines:['All bosses beaten in '+GM.name+'!',nova?'You played as Nova':'You played as Bolt'],gold:60,delay:600})}else mode='select'}return}
-      const k=env.keys;P.inv=Math.max(0,P.inv-dt);P.slash=Math.max(0,P.slash-dt);
+      const k=env.keys;env.hit('pet');env.hit('left');env.hit('right');P.inv=Math.max(0,P.inv-dt);P.slash=Math.max(0,P.slash-dt);
       if(env.pressed()&&wlist.length>1){wsel=(wsel+1)%wlist.length;pop(P.x,P.y-40,wlist[wsel]==='buster'?(nova?'Sword':'Blaster'):WEAP[wlist[wsel]].name,'#fff')}
       // move
       const mx=(k.right?1:0)-(k.left?1:0);if(mx)P.face=mx;
@@ -189,7 +189,9 @@ A.register({
           else{const h=it.big?8:3,over=Math.max(0,P.hp+h-P.max);P.hp=Math.min(P.max,P.hp+h);if(SV.sub&&over)SV.subE=Math.min(16,SV.subE+over);A.sfx('coin');pop(P.x,P.y-40,'+'+h,'#7ee08a')}}}
       items=items.filter(i=>!i.dead)}
     function explode(s){A.puff(parts,s.x,s.y,20,'#ffd34a',200);A.sfx('boom');for(const e of foes)if(e.hp>0&&Math.hypot(e.x-s.x,e.y-12-s.y)<44)dmgFoe(e,s.d,s.w);if(boss&&Math.hypot(boss.x-s.x,boss.y-boss.h/2-s.y)<50+boss.w/2)hitBoss({x:boss.x,y:boss.y-boss.h/2,r:10,d:s.d,w:s.w})}
-    function stepSelect(){if(!SV.intro){startStage(5);return}const ok=env.pressed()||env.hit('pet');
+    let selWait=.5,lastMode='';
+    const flush=()=>{for(const k of['left','right','up','down','pet','jump'])env.hit(k);env.pressed();env.taps.length=0};
+    function stepSelect(dt){if(!SV.intro){startStage(5);return}if(selWait>0){selWait-=dt;flush();return}const ok=env.pressed()||env.hit('pet');
       if(env.hit('left')&&sel%2===1&&sel<4)sel--;if(env.hit('right')&&sel%2===0&&sel<4)sel++;if(env.hit('up')){if(sel===4)sel=0;else if(sel>=2)sel-=2}if(env.hit('down')){if(sel<2)sel+=2;else if(sel<4&&allBeat())sel=4}
       for(const tp of env.taps.splice(0)){const r=selRects.find(r=>tp.x>=r.x&&tp.x<=r.x+r.w&&tp.y>=r.y&&tp.y<=r.y+r.h);if(r){if(sel===r.i){go();return}sel=r.i}}
       if(ok)go()}
@@ -200,7 +202,8 @@ A.register({
       get dbg(){return{get mode(){return mode},get P(){return P},get boss(){return boss},get foes(){return foes},SV,startStage,get LV(){return LV},get COLS(){return COLS},get roomX(){return roomX},get wlist(){return wlist},fire,
         win:()=>{if(boss){boss.hp=1;hitBoss({x:boss.x,y:boss.y-10,r:40,d:5,w:'x'})}},get won(){return won},setSel:i=>{sel=i}}},
       update(dt){tt+=dt;parts=A.stepParts(parts,dt,500);pops=pops.filter(p=>(p.t+=dt)<1.2);if(banner&&(banner.t-=dt)<=0)banner=null;if(msg&&(msg.t-=dt)<=0)msg=null;
-        if(mode==='select')stepSelect();else if(mode==='stage'){env.taps.length=0;stepStage(dt);if(P){const vw=W/Math.max(1,Math.min(1.45,(env.viewH-top)/(ROWS*TL))),target=inRoom?roomX-TL*.5+(14*TL-vw)/2:P.x-vw*.4;cam+=(Math.max(0,Math.min(COLS*TL-vw,target))-cam)*Math.min(1,dt*9)}}},
+        if(mode!==lastMode){lastMode=mode;if(mode==='select'){selWait=.5;flush()}}
+        if(mode==='select')stepSelect(dt);else if(mode==='stage'){env.taps.length=0;stepStage(dt);if(P){const vw=W/Math.max(1,Math.min(1.45,(env.viewH-top)/(ROWS*TL))),target=inRoom?roomX-TL*.5+(14*TL-vw)/2:P.x-vw*.4;cam+=(Math.max(0,Math.min(COLS*TL-vw,target))-cam)*Math.min(1,dt*9)}}},
       hud(){return mode==='stage'&&P?[['Health',P.hp],['Lives',Math.max(0,lives)],['Weapon',wlist[wsel]==='buster'?(nova?'Sword':'Blaster'):WEAP[wlist[wsel]].name.split(' ')[0]]]:[['Bosses',SV.beat.filter(Boolean).length+'/4'],['Fortress',SV.fin?'Beaten':allBeat()?'Open':'Locked']]},
       draw(ctx,vh){
         if(mode==='select'||mode==='done'){drawSelect(ctx,vh);return}
