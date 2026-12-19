@@ -6,6 +6,18 @@ A small browser arcade built around Tide Climb. Pick a game, earn gold by playin
 
 Open `index.html` in any modern browser. No build step or dependencies. Keyboard on desktop; on-screen buttons on phones.
 
+## Publish on GitHub Pages
+
+The site is plain static files with relative paths, so it runs from any folder, including `https://<user>.github.io/tide-climb/`.
+
+1. On GitHub, open the repository's **Settings > Pages**.
+2. Under **Build and deployment > Source**, pick **GitHub Actions**.
+3. Push to `main` (or run the **Deploy to GitHub Pages** workflow from the Actions tab). The workflow in `.github/workflows/pages.yml` copies `index.html`, `classic/`, `css/`, `js/` and the images into the site and deploys it. Docs and other repo files are not published.
+
+Pages on a private repository needs a paid GitHub plan (Pro, Team or Enterprise). On a free plan, make the repository public first.
+
+Saves are kept per browser and per site, so progress from the artifact or a local copy does not carry over to the Pages site.
+
 ## Games
 
 | Game | What you do | Gold |
