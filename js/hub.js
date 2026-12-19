@@ -75,13 +75,14 @@ function renderGames(){
   const daily=A.dailyInfo().game.id,fav=S.fav;
   const list=A.games.filter(g=>!g.hidden).map(g=>({id:g.id,name:g.name,tag:g.tag,best:S.best[g.id]?'\u{1F3C5} Best: '+g.fmt(S.best[g.id]):'Not played yet',thumb:g.thumb,cpu:A.CPU_GAMES.includes(g.id),two:!!g.twoP}));
   list.push({id:'classic',name:'Tide Climb classic',tag:'The original: falling containers and a rising tide. No gold, just bragging rights.',best:'Original game',thumb:classicThumb});
+  list.push({id:'blastonline',name:'Blast Grid online',tag:'Blast Grid with friends on other devices: host a room and share the link. Needs the internet; no gold.',best:'Online play',thumb:blastOnlineThumb});
   list.forEach((g,i)=>g.grp=Math.floor(i/GS)+1);NG=Math.ceil(list.length/GS);if(!(S.grp>=1&&S.grp<=NG))S.grp=1;
   $('ggrp').innerHTML=Array.from({length:NG},(_,i)=>`<button data-grp="${i+1}">Group ${i+1}</button>`).join('');for(const b of $('ggrp').children)b.onclick=()=>{S.grp=+b.dataset.grp;A.save();A.sfx('click');$('gsearch').value='';gf='all';filterGames()};
   list.sort((a,b)=>(fav.includes(b.id)-fav.includes(a.id)));
   $('glist').innerHTML=list.map(g=>`<div class="gwrap" data-g="${g.id}" data-n="${A.esc((g.name+' '+g.tag).toLowerCase())}" data-grp="${g.grp}" data-cpu="${g.cpu?1:0}" data-two="${g.two?1:0}"><button class="gcard" data-g="${g.id}"><canvas></canvas><div><b>${g.name}</b><span>${g.tag}</span><small>${A.esc(g.best)}</small>${g.id===daily?'<small class="dbadge">☀ Today’s challenge</small>':''}${g.two?'<small class="dbadge two">2 players</small>':''}<small class="dbadge grp">Group ${g.grp}</small></div></button><button class="star" data-fav="${g.id}" aria-pressed="${fav.includes(g.id)}" aria-label="${fav.includes(g.id)?'Remove from':'Add to'} favourites">${fav.includes(g.id)?'★':'☆'}</button></div>`).join('');
   [...$('glist').children].forEach((w,i)=>{const b=w.querySelector('.gcard'),cv=b.querySelector('canvas'),r=cv.getBoundingClientRect(),cw=r.width||120,ch=r.height||86,d=fitCanvas(cv,cw,ch),c=cv.getContext('2d');
     c.setTransform(d*cw/120,0,0,d*ch/86,0,0);try{list[i].thumb(c,120,86);A.gloss(c,120,86)}catch(e){}
-    b.onclick=()=>b.dataset.g==='classic'?openClassic():A.open(b.dataset.g)});
+    b.onclick=()=>b.dataset.g==='classic'?openClassic():b.dataset.g==='blastonline'?openBlastOnline():A.open(b.dataset.g)});
   for(const st of $('glist').querySelectorAll('.star'))st.onclick=()=>{const id=st.dataset.fav,i=S.fav.indexOf(id);if(i>=0)S.fav.splice(i,1);else S.fav.push(id);A.save();A.sfx('click');renderGames()};
   filterGames()}
 function filterGames(){const q=$('gsearch').value.trim().toLowerCase();let n=0;const byGrp=!q&&gf==='all',found=new Set();
@@ -161,6 +162,13 @@ for(const b of $('ttabs').children)b.onclick=()=>{tf=b.dataset.f;renderTrophies(
 function openTrophies(){$('hub').hidden=true;$('troph').hidden=false;$('troph').scrollTop=0;renderAll()}
 $('trogo').onclick=$('trophd').onclick=openTrophies;
 $('tback').onclick=()=>{$('troph').hidden=true;$('hub').hidden=false;renderAll()};
+// Blast Grid online is the standalone Blast Grid site (it has the online lobby), shown in a frame like Tide Climb classic.
+const BLAST_ONLINE='https://gamesr0ck.github.io/blast-grid/';
+function blastOnlineThumb(c,w,h){const g=A.games.find(x=>x.id==='blastgrid');if(g)g.thumb(c,w,h);
+  c.fillStyle='#0e2f3ad9';c.beginPath();c.roundRect(w-40,6,34,30,8);c.fill();c.strokeStyle='#ffc93c';c.lineWidth=2.5;c.lineCap='round';
+  for(const r of[6,11,16]){c.beginPath();c.arc(w-23,30,r,-Math.PI*.8,-Math.PI*.2);c.stroke()}c.fillStyle='#ffc93c';c.beginPath();c.arc(w-23,30,2.5,0,7);c.fill()}
+function openBlastOnline(){$('hub').hidden=true;$('bgonline').hidden=false;$('bgframe').src=BLAST_ONLINE;setTimeout(()=>$('bgframe').focus(),300)}
+$('bgback').onclick=()=>{$('bgframe').src='about:blank';$('bgonline').hidden=true;$('hub').hidden=false;renderAll()};
 function openClassic(){$('hub').hidden=true;$('classic').hidden=false;$('cframe').src='classic/index.html?pad='+(S.pad?1:0);setTimeout(()=>$('cframe').focus(),300)}
 $('homego').onclick=$('homehd').onclick=()=>A.openHome&&A.openHome();
 $('cback').onclick=()=>{$('cframe').src='about:blank';$('classic').hidden=true;$('hub').hidden=false;renderAll()};
