@@ -38,7 +38,7 @@ CH[3]=["............",".......#####","....#..#####","....#..#####","....#..#####
 CH[3]=["....#..#####","....#..#####","....#..#####","............","############","############"].map((r,i)=>i===3?"....#..#####":r);
 const START=["............","............","............","............","############","############"];
 const SECRET=["............","............","...@........","..###.......","..###.......","..###.......","..###.......","..###...w...","..###.......","..###.......","############","############"];
-const ARMOR=[['Leg Armor','dash','#7fd3ff'],['Helmet','spikes only hurt now (no instant knock out)','#ffd34a'],['Body Armor','you take less damage','#ff8fb1'],['Arm Armor','faster charge, and charged boss weapons hit twice as hard','#9bff9b']];
+const ARMOR=[['Leg Armor','longer dash','#7fd3ff'],['Helmet','spikes only hurt now (no instant knock out)','#ffd34a'],['Body Armor','you take less damage','#ff8fb1'],['Arm Armor','faster charge, and charged boss weapons hit twice as hard','#9bff9b']];
 const MID=["............","............","............",".....+......","############","############"];
 function room(){const r=[];for(let y=0;y<ROWS;y++){let s='';for(let x=0;x<14;x++){const edge=x===13||(x===0&&(y<11||y>13));s+=y>=14||y<=1||edge?'#':x===0?'G':'.'}r.push(s)}return r}
 const pad=c=>{const r=[];for(let i=0;i<ROWS-c.length;i++)r.push('.'.repeat(c[0].length));return r.concat(c)};
@@ -46,7 +46,7 @@ GAMES.forEach((GM,gi)=>{
 A.register({
   id:GM.id,name:GM.name,tag:['Run, jump, wall-jump and blast 4 robot bosses!','Now with air dash: 4 new bosses!','Double jump and 4 new bosses!','Play as Bolt or Nova the sword hero!','Guard armor, Nova and a giant boss rush!'][gi],
   blurb:`An action game with your climber in robot armor. Run, jump, slide down walls and wall-jump, dash, and charge your arm blaster. Pick any of 4 robot bosses: ${GM.bosses.map(b=>b[0]).join(', ')}. Beat a boss to take its weapon. Every boss is weak to another boss's weapon! Then storm the fortress and beat ${GM.boss}.`+(GM.feat.nova?' Choose Bolt (blaster) or Nova (energy sword) on the start card.':''),
-  how:['◀ ▶ run, ▲ (or the Up arrow) jumps. Push into a wall while falling to slide, then ▲ to wall-jump',(gi?'▼ dashes':'▼ dashes once you find the Leg Armor')+(GM.feat.airDash?' (also in the air)':''),'Climb tall walls to find armor capsules, heart tanks and a sub tank','Shoot button (or Space): tap to shoot, hold to charge a big shot','Weapon button (or M) switches weapon after you beat bosses',GM.feat.dbl?'Jump again in the air for a double jump':'Grab green capsules to heal','On the boss screen, pick with the arrows and press Jump (or tap a boss)'],
+  how:['◀ ▶ run, ▲ (or the Up arrow) jumps. Push into a wall while falling to slide, then ▲ to wall-jump','▼ dashes (hold it to keep dashing), or tap ◀ or ▶ twice fast'+(GM.feat.airDash?' (also in the air)':''),'Climb tall walls to find armor capsules, heart tanks and a sub tank','Shoot button (or Space): tap to shoot, hold to charge a big shot','Weapon button (or M) switches weapon after you beat bosses',GM.feat.dbl?'Jump again in the air for a double jump':'Grab green capsules to heal','On the boss screen, pick with the arrows and press Jump (or tap a boss)'],
   pad:['left','right','down','up','pet','jump'],jumpLabel:'Weapon',petLabel:'Shoot',topdown:true,spaceShoot:true,grid:true,fmt:s=>s+(s===1?' boss':' bosses'),noBest:false,
   opts:GM.feat.nova?[{key:'boltHero',label:'Hero',items:['Bolt (blaster)','Nova (sword)']}]:undefined,
   thumb(c,w,h){const b=GM.bosses[0];const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,A.shade(b[1],-.6));g.addColorStop(1,A.shade(b[1],-.25));c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -60,7 +60,7 @@ A.register({
     const F=GM.feat,nova=F.nova&&A.opt('boltHero')===1,st=env.stats,top=40;
     let mode='select',sel=0,tt=0,msg=null,pops=[],parts=[];
     // stage state
-    let LV=null,COLS=0,theme=null,P=null,foes=[],shots=[],eshots=[],items=[],boss=null,cam=0,camY=0,lives=3,check=null,roomX=0,stageIdx=-1,wlist=['buster'],wsel=0,ammo={},banner=null,inRoom=false,rushQ=[],won=null,sc=1;
+    let tapT=9,tapD=0,LV=null,COLS=0,theme=null,P=null,foes=[],shots=[],eshots=[],items=[],boss=null,cam=0,camY=0,lives=3,check=null,roomX=0,stageIdx=-1,wlist=['buster'],wsel=0,ammo={},banner=null,inRoom=false,rushQ=[],won=null,sc=1;
     const pop=(x,y,txt,c)=>pops.push({x,y,txt,c,t:0});
     const save=()=>A.save();
     const tileAt=(c,r)=>{if(c<0||c>=COLS)return'#';if(r<0)return'#';if(r>=ROWS)return'.';return LV[r][c]};
@@ -137,11 +137,11 @@ A.register({
     function stepStage(dt){
       if(won){won.t-=dt;if(won.t<=0){if(won.fin){mode='done';env.finish({score:5,big:'You win!',title:GM.boss+' is beaten!',cleared:true,lines:['All bosses beaten in '+GM.name+'!',nova?'You played as Nova':'You played as Bolt'],gold:60,delay:600})}else mode='select'}return}
       P.flash=Math.max(0,(P.flash||0)-dt);P.trail=P.trail||[];if(P.dash>0&&Math.floor(tt*60)%3===0){P.trail.push({x:P.x,y:P.y});if(P.trail.length>5)P.trail.shift()}else if(P.dash<=0&&P.trail.length&&Math.floor(tt*60)%2===0)P.trail.shift();
-      const k=env.keys;env.hit('pet');env.hit('left');env.hit('right');P.inv=Math.max(0,P.inv-dt);P.slash=Math.max(0,P.slash-dt);
+      const k=env.keys;env.hit('pet');const hl=env.hit('left'),hr=env.hit('right');tapT+=dt;let dbl=false;if(hl||hr){const d=hl?-1:1;if(tapD===d&&tapT<.3)dbl=true;tapD=d;tapT=0}P.inv=Math.max(0,P.inv-dt);P.slash=Math.max(0,P.slash-dt);
       if(env.pressed()&&wlist.length>1){wsel=(wsel+1)%wlist.length;pop(P.x,P.y-40,wlist[wsel]==='buster'?(nova?'Sword':'Blaster'):WEAP[wlist[wsel]].name,'#fff')}
       // move
       const mx=(k.right?1:0)-(k.left?1:0);if(mx)P.face=mx;
-      if(env.hit('down')&&(gi>0||SV.armor[0])&&P.dash<=0&&(P.ground||(F.airDash&&!P.airDash))){P.dash=.32;if(!P.ground){P.airDash=1;P.vy=0}A.sfx('zap');A.puff(parts,P.x-P.face*8,P.y-4,6,'#dddddd',60)}
+      const dashGo=env.hit('down')||dbl||(k.down&&P.ground);if(dashGo&&P.dash<=0&&(P.ground||(F.airDash&&!P.airDash))){if(dbl)P.face=tapD;P.dash=SV.armor[0]?.45:.32;if(!P.ground){P.airDash=1;P.vy=0}A.sfx('zap');A.puff(parts,P.x-P.face*8,P.y-4,6,'#dddddd',60)}
       if(P.dash>0){P.dash-=dt;P.vx=P.face*DASH*st.speed;if(!P.ground&&P.airDash)P.vy=0;if(Math.random()<.5)parts.push({x:P.x-P.face*6,y:P.y-12+A.rnd(-6,6),vx:-P.face*40,vy:0,life:.25,c:'#7fd3ff'})}
       else if(P.kick>0){P.kick-=dt}else{const sp=RUN*st.speed*(P.dashJump?1.6:1);P.vx=mx*sp}
       const jp=env.hit('up');
