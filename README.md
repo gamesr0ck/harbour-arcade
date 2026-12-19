@@ -18,6 +18,8 @@ Pages on a private repository needs a paid GitHub plan (Pro, Team or Enterprise)
 
 Saves are kept per browser and per site, so progress from the artifact or a local copy does not carry over to the Pages site.
 
+For how the code is organised and why, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DESIGN.md](docs/DESIGN.md).
+
 ## Games
 
 | Game | What you do | Gold |
