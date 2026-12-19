@@ -62,7 +62,7 @@ A.register({
       },
       hud(){return[['time',Math.ceil(time)+'s'],['points',String(Math.floor(me.pts))]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#e9cf98';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#d9bb80';for(let i=0;i<70;i++)ctx.fillRect((i*71)%W,(i*137)%vh,2,2);
+        const tt=performance.now()/1000;A.bgFill(ctx,'#e9cf98',W,vh);ctx.fillStyle='#d9bb80';for(let i=0;i<70;i++)ctx.fillRect((i*71)%W,(i*137)%vh,2,2);
         ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,top);ctx.fillStyle='#bfe9ee';for(let x=0;x<W;x+=20)ctx.fillRect(x+Math.sin(tt*2+x)*3,top-4,12,3);
         const order=[...all].sort((a,b)=>a.y-b.y);
         for(const b of order){ctx.fillStyle='#00000022';ctx.beginPath();ctx.ellipse(b.x,b.y+2,14,4,0,0,7);ctx.fill();ctx.save();ctx.translate(b.x,b.y);A.drawAvatar(ctx,b.look,b.face,b.dashT>0?-.15:0,false);ctx.restore();

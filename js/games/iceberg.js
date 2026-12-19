@@ -36,7 +36,7 @@ A.register({
       },
       hud(){return[['score',score.toLocaleString()],['wave',String(Math.max(1,wave))],['hearts','♥'.repeat(Math.max(0,Math.min(hearts,6)))]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#14303a';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#ffffff0c';for(let i=0;i<30;i++){ctx.fillRect((i*97+tt*6)%W,(i*61)%vh,30,1.5)}
+        const tt=performance.now()/1000;A.bgFill(ctx,'#14303a',W,vh);ctx.fillStyle='#ffffff0c';for(let i=0;i<30;i++){ctx.fillRect((i*97+tt*6)%W,(i*61)%vh,30,1.5)}
         for(const r of rocks){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.rot);ctx.fillStyle='#bfe9ee';ctx.beginPath();r.pts.forEach((q,i)=>{const a=i/9*6.283;ctx.lineTo(Math.cos(a)*r.r*q,Math.sin(a)*r.r*q)});ctx.closePath();ctx.fill();
           ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.arc(-r.r*.3,-r.r*.3,r.r*.25,0,7);ctx.fill();ctx.strokeStyle='#7fb8c8';ctx.lineWidth=1.5;ctx.stroke();ctx.restore()}
         ctx.fillStyle='#fff';for(const s of shots){ctx.beginPath();ctx.arc(s.x,s.y,3,0,7);ctx.fill()}

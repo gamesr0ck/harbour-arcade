@@ -76,9 +76,9 @@ A.register({
       hud(){const p=(finished.includes(me)?finished.indexOf(me):all.filter(b=>b!==me&&b.y<me.y).length)+1;return[['place',['1st','2nd','3rd','4th'][p-1]],['to go',Math.max(0,Math.round((L+me.y)/30))+' m']]},
       draw(ctx,vh){
         const tt=performance.now()/1000;
-        ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,vh);
+        A.bgFill(ctx,'#2a8a96',W,vh);
         ctx.strokeStyle='#bfe9ee30';ctx.lineWidth=2;for(let i=-1;i<12;i++){const y=((i*70-camY*1)%70+70)%70+i*0;const yy=i*70+(((-camY)%70)+70)%70;ctx.beginPath();for(let x=26;x<=W-26;x+=10)ctx.lineTo(x,yy+Math.sin(x*.05+tt+i)*3);ctx.stroke()}
-        for(const side of[0,1]){const x0=side?W-22:0;ctx.fillStyle='#e9cf98';ctx.fillRect(x0,0,22,vh);ctx.fillStyle='#7b9e62';ctx.fillRect(side?W-12:0,0,12,vh);
+        for(const side of[0,1]){const x0=side?W-22:0;ctx.fillStyle='#e9cf98';ctx.fillRect(x0,0,22,vh);A.tex(ctx,'sand',x0,0,22,vh);ctx.fillStyle='#7b9e62';ctx.fillRect(side?W-12:0,0,12,vh);
           ctx.fillStyle='#5f8a4c';for(let i=-1;i<vh/40+1;i++){const y=i*40+((-camY)%40+40)%40;ctx.beginPath();ctx.arc(side?W-6:6,y,7,0,7);ctx.fill()}}
         ctx.save();ctx.translate(0,-camY);
         for(let k=0;k<2;k++){const y=k?-L:0;for(let x=22;x<W-22;x+=12){ctx.fillStyle=((x/12|0)+k)%2?'#fff':'#14303a';ctx.fillRect(x,y-6,12,6);ctx.fillStyle=((x/12|0)+k)%2?'#14303a':'#fff';ctx.fillRect(x,y,12,6)}}

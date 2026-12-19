@@ -12,8 +12,8 @@ function puffer(ctx,x,y,s,fuse){ctx.save();ctx.translate(x,y);ctx.scale(s,s);con
 A.register({
   id:'potato',name:'Hot Puffer',tag:'Pass the puffing pufferfish by tagging someone before it pops!',
   blurb:'One player holds a pufferfish that is about to pop. Tag someone to pass it on. Whoever is holding it when it pops is out. Last one left wins!',
-  how:['Move with arrow keys or WASD','Dash with Space or Shift','Holding the puffer? Tag someone. Not holding it? Run!','Freeze the holder to keep it away from you'],
-  pad:['left','up','down','right','jump'],jumpLabel:'Dash',topdown:true,powers:true,fmt:s=>['','4th','3rd','2nd','1st'][s]||'',
+  how:['Move with arrow keys or WASD','Dash with Space or Shift','Holding the puffer? Bump into someone to pass it. Not holding it? Run!'],
+  pad:['left','up','down','right','jump'],jumpLabel:'Dash',topdown:true,fmt:s=>['','4th','3rd','2nd','1st'][s]||'',
   thumb(c,w,h){c.fillStyle='#c8885a';c.fillRect(0,0,w,h);c.fillStyle='#b87a4e';for(let y=0;y<h;y+=12)c.fillRect(0,y,w,2);
     c.save();c.translate(36,60);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(86,52);A.drawAvatar(c,RIVALS[0].look,-1,0,false);c.restore();puffer(c,86,24,1.2,5)},
   create(env){A.tune(RIVALS);
@@ -23,8 +23,9 @@ A.register({
     const me=mk('You',env.look,W/2,vh*.7);me.isMe=true;me.acc=BASEACC*st.speed;me.dash=330*Math.sqrt(st.jump);
     const cpus=RIVALS.map((r,i)=>{const b=mk(r.name,r.look,[70,W/2,W-70][i],vh*[.35,.25,.35][i]);b.ai=r;b.acc=BASEACC*r.pace;b.dash=330;return b});
     const all=[me,...cpus];
-    let pre=1.6,done=false,parts=[],holder=null,fuse=0,gap=1,outs=[],pops=[];
-    const PW=A.makePowers(env,{me,rivals:cpus,pos:b=>({x:b.x,y:b.y}),cpuWants:()=>holder&&holder!==me});
+    let lock=null,pre=1.6,done=false,parts=[],holder=null,fuse=0,gap=1,outs=[],pops=[];
+    // no power-ups in this game (frozen rivals could never be tagged)
+    const PW={update(){},factor:()=>1,draw(){},drawBar(){}};for(const b of all)b.frozen=0;
     const alive=()=>all.filter(b=>!b.out);
     function newBomb(){const a=alive();holder=a[Math.random()*a.length|0];fuse=A.rnd(7,11);pops.push({x:holder.x,y:holder.y-50,t:0,txt:holder.isMe?'You have it!':holder.name+' has it!'})}
     function dash(b,dx,dy){const l=Math.hypot(dx,dy)||1;b.vx+=dx/l*b.dash;b.vy+=dy/l*b.dash;b.cd=1.3;b.dashT=.2}
@@ -43,6 +44,7 @@ A.register({
         gold:[45,25,12,4][place-1],delay:1100})}
     let dirX=0,dirY=-1;
     return{
+      get dbg(){return{me,cpus,get holder(){return holder},set holder(v){holder=v;fuse=8}}},
       update(dt){
         parts=A.stepParts(parts,dt,200);pops=pops.filter(p=>(p.t+=dt)<1.1);for(const b of all)if(b.out)b.fall+=dt;
         if(pre>0){pre-=dt;env.pressed();return}
@@ -53,18 +55,21 @@ A.register({
           const left=alive();if(h===me){end(left.length+1);return}if(left.length===1){end(1);return}}}
         const k=env.keys,ix=(k.right?1:0)-(k.left?1:0),iy=(k.down?1:0)-(k.up?1:0);if(ix||iy){dirX=ix;dirY=iy}
         if(env.pressed()&&me.cd<=0&&me.frozen<=0&&!me.out)dash(me,dirX,dirY);
-        for(const b of alive()){b.cd-=dt;b.dashT-=dt;b.imm-=dt;
-          let [mx,my]=b.isMe?[ix,iy]:brain(b,dt);const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}const f=PW.factor(b)*(holder===b?1.08:1);
+        for(const b of alive()){b.cd-=dt;b.dashT-=dt;b.imm-=dt;b.stun=(b.stun||0)-dt;
+          let [mx,my]=b.stun>0?[0,0]:b.isMe?[ix,iy]:brain(b,dt);const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}const f=PW.factor(b)*(holder===b?1.08:1);
           b.vx+=mx*b.acc*f*dt;b.vy+=my*b.acc*f*dt;if(Math.abs(mx)>.2)b.face=Math.sign(mx);
           b.vx*=Math.exp(-4.5*dt);b.vy*=Math.exp(-4.5*dt);b.x=A.clamp(b.x+b.vx*dt,16,W-16);b.y=A.clamp(b.y+b.vy*dt,40,env.viewH-12)}
         const live=alive();
+        // the two who just swapped must step apart before it can go back
+        if(lock&&(lock[0].out||lock[1].out||Math.hypot(lock[0].x-lock[1].x,lock[0].y-lock[1].y)>44))lock=null;
         for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){const a=live[i],b=live[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-          if(d<24){if(d>0){const o=(24-d)/2;a.x-=dx/d*o;a.y-=dy/d*o;b.x+=dx/d*o;b.y+=dy/d*o}
-            if(holder===a&&b.imm<=0&&b.frozen<=0||holder===b&&a.imm<=0&&a.frozen<=0){const from=holder,to=holder===a?b:a;holder=to;from.imm=.6;A.puff(parts,to.x,to.y-30,8,'#f2a541',100)}}}
+          if(d<30){if(d<24&&d>0){const o=(24-d)/2;a.x-=dx/d*o;a.y-=dy/d*o;b.x+=dx/d*o;b.y+=dy/d*o}
+            const locked=lock&&(lock[0]===a&&lock[1]===b||lock[0]===b&&lock[1]===a);
+            if(!locked&&(holder===a||holder===b)){const from=holder,to=holder===a?b:a;holder=to;lock=[from,to];to.stun=.6;const kx=(to.x-from.x)/(d||1),ky=(to.y-from.y)/(d||1);to.vx+=kx*240;to.vy+=ky*240;from.vx-=kx*240;from.vy-=ky*240;A.puff(parts,to.x,to.y-30,14,'#f2a541',140);A.sfx&&A.sfx('hit');pops.push({x:to.x,y:to.y-50,t:0,txt:to.isMe?'You have it!':'Tagged '+to.name+'!'})}}}
       },
       hud(){return[['left',String(alive().length)],['fuse',holder?Math.ceil(fuse)+'s':'-']]},
       draw(ctx,vh){
-        ctx.fillStyle='#c8885a';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#b87a4e';for(let y=0;y<vh;y+=30)ctx.fillRect(0,y,W,3);ctx.fillStyle='#a86c44';for(let y=0;y<vh;y+=30)for(let x=((y/30)%2)*60;x<W;x+=120)ctx.fillRect(x,y,3,30);
+        A.bgFill(ctx,'#c8885a',W,vh);ctx.fillStyle='#b87a4e';for(let y=0;y<vh;y+=30)ctx.fillRect(0,y,W,3);ctx.fillStyle='#a86c44';for(let y=0;y<vh;y+=30)for(let x=((y/30)%2)*60;x<W;x+=120)ctx.fillRect(x,y,3,30);
         ctx.strokeStyle='#6b4a36';ctx.lineWidth=6;ctx.strokeRect(3,3,W-6,vh-6);
         ctx.textAlign='center';ctx.font='800 10px Nunito,sans-serif';
         for(const b of [...all].sort((p,q)=>p.y-q.y)){if(b.out&&b.fall>.8)continue;ctx.save();ctx.translate(b.x,b.y);if(b.out){ctx.globalAlpha=1-b.fall/.8;ctx.rotate(b.fall*6)}

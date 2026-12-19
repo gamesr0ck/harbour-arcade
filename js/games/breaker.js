@@ -47,7 +47,7 @@ A.register({
       },
       hud(){return[['score',score.toLocaleString()],['hull',String(Math.max(1,lvl))],['pearls',String(lives)]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#4a3024';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#5a3a2a';for(let y=40;y<vh;y+=22)ctx.fillRect(0,y,W,2);
+        const tt=performance.now()/1000;A.bgFill(ctx,'#4a3024',W,vh);ctx.fillStyle='#5a3a2a';for(let y=40;y<vh;y+=22)ctx.fillRect(0,y,W,2);
         const g=ctx.createLinearGradient(0,PY-20,0,vh);g.addColorStop(0,'#2a8a9600');g.addColorStop(1,'#2a8a96');ctx.fillStyle=g;ctx.fillRect(0,PY-20,W,vh);
         for(const br of bricks){if(br.hp<=0){ctx.globalAlpha=Math.max(0,br.t/.15)}ctx.fillStyle=br.max>1?(br.hp>1?'#9aa7b4':'#c8c0b0'):'#d8dde2';ctx.beginPath();ctx.ellipse(br.x+bw/2,br.y+bh/2,bw/2,bh/2,0,0,7);ctx.fill();
           ctx.fillStyle='#00000030';ctx.beginPath();ctx.ellipse(br.x+bw/2,br.y+bh/2+1,bw/4,bh/4,0,0,7);ctx.fill();if(br.t>0){ctx.fillStyle='#fff8';ctx.beginPath();ctx.ellipse(br.x+bw/2,br.y+bh/2,bw/2,bh/2,0,0,7);ctx.fill()}ctx.globalAlpha=1}

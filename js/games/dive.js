@@ -61,7 +61,7 @@ A.register({
         ctx.fillStyle='#fff1c4';ctx.beginPath();ctx.arc(W-60,70,26,0,7);ctx.fill();
         ctx.fillStyle='#1f6f80';ctx.fillRect(0,g.water,W,vh);ctx.strokeStyle='#d9f4f2';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=W;x+=8){const y=g.water+Math.sin(x*.06+tt*2)*2;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
         // tower and board
-        ctx.fillStyle='#8a6247';ctx.fillRect(10,g.board,12,g.water-g.board);ctx.fillStyle='#6b4a36';ctx.fillRect(0,g.board,g.edge+6,7);ctx.fillStyle='#c8553d';ctx.fillRect(g.edge-14,g.board-2,20,3);
+        ctx.fillStyle='#8a6247';ctx.fillRect(10,g.board,12,g.water-g.board);ctx.fillStyle='#6b4a36';ctx.fillRect(0,g.board,g.edge+6,7);A.tex(ctx,'wood',0,g.board,g.edge+6,7);ctx.fillStyle='#c8553d';ctx.fillRect(g.edge-14,g.board-2,20,3);
         for(let y=g.board+20;y<g.water;y+=18){ctx.fillStyle='#6b4a36';ctx.fillRect(22,y,14,3)}
         // waiting divers on the ladder platform
         const queue=order.filter(o=>!d||o!==d.who);

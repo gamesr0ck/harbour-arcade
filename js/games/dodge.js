@@ -34,7 +34,7 @@ A.register({
       },
       hud(){return[['time',Math.floor(t)+'s'],['coins',String(got)],['hearts','♥'.repeat(Math.max(0,Math.min(hearts,6)))]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(0,T0,W,vh-T0);ctx.fillStyle='#6b4a36';for(let y=T0;y<vh;y+=18)ctx.fillRect(0,y,W,2);
+        const tt=performance.now()/1000;A.bgFill(ctx,'#2a8a96',W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(0,T0,W,vh-T0);ctx.fillStyle='#6b4a36';for(let y=T0;y<vh;y+=18)ctx.fillRect(0,y,W,2);
         for(const c of coins){ctx.globalAlpha=c.t<2?.5+.5*Math.sin(tt*20):1;ctx.fillStyle='#ffc93c';ctx.beginPath();ctx.ellipse(c.x,c.y,7*Math.abs(Math.cos(tt*4+c.x))+1,7,0,0,7);ctx.fill();ctx.globalAlpha=1}
         for(const m of mortars){const k=1-m.t/1.4;ctx.strokeStyle='#e8466a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(m.x,m.y,m.r,m.r/1.2,0,0,7);ctx.stroke();ctx.fillStyle=`rgba(232,70,106,${.15+.25*k})`;ctx.beginPath();ctx.ellipse(m.x,m.y,m.r*k,m.r*k/1.2,0,0,7);ctx.fill();
           ctx.fillStyle='#14303a';ctx.beginPath();ctx.arc(m.x,m.y-m.t*220,6+k*3,0,7);ctx.fill()}

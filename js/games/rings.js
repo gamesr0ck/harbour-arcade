@@ -45,7 +45,7 @@ A.register({
         for(const b of buoys){const x=bx(b),y=b.y+Math.sin(tt*3+b.ph)*2;ctx.fillStyle='#00000030';ctx.beginPath();ctx.ellipse(x,y+b.r*.5,b.r,b.r*.35,0,0,7);ctx.fill();
           ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.arc(x,y,b.r,0,7);ctx.fill();ctx.fillStyle='#c8553d';ctx.fillRect(x-b.r,y-2,b.r*2,4);ctx.fillStyle='#ffffff80';ctx.beginPath();ctx.arc(x-b.r*.35,y-b.r*.35,b.r*.25,0,7);ctx.fill();
           if(b.ringed){ctx.strokeStyle='#e8602c';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,y+2,b.r+4,(b.r+4)*.4,0,0,7);ctx.stroke()}}
-        ctx.fillStyle='#6b4a36';ctx.fillRect(0,L.deck,W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(0,L.deck,W,4);
+        ctx.fillStyle='#6b4a36';ctx.fillRect(0,L.deck,W,vh);A.tex(ctx,'wood',0,L.deck,W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(0,L.deck,W,4);
         ctx.save();ctx.translate(W/2-22,L.deck);A.drawAvatar(ctx,env.look,1,phase==='fly'&&ring&&ring.t<.1?-.15:0);ctx.restore();
         if(phase==='aim'||phase==='power'){const len=phase==='power'?40+pow*(L.deck-L.rows[2]+30):120;ctx.strokeStyle='#ffffffaa';ctx.setLineDash([6,6]);ctx.lineWidth=2;
           ctx.beginPath();ctx.moveTo(W/2,L.deck-30);ctx.lineTo(W/2+Math.sin(aim)*len*.9,L.deck-Math.cos(aim)*len);ctx.stroke();ctx.setLineDash([])}

@@ -42,7 +42,7 @@ A.register({
       },
       hud(){return[['time',Math.ceil(time)+'s'],['chests',String(found)],['hearts','♥'.repeat(Math.max(0,hearts))]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000,L=lay(vh);ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#e9cf98';ctx.fillRect(0,30,W,vh);
+        const tt=performance.now()/1000,L=lay(vh);A.bgFill(ctx,'#2a8a96',W,vh);ctx.fillStyle='#e9cf98';ctx.fillRect(0,30,W,vh);A.tex(ctx,'sand',0,30,W,vh);
         ctx.strokeStyle='#bfe9ee';ctx.lineWidth=3;ctx.beginPath();for(let x=0;x<=W;x+=10)ctx.lineTo(x,30+Math.sin(x*.05+tt*2)*3);ctx.stroke();
         tiles.forEach((t,i)=>{const x=L.x0+(i%COLS)*L.s,y=L.y0+(i/COLS|0)*L.s,s=L.s-4,c=cen(i,L);
           if(!t.dug){ctx.fillStyle=((i%COLS)+(i/COLS|0))%2?'#e0c288':'#ecd6a4';ctx.beginPath();ctx.roundRect(x+2,y+2,s,s,6);ctx.fill();ctx.fillStyle='#ffffff30';ctx.fillRect(x+6,y+5,s-8,3);

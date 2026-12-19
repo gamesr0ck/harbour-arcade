@@ -58,7 +58,7 @@ A.register({
       },
       hud(){return[['hull',String(Math.max(0,me.hp))],['ships left',String(live().length)]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#2a6f8f';ctx.fillRect(0,0,W,vh);ctx.strokeStyle='#bfe9ee33';ctx.lineWidth=2;
+        const tt=performance.now()/1000;A.bgFill(ctx,'#2a6f8f',W,vh);ctx.strokeStyle='#bfe9ee33';ctx.lineWidth=2;
         for(let i=0;i<14;i++){const y=20+i*vh/14;ctx.beginPath();for(let x=0;x<=W;x+=12)ctx.lineTo(x,y+Math.sin(x*.04+tt*1.5+i)*4);ctx.stroke()}
         const targets=cpus.filter(c=>!c.out),T=targets.length?targets[tgt%targets.length]:null;
         if(T&&!me.out){ctx.strokeStyle='#ffe48a88';ctx.setLineDash([5,6]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(me.x,me.y-6);ctx.lineTo(T.x,T.y);ctx.stroke();ctx.setLineDash([]);

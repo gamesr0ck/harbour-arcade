@@ -35,7 +35,7 @@ A.register({
       draw(ctx,vh){
         const tt=performance.now()/1000,g=ctx.createLinearGradient(0,0,0,vh);g.addColorStop(0,'#7fc0ea');g.addColorStop(1,'#f7ecc8');ctx.fillStyle=g;ctx.fillRect(0,0,W,vh);
         ctx.fillStyle='#ffffff80';for(let i=0;i<5;i++){const x=((i*110-dist*1.2)%(W+120)+W+120)%(W+120)-60;ctx.beginPath();ctx.ellipse(x,50+i*45,40,12,0,0,7);ctx.fill()}
-        ctx.fillStyle='#2a8a96';ctx.fillRect(0,ground()-14,W,14);ctx.fillStyle='#e9cf98';ctx.fillRect(0,ground(),W,vh);
+        ctx.fillStyle='#2a8a96';ctx.fillRect(0,ground()-14,W,14);ctx.fillStyle='#e9cf98';ctx.fillRect(0,ground(),W,vh);A.tex(ctx,'sand',0,ground(),W,vh);
         for(const o of things){if(o.k==='star'||o.k==='rainbow'){ctx.fillStyle=o.k==='rainbow'?`hsl(${(tt*200)%360},90%,60%)`:'#ffc93c';ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2+tt,r=i%2?3.5:8;ctx.lineTo(o.x+Math.cos(a)*r,o.y+Math.sin(a)*r)}ctx.fill()}
           else if(o.k==='gull'){const w=Math.sin(tt*12+o.ph)*6;ctx.strokeStyle='#f4f1e8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(o.x-12,o.y-w);ctx.quadraticCurveTo(o.x-4,o.y-6,o.x,o.y);ctx.quadraticCurveTo(o.x+4,o.y-6,o.x+12,o.y-w);ctx.stroke();ctx.fillStyle='#ffc93c';ctx.fillRect(o.x-6,o.y-1,4,2)}
           else{ctx.fillStyle='#4a4f73';for(const [dx,dy,r] of [[-o.r*.6,4,o.r*.6],[0,0,o.r*.8],[o.r*.6,4,o.r*.6]]){ctx.beginPath();ctx.arc(o.x+dx,o.y+dy,r,0,7);ctx.fill()}ctx.strokeStyle='#ffe48a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(o.x,o.y+8);ctx.lineTo(o.x-4,o.y+16);ctx.lineTo(o.x+2,o.y+16);ctx.lineTo(o.x-2,o.y+26);ctx.stroke()}}

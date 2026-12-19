@@ -49,7 +49,7 @@ A.register({
         ctx.fillStyle='#e8466a';ctx.beginPath();ctx.arc(cx,cy,2,0,7);ctx.fill();
         if(flash>0){ctx.fillStyle=`rgba(255,255,255,${flash*4})`;ctx.fillRect(0,0,W,vh)}
         A.drawParts(ctx,parts);ctx.textAlign='center';ctx.font='400 18px "Lilita One",sans-serif';for(const p of pops){ctx.globalAlpha=1-p.t/.8;ctx.lineWidth=4;ctx.strokeStyle='#0e2f3a';ctx.strokeText(p.txt,p.x,p.y-p.t*30);ctx.fillStyle=p.bad?'#f08a8a':'#ffe48a';ctx.fillText(p.txt,p.x,p.y-p.t*30)}ctx.globalAlpha=1;
-        ctx.fillStyle='#6b4a36';ctx.fillRect(0,vh-24,W,24);ctx.save();ctx.translate(W/2,vh-6);A.drawAvatar(ctx,env.look,1,0,false);ctx.restore();
+        ctx.fillStyle='#6b4a36';ctx.fillRect(0,vh-24,W,24);A.tex(ctx,'wood',0,vh-24,W,24);ctx.save();ctx.translate(W/2,vh-6);A.drawAvatar(ctx,env.look,1,0,false);ctx.restore();
       }
     };
   }

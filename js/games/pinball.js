@@ -1,8 +1,8 @@
-// Pinball Pier: a seaside pinball table. Left and right work the flippers; three balls (plus extra hearts).
+// Pier Pinball: a seaside pinball table. Left and right work the flippers; three balls (plus extra hearts).
 (()=>{
 const A=Arcade,W=A.W;
 A.register({
-  id:'pinball',name:'Pinball Pier',tag:'Flip the ball into bumpers and buoys on a seaside pinball table.',
+  id:'pinball',name:'Pier Pinball',tag:'Flip the ball into bumpers and buoys on a seaside pinball table.',
   blurb:'Keep the ball alive with the two flippers. Bumpers score points, and knocking down all four buoy targets raises your multiplier. You get three balls, plus one for each Extra heart upgrade.',
   how:['Left arrow / A works the left flipper','Right arrow / D works the right flipper','Space or Jump works both flippers','Hit all 4 buoys to raise the multiplier'],
   pad:['left','jump','right'],jumpLabel:'Both',fmt:s=>s.toLocaleString()+' pts',

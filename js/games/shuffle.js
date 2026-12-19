@@ -36,7 +36,7 @@ A.register({
       },
       hud(){return[['round',String(round+1)],['shells',String(n)],['lives','♥'.repeat(Math.max(0,lives))]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000,by=baseY();ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(10,by-30,W-20,120);ctx.fillStyle='#6b4a36';ctx.fillRect(10,by+86,W-20,8);
+        const tt=performance.now()/1000,by=baseY();A.bgFill(ctx,'#2a8a96',W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(10,by-30,W-20,120);ctx.fillStyle='#6b4a36';ctx.fillRect(10,by+86,W-20,8);
         ctx.fillStyle='#a87d52';for(let x=20;x<W-20;x+=24)ctx.fillRect(x,by-30,2,116);
         const ps=shells[pearl];if(ps){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ps.x,by+22,7,0,7);ctx.fill();ctx.fillStyle='#bfe9ee';ctx.beginPath();ctx.arc(ps.x-2,by+20,2,0,7);ctx.fill()}
         for(const s of shells){const x=s.x,y=by+s.y-s.lift*36;ctx.fillStyle='#00000030';ctx.beginPath();ctx.ellipse(x,by+30,24,6,0,0,7);ctx.fill();

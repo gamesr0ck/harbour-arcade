@@ -51,7 +51,7 @@ A.register({
       },
       hud(){return[['time',Math.ceil(time)+'s'],['points',String(me.pts)]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#e9cf98';ctx.fillRect(0,top-10,W,vh);
+        const tt=performance.now()/1000;A.bgFill(ctx,'#2a8a96',W,vh);ctx.fillStyle='#e9cf98';ctx.fillRect(0,top-10,W,vh);A.tex(ctx,'sand',0,top-10,W,vh);
         ctx.strokeStyle='#bfe9ee';ctx.lineWidth=3;ctx.beginPath();for(let x=0;x<=W;x+=10)ctx.lineTo(x,top-10+Math.sin(x*.05+tt*2)*3);ctx.stroke();
         ctx.fillStyle='#e0c28866';for(let i=0;i<40;i++)ctx.fillRect((i*71)%W,top+(i*53)%(bot-top),3,2);
         if(next){ctx.strokeStyle='#c8553d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(next.x-7,next.y-7);ctx.lineTo(next.x+7,next.y+7);ctx.moveTo(next.x+7,next.y-7);ctx.lineTo(next.x-7,next.y+7);ctx.stroke()}

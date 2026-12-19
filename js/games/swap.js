@@ -48,7 +48,7 @@ A.register({
       },
       hud(){return[['time',Math.ceil(time)+'s'],['score',score.toLocaleString()]]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#e9cf98';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#d9bb80';for(let i=0;i<80;i++)ctx.fillRect((i*71)%W,(i*137)%vh,2,2);
+        const tt=performance.now()/1000;A.bgFill(ctx,'#e9cf98',W,vh);ctx.fillStyle='#d9bb80';for(let i=0;i<80;i++)ctx.fillRect((i*71)%W,(i*137)%vh,2,2);
         ctx.fillStyle='#2a8a96';ctx.beginPath();ctx.roundRect(ox-6,oy-6,cell*COLS+12,cell*ROWS+12,12);ctx.fill();
         for(let i=0;i<g.length;i++){if((i%COLS+(i/COLS|0))%2){ctx.fillStyle='#ffffff10';ctx.fillRect(ox+(i%COLS)*cell,oy+(i/COLS|0)*cell,cell,cell)}}
         for(let i=0;i<g.length;i++){const v=g[i];if(v<0)continue;let {x,y}=cen(i);const a=anim.find(q=>q.i===i);

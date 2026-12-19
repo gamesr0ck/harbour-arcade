@@ -46,7 +46,7 @@ A.register({
       },
       hud(){return[['time',Math.ceil(time)+'s'],['mazes',String(lvl)],['pearls',pearls.filter(p=>!p.got).length+' left']]},
       draw(ctx,vh){
-        const tt=performance.now()/1000;ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#e9cf98';ctx.fillRect(ox,oy,cols*cell,rows*cell);
+        const tt=performance.now()/1000;A.bgFill(ctx,'#2a8a96',W,vh);ctx.fillStyle='#e9cf98';ctx.fillRect(ox,oy,cols*cell,rows*cell);A.tex(ctx,'sand',ox,oy,cols*cell,rows*cell);
         ctx.strokeStyle='#8a6247';ctx.lineWidth=Math.max(3,cell*.12);ctx.lineCap='round';ctx.beginPath();
         for(let c=0;c<walls.length;c++){const x=ox+(c%cols)*cell,y=oy+(c/cols|0)*cell,w=walls[c];if(w[0]){ctx.moveTo(x,y);ctx.lineTo(x+cell,y)}if(w[3]){ctx.moveTo(x,y);ctx.lineTo(x,y+cell)}if(w[1]&&c%cols===cols-1){ctx.moveTo(x+cell,y);ctx.lineTo(x+cell,y+cell)}if(w[2]&&(c/cols|0)===rows-1){ctx.moveTo(x,y+cell);ctx.lineTo(x+cell,y+cell)}}ctx.stroke();
         for(const p of pearls){if(p.got)continue;const c=cen(p.c);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(c.x,c.y,cell*.16,0,7);ctx.fill();ctx.fillStyle='#bfe9ee';ctx.beginPath();ctx.arc(c.x-cell*.05,c.y-cell*.05,cell*.05,0,7);ctx.fill()}

@@ -68,7 +68,7 @@ A.register({
           const k=Math.min(1,s.hit*6),y=K.y+40+(D-K.y-40)*k;ctx.strokeStyle=body;ctx.lineWidth=26;ctx.beginPath();ctx.moveTo(K.x,K.y+30);ctx.quadraticCurveTo(s.x,K.y+60,s.x,y);ctx.stroke();ctx.fillStyle='#c46a8a55';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(s.x+(i%2?5:-5),y-20-i*22,4,0,7);ctx.fill()}}
         for(const b of ink){ctx.fillStyle='#2b2140';ctx.beginPath();ctx.arc(b.x,b.y,6,0,7);ctx.fill()}
         // deck and player
-        ctx.fillStyle='#6b4a36';ctx.fillRect(0,D,W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(0,D,W,4);ctx.fillStyle='#4a3326';for(let x=20;x<W;x+=44)ctx.fillRect(x,D+4,5,vh);
+        ctx.fillStyle='#6b4a36';ctx.fillRect(0,D,W,vh);A.tex(ctx,'wood',0,D,W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(0,D,W,4);ctx.fillStyle='#4a3326';for(let x=20;x<W;x+=44)ctx.fillRect(x,D+4,5,vh);
         for(const h of harp){ctx.fillStyle='#d8dde2';ctx.fillRect(h.x-1,h.y,2,26);ctx.beginPath();ctx.moveTo(h.x-5,h.y+4);ctx.lineTo(h.x,h.y-6);ctx.lineTo(h.x+5,h.y+4);ctx.fill()}
         ctx.save();ctx.translate(P.x,D);if(P.hurt&&Math.floor(P.hurt*12)%2)ctx.globalAlpha=.4;A.drawAvatar(ctx,env.look,P.face,P.sq);ctx.restore();ctx.globalAlpha=1;
         A.drawParts(ctx,parts);PW.draw(ctx);
