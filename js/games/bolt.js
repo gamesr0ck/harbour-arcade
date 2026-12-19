@@ -46,8 +46,8 @@ GAMES.forEach((GM,gi)=>{
 A.register({
   id:GM.id,name:GM.name,tag:['Run, jump, wall-jump and blast 4 robot bosses!','Now with air dash: 4 new bosses!','Double jump and 4 new bosses!','Play as Bolt or Nova the sword hero!','Guard armor, Nova and a giant boss rush!'][gi],
   blurb:`An action game with your climber in robot armor. Run, jump, slide down walls and wall-jump, dash, and charge your arm blaster. Pick any of 4 robot bosses: ${GM.bosses.map(b=>b[0]).join(', ')}. Beat a boss to take its weapon. Every boss is weak to another boss's weapon! Then storm the fortress and beat ${GM.boss}.`+(GM.feat.nova?' Choose Bolt (blaster) or Nova (energy sword) on the start card.':''),
-  how:['◀ ▶ run, Jump to jump. Push into a wall while falling to slide, then Jump to wall-jump',(gi?'▼ dashes':'▼ dashes once you find the Leg Armor')+(GM.feat.airDash?' (also in the air)':''),'Climb tall walls to find armor capsules, heart tanks and a sub tank','Shoot button (or X): tap to shoot, hold to charge a big shot','▲ switches weapon after you beat bosses',GM.feat.dbl?'Jump again in the air for a double jump':'Grab green capsules to heal','On the boss screen, pick with the arrows and press Jump (or tap a boss)'],
-  pad:['left','right','down','up','pet','jump'],jumpLabel:'Jump',petLabel:'Shoot',grid:true,fmt:s=>s+(s===1?' boss':' bosses'),noBest:false,
+  how:['◀ ▶ run, ▲ (or the Up arrow) jumps. Push into a wall while falling to slide, then ▲ to wall-jump',(gi?'▼ dashes':'▼ dashes once you find the Leg Armor')+(GM.feat.airDash?' (also in the air)':''),'Climb tall walls to find armor capsules, heart tanks and a sub tank','Shoot button (or Space): tap to shoot, hold to charge a big shot','Weapon button (or M) switches weapon after you beat bosses',GM.feat.dbl?'Jump again in the air for a double jump':'Grab green capsules to heal','On the boss screen, pick with the arrows and press Jump (or tap a boss)'],
+  pad:['left','right','down','up','pet','jump'],jumpLabel:'Weapon',petLabel:'Shoot',topdown:true,spaceShoot:true,grid:true,fmt:s=>s+(s===1?' boss':' bosses'),noBest:false,
   opts:GM.feat.nova?[{key:'boltHero',label:'Hero',items:['Bolt (blaster)','Nova (sword)']}]:undefined,
   thumb(c,w,h){const b=GM.bosses[0];const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,A.shade(b[1],-.6));g.addColorStop(1,A.shade(b[1],-.25));c.fillStyle=g;c.fillRect(0,0,w,h);
     c.fillStyle=A.shade(b[1],-.75);c.fillRect(0,h-16,w,16);for(let x=0;x<w;x+=14){c.fillStyle='#ffffff18';c.fillRect(x,h-16,13,2)}
@@ -137,19 +137,19 @@ A.register({
     function stepStage(dt){
       if(won){won.t-=dt;if(won.t<=0){if(won.fin){mode='done';env.finish({score:5,big:'You win!',title:GM.boss+' is beaten!',cleared:true,lines:['All bosses beaten in '+GM.name+'!',nova?'You played as Nova':'You played as Bolt'],gold:60,delay:600})}else mode='select'}return}
       const k=env.keys;P.inv=Math.max(0,P.inv-dt);P.slash=Math.max(0,P.slash-dt);
-      if(env.hit('up')&&wlist.length>1){wsel=(wsel+1)%wlist.length;pop(P.x,P.y-40,wlist[wsel]==='buster'?(nova?'Sword':'Blaster'):WEAP[wlist[wsel]].name,'#fff')}
+      if(env.pressed()&&wlist.length>1){wsel=(wsel+1)%wlist.length;pop(P.x,P.y-40,wlist[wsel]==='buster'?(nova?'Sword':'Blaster'):WEAP[wlist[wsel]].name,'#fff')}
       // move
       const mx=(k.right?1:0)-(k.left?1:0);if(mx)P.face=mx;
       if(env.hit('down')&&(gi>0||SV.armor[0])&&P.dash<=0&&(P.ground||(F.airDash&&!P.airDash))){P.dash=.32;if(!P.ground){P.airDash=1;P.vy=0}A.sfx('zap');A.puff(parts,P.x-P.face*8,P.y-4,6,'#dddddd',60)}
       if(P.dash>0){P.dash-=dt;P.vx=P.face*DASH*st.speed;if(!P.ground&&P.airDash)P.vy=0;if(Math.random()<.5)parts.push({x:P.x-P.face*6,y:P.y-12+A.rnd(-6,6),vx:-P.face*40,vy:0,life:.25,c:'#7fd3ff'})}
       else if(P.kick>0){P.kick-=dt}else{const sp=RUN*st.speed*(P.dashJump?1.6:1);P.vx=mx*sp}
-      const jp=env.pressed();
+      const jp=env.hit('up');
       // wall slide
       const touchL=boxHit(P.x-2,P.y-2,14,18),touchR=boxHit(P.x+2,P.y-2,14,18);P.wall=!P.ground&&P.vy>0&&((mx<0&&touchL)||(mx>0&&touchR))?mx:0;
       if(jp){if(P.ground){P.vy=-JUMPV*Math.sqrt(st.jump||1);P.ground=false;P.dashJump=P.dash>0;A.sfx('jump')}
         else if(P.wall||(mx<0&&touchL)||(mx>0&&touchR)){const d=P.wall||mx;P.vy=-JUMPV*.95;P.vx=-d*200;P.kick=.12;P.dashJump=false;A.sfx('jump');A.puff(parts,P.x+d*8,P.y-12,6,'#fff',60);P.airDash=0}
         else if(F.dbl&&P.jumps<1){P.jumps++;P.vy=-JUMPV*.85;A.sfx('jump');A.puff(parts,P.x,P.y,8,'#7fd3ff',80)}}
-      if(!k.jump&&P.vy<-150&&!P.kick)P.vy*=.86;
+      if(!k.up&&P.vy<-150&&!P.kick)P.vy*=.86;
       if(P.dash<=0||P.ground)P.vy+=G*dt;if(P.wall)P.vy=Math.min(P.vy,70);P.vy=Math.min(P.vy,600);
       P.x+=P.vx*dt;if(boxHit(P.x,P.y,14,22)){P.x-=P.vx*dt;P.dash=0}
       P.y+=P.vy*dt;P.ground=false;if(boxHit(P.x,P.y,14,22)){if(P.vy>0){P.y=Math.floor(P.y/TL)*TL;while(boxHit(P.x,P.y,14,22))P.y-=1;P.ground=true;P.jumps=0;P.airDash=0;P.dashJump=false}else{P.y=Math.ceil((P.y-22)/TL)*TL+22}P.vy=0}
@@ -259,7 +259,7 @@ A.register({
       ctx.fillStyle=sel===4?'#ffc93c':'#ffffff22';ctx.beginPath();ctx.roundRect(fx-3,fy-3,226,60,14);ctx.fill();ctx.fillStyle=open?'#5a2a7a':'#333c44';ctx.beginPath();ctx.roundRect(fx,fy,220,54,12);ctx.fill();
       ctx.fillStyle='#fff';ctx.font='400 17px "Lilita One",sans-serif';ctx.fillText((open?'':'🔒 ')+'Wreck Fortress'+(SV.fin?' ✔':''),W/2,fy+24);ctx.font='800 11px Nunito,sans-serif';ctx.fillStyle='#ffe48a';ctx.fillText(open?'Final boss: '+GM.boss+(F.rush?' (boss rush first!)':''):'Beat all 4 bosses to open',W/2,fy+42);
       const wk=SV.beat.map((b,i)=>b?WEAP[GM.bosses[i][3]].name:null).filter(Boolean);ctx.fillStyle='#bfe9ee';ctx.font='800 11px Nunito,sans-serif';ctx.fillText(wk.length?'Your weapons: '+wk.join(', '):'Tip: each boss is weak to another boss\'s weapon',W/2,fy+76);
-      ctx.fillText('Arrows to pick, Jump to start (or tap twice)',W/2,fy+94);
+      ctx.fillText('Arrows to pick, Shoot to start (or tap twice)',W/2,fy+94);
       ctx.fillText('Armor: '+ARMOR.map((a,i)=>(SV.armor[i]?'✔ ':'· ')+a[0].split(' ')[0]).join('  ')+'   Heart tanks: '+SV.hearts.filter(Boolean).length+'/4'+(SV.sub?'   Sub tank: '+SV.subE:''),W/2,fy+112);
       if(msg){ctx.font='400 18px "Lilita One",sans-serif';ctx.lineWidth=4;ctx.strokeStyle='#0e2f3a';ctx.strokeText(msg.txt,W/2,vh-30);ctx.fillStyle='#ff8fb1';ctx.fillText(msg.txt,W/2,vh-30)}}
     function drawFoe(ctx,e){ctx.save();ctx.translate(e.x,e.y);if(e.frz>0){ctx.shadowColor='#bfe9ff';ctx.shadowBlur=10}const hc=e.hurt>0?'#fff':null;

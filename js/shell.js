@@ -209,13 +209,14 @@ addEventListener('keydown',e=>{
     if(e.key.length===1&&/[\w .,'\-\/:]/.test(e.key)&&(T.buf||!/[ xXcC]/.test(e.key))){e.preventDefault();if(T.buf.length<24)T.buf+=e.key;return}}
   if(twoKey(e,true))return;
   if(e.code==='Enter'||e.code==='Tab'){e.preventDefault();return}
+  if(def.spaceShoot&&e.code==='Space'){e.preventDefault();if(!e.repeat)HIT.pet=true;keys.pet=true;return}
   if(def.gridKeys){const gi=['KeyQ','KeyW','KeyE','KeyA','KeyS','KeyD','KeyZ','KeyX','KeyC'].indexOf(e.code);const ni=['Numpad7','Numpad8','Numpad9','Numpad4','Numpad5','Numpad6','Numpad1','Numpad2','Numpad3'].indexOf(e.code);const c=gi>=0?gi:ni;if(c>=0){e.preventDefault();if(!e.repeat)env.taps.push({cell:c});return}}
   if(def.pad.includes('pet')&&(e.code==='KeyX'||e.code==='KeyC')){e.preventDefault();if(!e.repeat)HIT.pet=true;keys.pet=true;return}
   const pk={KeyE:'ice',Digit1:'ice',KeyQ:'storm',Digit2:'storm',KeyR:'turbo',Digit3:'turbo',KeyF:'zap',Digit4:'zap',KeyG:'mega',Digit5:'mega',KeyV:'ink',Digit6:'ink',KeyT:'whirl',Digit7:'whirl'}[e.code];if(pk){e.preventDefault();if(!e.repeat)pedge[pk]=true;return}
   const td=def.topdown;
   const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump',KeyM:'jump'}[e.code];
   if(!k)return;e.preventDefault();if(k==='jump'&&!keys.jump){edge=true;if(!e.repeat)jumpSound()}if(!e.repeat)HIT[k]=true;keys[k]=true});
-addEventListener('keyup',e=>{if(twoKey(e,false))return;if(e.code==='KeyX'||e.code==='KeyC')keys.pet=false;const td=def&&def.topdown;
+addEventListener('keyup',e=>{if(twoKey(e,false))return;if(e.code==='KeyX'||e.code==='KeyC'||(def&&def.spaceShoot&&e.code==='Space'))keys.pet=false;const td=def&&def.topdown;
   const k={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:td?'up':'jump',KeyW:td?'up':'jump',ArrowDown:'down',KeyS:'down',ShiftLeft:'jump',ShiftRight:'jump',KeyM:'jump'}[e.code];
   if(k){keys[k]=false;if(state==='play')e.preventDefault()}});
 addEventListener('blur',()=>{clearKeys();pause()});
