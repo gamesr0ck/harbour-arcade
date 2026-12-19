@@ -1,0 +1,196 @@
+# Harbour Arcade: architecture
+
+This document describes how the Harbour Arcade code is put together: the files, the shared `Arcade` object, the save data, the game runner, and the contract every game follows. For the player-facing rules of each game see the [README](../README.md); for why things are the way they are, see [DESIGN.md](DESIGN.md).
+
+## At a glance
+
+- A static site: one `index.html`, one stylesheet, plain JavaScript files loaded with `<script>` tags. No build step, no framework, no dependencies, no server code. Opening `index.html` from disk works.
+- Everything hangs off one global, `window.Arcade` (called `A` inside every file). Each file is an IIFE that reads from and adds to `A`.
+- All drawing is done on `<canvas>` with the 2D context. All sound is generated with Web Audio at run time (no audio files).
+- Progress is a single JSON object kept in `localStorage` under `harbour-arcade-v1`.
+- 79 games live in `js/games/*.js`, one per file, each calling `Arcade.register({...})`. The original Tide Climb runs unchanged in an iframe from `classic/index.html`.
+
+```
+index.html ─┬─ css/arcade.css
+            ├─ js/core.js       state, save, catalogue data, drawing helpers, CPU tuning, powers, trophies, levels
+            ├─ js/quiz.js       question banks and quiz UI helpers
+            ├─ js/theme.js      arcade themes (names, colours, per-game recolour)
+            ├─ js/games/*.js    79 games, each Arcade.register({...})
+            ├─ js/extras.js     sound/music, daily challenge, quests, chests, pet levels, home data, after-game rewards
+            ├─ js/shell.js      the game runner
+            ├─ js/hub.js        the arcade screen, shop, trophies screen
+            ├─ js/home.js       the decoratable home
+            └─ js/explore.js    the walkable 3D harbour on the arcade screen
+classic/index.html             original Tide Climb (self-contained, iframed)
+```
+
+## Load order
+
+Scripts load in the order listed in `index.html`, and the order matters:
+
+1. `core.js` creates `window.Arcade`, loads the save, and defines the catalogues (`A.UPG`, `A.HATS`, `A.BODIES`, `A.FACES`, `A.PETS`, `A.TROPHIES`, `A.CPU_GAMES`) and helpers.
+2. `quiz.js` and `theme.js` add helpers that games use while they are being registered or created.
+3. `js/games/*.js` register games. **Registration order is display order** in the hub, and game groups (12 per group) are cut from it, so new games go at the end of the list.
+4. `extras.js` adds systems the shell and hub call (`A.sfx`, `A.music`, `A.afterGame`, `A.openChest`, quests, daily challenge).
+5. `shell.js` wires up the play screen and exposes `A.open(id)`.
+6. `hub.js`, `home.js`, `explore.js` build the screens the player sees and start their render loops.
+
+## Screens
+
+`index.html` holds every screen as a `<section>`; only one is visible at a time (the rest have `hidden`).
+
+| Section | Owner | What it is |
+| --- | --- | --- |
+| `#hub` | `hub.js`, `explore.js` | The arcade screen: header (level bar, gold, toggles), the 3D harbour stage `#avc`, today's daily/quests/modes, the game list with search, filters and groups |
+| `#shop` | `hub.js` | Coats, hats, faces, pets and upgrades, with a live preview canvas `#svc` |
+| `#troph` | `hub.js` | Trophy list with filters |
+| `#home` | `home.js` | The player's room and house picker |
+| `#play` | `shell.js` | The game canvas `#cv`, overlay card `#ov/#card`, HUD `#stats`, on-screen pads `#pad` / `#pad2` |
+| `#classic` | `hub.js` | The iframe for Tide Climb classic |
+| `#modal` | `hub.js`, `theme.js` | Shared modal (theme picker, chest opening) |
+
+## Save data (`A.S`)
+
+`core.js` builds a default save (`DEF()`), merges whatever is in `localStorage`, then fills in every field newer versions added, so old saves keep working. `A.save()` writes it back; callers save after every change that matters.
+
+Main fields:
+
+| Field | Meaning |
+| --- | --- |
+| `gold`, `xp` | Currency and experience (`A.level()`, `A.gainXP()`) |
+| `upg` | Upgrade levels by id. Zero-filled for every id in `A.UPG`, so a new upgrade never reads as `undefined` |
+| `look` | Avatar: `body`, `coat`, `hat`, `face`, `pet` |
+| `owned` | Bought cosmetics (`'c:'` and `'f:'` prefixes for coats and faces) |
+| `best` | Personal best score per game id |
+| `stat`, `trophies` | Counters used by trophy tests, and earned trophy ids |
+| `opt`, `mode`, `size` | Start-card choices per game (options, mode variant, board size) |
+| `cpuLv`, `skill`, `diffFun` | CPU difficulty: fixed level, adaptive skill (0 to 3), and whether the player chose "Play for fun" |
+| `pad`, `mute`, `music`, `intro`, `mathOn`, `mathLv`, `skin`, `grp`, `fav` | Settings and hub state |
+| `daily`, `quests`, `chests`, `petxp`, `home`, `secret`, `xplr`, `foesLv` | Daily systems, pet levels, home, harbour exploration |
+| `isl`, `town`, `blast`, `reef*`, `myQ` | Long games keep their own progress here |
+
+Rule: any new field must get a default in `core.js` so saves from before it existed load cleanly.
+
+## The game runner (`shell.js`)
+
+The shell runs one game at a time and owns everything around it: the canvas, the loop, input, the start card, pause, the results card and payout.
+
+### Lifecycle
+
+```
+A.open(id)  ──> start card (menu)  ──> how-to-play intro (optional)  ──> play  ──> over (results card)
+                  │  def.create(env) once for a preview                │            │
+                  └─ pickers: modes, sizes, opts, CPU level, 2P, math   │            └─ Arcade / Play again
+                                                         def.create(env) again, fresh
+```
+
+- `state` is one of `idle`, `menu`, `intro`, `play`, `paused`, `over`.
+- The game is created **twice**: once behind the start card for a preview, and once when play starts. A game must not mark one-time state (such as "intro seen") inside `create()`.
+- The loop uses `requestAnimationFrame` with a **fixed step of 1/120 s** (`inst.update(1/120)` as many times as needed), then one `inst.draw(ctx, viewH)`. Frame time is capped at 50 ms. The frame body is wrapped in `try/catch` so one bad frame logs a warning instead of freezing the game.
+- The play area is always **360 units wide** (`A.W`); height (`viewH`) follows the screen. The shell scales the context so games draw in these logical units.
+- After the game draws, the shell draws the theme overlay (`A.themeFX`), a "polish" layer (grain, top light, vignette), and math breaks when they are on.
+
+### Input
+
+The shell turns keyboard, on-screen pad buttons, pointer taps and a second player into a few simple values on `env`:
+
+- `env.keys` / `env.keys2`: held state for `left`, `right`, `up`, `down`, `jump`, `pet`.
+- `env.pressed()` / `env.pressed2()`: jump was pressed since the last check (edge, cleared on read).
+- `env.hit(key)`: a latch for quick taps of any key, cleared on read. Use it for menu-style input so a tap between frames is never missed.
+- `env.used(power)`: a power key (ice, storm, turbo, zap, mega, ink, whirl) was pressed.
+- `env.taps`: pointer taps in game units, for games with `grid:true`.
+
+Mapping rules worth knowing:
+
+- If a game does not set `topdown:true`, keyboard Up/W is treated as Jump. Games that read `keys.up` must set `topdown:true`.
+- M, Enter, Space are Jump for player 1 (Space is player 2's jump in two-player mode). X and C are the `pet` key.
+- `def.pad` lists the on-screen buttons; it must cover every key the game reads, so the game is playable with touch only.
+
+### Results and payout (`finish`)
+
+A game ends by calling `env.finish(result)`:
+
+| Field | Meaning |
+| --- | --- |
+| `score` | The number compared with the personal best |
+| `gold` | Base gold earned |
+| `place` | 1 to 4 for games against CPUs (drives trophies, tournaments and adaptive difficulty) |
+| `big`, `title`, `lines` | Text for the results card |
+| `cleared`, `cup` | Flags some trophies look for |
+| `noBest` | Don't record a best (story games) |
+| `delay` | Milliseconds before the card appears |
+
+The shell then multiplies gold by the CPU-difficulty gold factor, adds the map-upgrade bonus, applies luck (upgrades, level and pet), maybe doubles it (Golden touch), adds math-break gold, grants XP, calls `A.afterGame` (daily, quests, chests, pet XP), checks trophies, adjusts adaptive CPU skill, records the best and advances a tournament if one is running. Card buttons are disabled for 0.9 s (`armCard`) so a held key or tap doesn't skip the results.
+
+## The game contract
+
+A game is a plain object passed to `Arcade.register`. Minimal example (from `js/games/eel.js`):
+
+```js
+A.register({
+  id:'eel', name:'Eel Eats', tag:'One line for the game list',
+  blurb:'Paragraph for the start card', how:['Bullet', 'Bullet'],
+  pad:['left','up','down','right'], topdown:true,
+  fmt:s=>s+' fish',                // how a score is shown
+  thumb(c,w,h){ /* draw the list thumbnail */ },
+  create(env){
+    // set up state from env.stats, env.look, env.viewH
+    return {
+      update(dt){ /* fixed step, read env.keys, call env.finish(...) once */ },
+      draw(ctx,vh){ /* draw in 360 x vh units */ },
+      hud(){ return [['fish','3']]; },   // label/value pairs for the header
+      get dbg(){ return { /* state for tests */ }; }
+    };
+  }
+});
+```
+
+Optional definition fields the shell understands:
+
+| Field | Effect |
+| --- | --- |
+| `powers:true` | Shows power buttons and keys; the game builds `A.makePowers(env,{me,rivals,pos})` and applies `P.factor(e)` to movement |
+| `twoP:true` | Offers "2 players" on the start card; the game reads `env.two`, `env.keys2`, `env.pressed2()` |
+| `modes:[[id,label],...]` | Variants that are separate registered games; the picker swaps between them (the extra ones set `hidden:true`) |
+| `sizes`, `sizeKey`, `sizeLabel` | Board size picker, read with `A.boardSize(key)` |
+| `opts:[{key,label,items,multi,showIf}]` | Start-card pickers, read with `A.opt(key)` (index) or `A.optOn(key,i)` for multi-pick |
+| `cpuIf()` | Hide the CPU difficulty picker when the chosen option has no CPUs |
+| `cardBtns:[{label,run,showIf}]` | Extra buttons on the start card (for example the question editor) |
+| `grid`, `gridKeys` | Tap input on the board, and Q/W/E, A/S/D, Z/X/C as a 3×3 keypad |
+| `tapJump` | Any tap on the canvas is Jump |
+| `jumpLabel`, `petLabel` | Labels for the Jump and `pet` pad buttons |
+| `themed:true`, `themeBlurb` | The game handles themes itself, so the shell does not apply the theme colour filter |
+
+Optional instance methods: `canMath()` (return false when a math break would be unfair, such as mid-jump) and `typeOn()` (the game wants typed text, see `A.quizType`).
+
+### Games with CPU rivals
+
+A CPU game is listed in `A.CPU_GAMES` and calls `A.tune(RIVALS)` at the top of `create()`. `A.tune` scales each rival's numbers by the current difficulty from `A.cpu()`, which returns multipliers `{s, t, e, g}` (speed, think time, error rate, gold). With "Match my level" (the default) the multipliers are blended from the player's skill value for that game, which `A.adjustSkill` moves after each result.
+
+### Powers (`A.makePowers`)
+
+One shared module in `core.js` handles every upgrade that affects opponents or helps the player inside a game: manual powers on keys (ice, storm, turbo, zap, mega, ink, whirl), automatic powers against CPUs (aura, thunder, mud, bees and many more) and automatic helpers (boost, armor, warp and others). A game opts in with `powers:true`, gives the module its player, rivals and a position function, calls `P.update(dt)` and `P.draw(ctx)`, and multiplies movement by `P.factor(entity)`. Adding a new power only touches `core.js` (catalogue in `A.UPG`, numbers in `A.stats()`, logic in `makePowers`) and, for a manual power, the key and button maps in `shell.js`.
+
+## Shared helpers worth reusing
+
+- Drawing: `A.drawAvatar`, `A.drawHat`, `A.drawFace`, `A.drawPet`, `A.drawCrate`, `A.bgFill` (textured background keyed by colour), `A.tex`, `A.gloss`, `A.shade`, `A.mix`.
+- Particles: `A.puff(list,x,y,n,colour,speed)`, `A.stepParts`, `A.drawParts`.
+- Maths: `A.clamp`, `A.rnd`. Text: `A.esc` for anything put into HTML.
+- Quiz: `A.quizMake`, `A.quizMath`, `A.drawQuiz`, `A.quizInput`, `A.quizOpts`, typed answers with `A.quizType` / `A.quizTyped`.
+- Sound: `A.sfx(name)`, `A.music(track)`.
+
+## Other systems
+
+- **Hub (`hub.js`)**: builds the game list from `A.games` (skipping `hidden`), adds Tide Climb classic last, handles search, filters (All, Favourites, Vs CPUs, On my own, 2 players), groups of 12, the shop panes, the trophies screen and the gold purse animation.
+- **Harbour (`explore.js`)**: a small hand-written 3D renderer (perspective camera behind the climber, flat-shaded boxes drawn in painter's order) for the arcade screen. Walk the dock, board any sailboat, sail to four islands, fight optional enemies, and find three secret chests a day. Gold from exploring is capped per day.
+- **Home (`home.js`)**: a tap-to-place room editor. Furniture, walls and floors come from `A.HOME` in `extras.js`; each house keeps its own room layout.
+- **Themes (`theme.js`)**: `A.THEMES` changes the arcade name, page colours (`data-skin` on `:root`), harbour sky and sea, swaps words in game names, and applies a CSS filter to games that are not `themed`.
+- **Trophies and levels (`core.js`)**: `A.TROPHIES` entries are tests over a finish event and `S.stat`; `A.checkTrophies` runs after every game and `A.checkMeta` for hub-only trophies. Level-locked items carry `lv:N`.
+
+## Testing
+
+There is no test runner in the repo. Games are checked headlessly with Playwright by loading `index.html` from `file://` and driving `window.__arc` (`start`, `begin`, `run`, `tick(dt)`, `press()`, `keys`, `inst`, `state`). Most games expose a `dbg` getter with their internal state so a bot can play them. Because `__arc.keys` bypasses the keyboard mapping, test key mapping with real key presses. The harbour has its own hooks on `A.__explore`.
+
+## Hosting
+
+Any static host works. The arcade is also published as a Claude artifact from the same files with the same paths (`index.html`, `css/…`, `js/…`, `classic/index.html`).

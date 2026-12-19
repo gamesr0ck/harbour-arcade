@@ -6,6 +6,8 @@ A small browser arcade built around Tide Climb. Pick a game, earn gold by playin
 
 Open `index.html` in any modern browser. No build step or dependencies. Keyboard on desktop; on-screen buttons on phones.
 
+For how the code is organised and why, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DESIGN.md](docs/DESIGN.md).
+
 ## Games
 
 | Game | What you do | Gold |
