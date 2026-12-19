@@ -9,7 +9,7 @@ A.register({
   pad:['left','right'],powers:true,fmt:s=>s+(s===1?' point':' points'),
   thumb(c,w,h){c.fillStyle='#e9cf98';c.fillRect(0,0,w,h);c.fillStyle='#e8466a';c.fillRect(10,6,w-20,h-12);c.fillStyle='#f4f1e8';c.fillRect(10,h/2-1,w-20,2);
     c.fillStyle='#d9563c';c.beginPath();c.roundRect(w/2-18,h-16,36,7,3);c.fill();c.fillStyle='#5b7fd1';c.beginPath();c.roundRect(40,9,36,7,3);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(70,50,4,0,7);c.fill()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats,R=RIVALS[Math.min(2,A.S.stat.pongWins||0)],H=env.viewH,TOP=58,BOT=H-30,PW=56;
     const me={name:'You',look:env.look,x:W/2,y:BOT,w:PW*(1+(st.magnet||0)*.002),isMe:true},cpu={name:R.name,look:R.look,x:W/2,y:TOP,w:PW,tx:W/2,think:0};
     const B={x:W/2,y:H/2,vx:0,vy:0,sp:250,tr:[]};

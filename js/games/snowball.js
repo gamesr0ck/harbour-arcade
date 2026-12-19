@@ -14,7 +14,7 @@ A.register({
   thumb(c,w,h){c.fillStyle='#e8f1f6';c.fillRect(0,0,w,h);c.fillStyle='#c9dbe6';c.fillRect(50,30,24,10);
     c.save();c.translate(30,64);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(94,44);A.drawAvatar(c,RIVALS[0].look,-1,0,false);c.restore();
     c.fillStyle='#fff';c.strokeStyle='#9aa7b4';c.beginPath();c.arc(60,50,4,0,7);c.fill();c.stroke()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats;
     const mk=(name,look,x,y)=>({name,look,x,y,vx:0,vy:0,face:1,hits:0,cd:0,stun:0,wan:0,wx:x,wy:y});
     const vh=env.viewH;

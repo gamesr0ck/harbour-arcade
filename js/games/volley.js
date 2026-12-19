@@ -10,7 +10,7 @@ A.register({
   thumb(c,w,h){c.fillStyle='#9ad0f0';c.fillRect(0,0,w,h);c.fillStyle='#e9cf98';c.fillRect(0,h-16,w,16);c.fillStyle='#f4f1e8';c.fillRect(w/2-2,h-50,4,34);c.strokeStyle='#f4f1e8';c.beginPath();c.moveTo(w/2,h-50);c.lineTo(w/2,h-36);c.stroke();
     c.fillStyle='#ffc93c';c.beginPath();c.arc(40,24,8,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.moveTo(40,24);c.arc(40,24,8,-.5,.5);c.fill();
     c.save();c.translate(30,h-16);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(92,h-16);A.drawAvatar(c,RIVALS[1].look,-1,0,false);c.restore()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats,R=RIVALS[Math.min(2,A.S.stat.volleyWins||0)];
     const mk=(name,look,x,face)=>({name,look,x,y:0,vx:0,vy:0,ground:true,face,sq:0,mv:0,jv:0});
     const me=mk('You',env.look,W*.25,1);me.isMe=true;me.mv=220*st.speed;me.jv=480*Math.sqrt(st.jump);

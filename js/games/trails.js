@@ -13,7 +13,7 @@ A.register({
   how:['Turn with the arrow keys or WASD','You can’t turn straight back','Last eel swimming gets 3 points','Power-ups and automatic upgrades work here (frozen eels stop still)'],
   pad:['left','up','down','right'],topdown:true,powers:true,fmt:s=>s+(s===1?' point':' points'),
   thumb(c,w,h){c.fillStyle='#0e2f3a';c.fillRect(0,0,w,h);c.lineWidth=5;c.lineCap='square';for(const [col,pts] of [['#ffc93c',[[10,90],[10,40],[60,40],[60,20]]],['#e8602c',[[110,10],[110,70],[70,70]]],['#7fd3c6',[[20,10],[90,10],[90,50]]]]){c.strokeStyle=col;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()}},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats,cols=Math.floor((W-8)/C),rows=Math.floor((env.viewH-44)/C),ox=(W-cols*C)/2,oy=36+((env.viewH-44)-rows*C)/2;
     const mk=(name,look)=>({name,look,pts:0,x:0,y:0,d:0,nd:0,acc:0,alive:true});
     const me=mk('You',env.look);me.isMe=true;const cpus=RIVALS.map(r=>{const b=mk(r.name,r.look);b.ai=r;return b});const all=[me,...cpus];

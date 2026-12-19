@@ -16,7 +16,7 @@ A.register({
   how:['Move with arrow keys or A and D','Jump with Space, W or Up. Press Down to drop through','Paint bombs colour every cube around them','Power-ups work here too'],
   pad:['left','down','right','jump'],powers:true,fmt:s=>s+(s===1?' cube':' cubes'),
   thumb(){},
-  create(env){
+  create(env){A.tune(RIVALS);
     const SZ=SIZES[A.boardSize('paint')],COLS=SZ[0],TIME=SZ[2],WW=COLS*C,BIG=COLS>12;
     const st=env.stats,myCol=env.look.body||'#ffc93c';
     const used=[myCol];const pickCol=c=>{if(!used.some(u=>close(u,c))){used.push(c);return c}const a=ALT.find(x=>!used.some(u=>close(u,x)));used.push(a);return a};

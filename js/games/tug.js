@@ -15,7 +15,7 @@ A.register({
     c.fillStyle='#1f6f80';c.fillRect(0,62,w,24);c.fillStyle='#6b4a36';c.fillRect(0,56,48,8);c.fillRect(72,56,48,8);
     c.strokeStyle='#c8a46a';c.lineWidth=2;c.beginPath();c.moveTo(30,44);c.lineTo(92,44);c.stroke();c.fillStyle='#c8553d';c.fillRect(58,44,4,8);
     c.save();c.translate(24,56);c.rotate(-.25);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(98,56);c.rotate(.25);A.drawAvatar(c,RIVALS[1].look,-1,0,false);c.restore()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats,POW=STEP*Math.sqrt(st.jump);
     const me={name:'You',look:env.look,isMe:true,sq:0,x:0,y:0};
     const cpus=RIVALS.map(r=>({...r,ai:r,out:true,sq:0,x:0,y:0,tapT:0}));

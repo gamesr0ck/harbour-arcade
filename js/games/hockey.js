@@ -10,7 +10,7 @@ A.register({
   thumb(c,w,h){c.fillStyle='#dff3f6';c.fillRect(0,0,w,h);c.strokeStyle='#c8553d';c.lineWidth=2;c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();c.beginPath();c.arc(w/2,h/2,14,0,7);c.stroke();
     c.fillStyle='#14303a';c.fillRect(w/2-25,0,50,4);c.fillRect(w/2-25,h-4,50,4);c.fillStyle='#c8553d';c.beginPath();c.arc(70,40,7,0,7);c.fill();
     c.fillStyle=A.S.look.body||'#ffc93c';c.beginPath();c.arc(50,64,11,0,7);c.fill();c.fillStyle='#5b7fd1';c.beginPath();c.arc(64,16,11,0,7);c.fill()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats,R=RIVALS[Math.min(2,(A.S.stat.hockeyWins||0))];
     const me={name:'You',look:env.look,x:W/2,y:0,vx:0,vy:0,isMe:true,cd:0,dashT:0,acc:2600*st.speed,max:330*st.speed};
     const cpu={name:R.name,look:R.look,x:W/2,y:0,vx:0,vy:0,cd:0,dashT:0,acc:2600*R.pace,max:330*R.pace,think:0,tx:W/2,ty:0};

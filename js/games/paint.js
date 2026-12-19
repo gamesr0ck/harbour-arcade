@@ -16,7 +16,7 @@ A.register({
   pad:['left','up','down','right','jump'],jumpLabel:'Dash',topdown:true,powers:true,fmt:s=>s+(s===1?' cube':' cubes'),
   thumb(c,w,h){const cols=['#ffc93c','#e8602c','#5b7fd1','#7b9e62','#e9dcc0'];for(let y=0;y<5;y++)for(let x=0;x<7;x++){const col=cols[(x*3+y*5+(x*y))%5];c.fillStyle=A.shade(col,-.25);c.fillRect(x*17,y*17+6,17,17);c.fillStyle=col;c.fillRect(x*17,y*17,16,15)}
     c.save();c.translate(40,58);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(90,40);A.drawAvatar(c,RIVALS[1].look,-1,0,false);c.restore()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const SZ=SIZES[A.boardSize('paint')],COLS=SZ[0],TIME=SZ[2],BIG=COLS>9;
     const st=env.stats,myCol=env.look.body||'#ffc93c';
     const used=[myCol];const pickCol=c=>{if(!used.some(u=>close(u,c))){used.push(c);return c}const a=ALT.find(x=>!used.some(u=>close(u,x)));used.push(a);return a};

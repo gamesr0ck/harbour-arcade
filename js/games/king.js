@@ -15,7 +15,7 @@ A.register({
     c.strokeStyle='#ffe48a';c.lineWidth=3;c.beginPath();c.ellipse(60,52,34,18,0,0,7);c.stroke();c.fillStyle='#ffe48a33';c.fill();
     c.save();c.translate(60,58);A.drawAvatar(c,A.S.look,1,0,false);c.fillStyle='#ffc93c';c.beginPath();c.moveTo(-8,-30);c.lineTo(-8,-38);c.lineTo(-4,-33);c.lineTo(0,-40);c.lineTo(4,-33);c.lineTo(8,-38);c.lineTo(8,-30);c.fill();c.restore();
     c.save();c.translate(100,40);A.drawAvatar(c,RIVALS[2].look,-1,0,false);c.restore()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats;
     const mk=(name,look,x,y)=>({name,look,x,y,vx:0,vy:0,r:13,face:1,cd:0,dashT:0,pts:0,rt:0,wob:A.rnd(-1,1)});
     const me=mk('You',env.look,W/2,0);me.isMe=true;me.acc=BASEACC*st.speed;me.dash=BASEDASH*Math.sqrt(st.jump);

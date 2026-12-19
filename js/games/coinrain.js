@@ -13,7 +13,7 @@ A.register({
   pad:['left','right','jump'],powers:true,fmt:s=>s+(s===1?' coin':' coins'),
   thumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#5b7fd1');g.addColorStop(1,'#f2a07a');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#ffc93c';for(const [x,y] of [[20,14],[50,30],[90,20],[70,50],[30,45]]){c.beginPath();c.arc(x,y,5,0,7);c.fill()}
     c.fillStyle='#6b4a36';c.fillRect(0,h-12,w,12);c.save();c.translate(45,h-12);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(90,h-12);A.drawAvatar(c,RIVALS[2].look,-1,0,false);c.restore()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats;
     const mk=(name,look,x)=>({name,look,x,y:0,vx:0,vy:0,ground:true,face:1,n:0,stun:0,sq:0,mv:200,jv:620,rt:0,tx:x});
     const me=mk('You',env.look,W/2);me.isMe=true;me.mv=200*st.speed;me.jv=620*Math.sqrt(st.jump);

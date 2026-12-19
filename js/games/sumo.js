@@ -9,7 +9,7 @@ A.register({
   pad:['left','up','down','right','jump'],jumpLabel:'Shove',topdown:true,powers:true,fmt:s=>s+(s===1?' round':' rounds'),
   thumb(c,w,h){c.fillStyle='#2a8a96';c.fillRect(0,0,w,h);c.fillStyle='#e9cf98';c.beginPath();c.ellipse(w/2,h/2+4,52,38,0,0,7);c.fill();c.strokeStyle='#c8553d';c.lineWidth=3;c.stroke();
     c.save();c.translate(44,h/2+16);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(78,h/2+16);A.drawAvatar(c,RIVALS[2].look,-1,0,false);c.restore()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats,R=RIVALS[Math.min(2,A.S.stat.sumoWins||0)],cx=W/2;let cy=0;
     const mk=(name,look)=>({name,look,x:0,y:0,vx:0,vy:0,face:1,cd:0,dashT:0,mass:1,out:false});
     const me=mk('You',env.look);me.isMe=true;me.acc=900*st.speed;me.dash=380*Math.sqrt(st.jump);

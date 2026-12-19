@@ -13,7 +13,7 @@ A.register({
   pad:['jump'],jumpLabel:'Flip',tapJump:true,powers:true,fmt:s=>['','4th','3rd','2nd','1st'][s]||'',
   thumb(c,w,h){c.fillStyle='#ffd9a0';c.fillRect(0,0,w,h);c.fillStyle='#1f6f80';c.fillRect(0,60,w,26);c.fillStyle='#6b4a36';c.fillRect(0,26,44,5);c.fillRect(10,31,4,30);
     c.save();c.translate(70,36);c.rotate(2.2);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.strokeStyle='#fff8';c.lineWidth=2;c.beginPath();c.arc(70,26,16,-.5,1.5);c.stroke()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats;
     const me={name:'You',look:env.look,isMe:true,total:0,scores:[],x:0,y:0};
     const cpus=RIVALS.map(r=>({...r,ai:r,total:0,scores:[],x:0,y:0}));

@@ -10,7 +10,7 @@ A.register({
   thumb(c,w,h){c.fillStyle='#e9cf98';c.fillRect(0,0,w,h);c.strokeStyle='#fff';c.lineWidth=2;c.strokeRect(4,4,w-8,h-8);c.beginPath();c.moveTo(4,h/2);c.lineTo(w-4,h/2);c.stroke();
     c.fillStyle='#fff';c.fillRect(w/2-22,0,44,5);c.fillRect(w/2-22,h-5,44,5);c.beginPath();c.arc(64,36,6,0,7);c.fill();c.fillStyle='#14303a';c.beginPath();c.arc(64,36,2,0,7);c.fill();
     c.save();c.translate(50,64);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(80,26);A.drawAvatar(c,RIVALS[1].look,-1,0,false);c.restore()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats,R=RIVALS[Math.min(2,A.S.stat.soccerWins||0)];
     const me={name:'You',look:env.look,x:0,y:0,vx:0,vy:0,isMe:true,face:1,cd:0,max:170*st.speed,kick:430*Math.sqrt(st.jump)};
     const cpu={name:R.name,look:R.look,x:0,y:0,vx:0,vy:0,face:-1,cd:0,max:170*R.pace,kick:400,think:0,tx:0,ty:0};

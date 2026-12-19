@@ -9,7 +9,7 @@ A.register({
   pad:['jump'],jumpLabel:'Strike!',tapJump:true,fmt:s=>s+' fish',
   thumb(c,w,h){c.fillStyle='#5b7fd1';c.fillRect(0,0,w,h*.45);c.fillStyle='#2a8a96';c.fillRect(0,h*.45,w,h);c.fillStyle='#8a6247';c.fillRect(0,h-22,w,22);
     c.fillStyle='#e8466a';c.beginPath();c.arc(70,62,5,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(70,58,3,Math.PI,0);c.fill();c.fillStyle='#ffc93c';c.font='bold 30px sans-serif';c.fillText('!',62,40)},
-  create(env){
+  create(env){A.tune(RIVALS);
     const H=env.viewH,DOCK=H-70;
     const ppl=[{name:'You',look:env.look,isMe:true,n:0},...RIVALS.map(r=>({name:r.name,look:r.look,ai:r,n:0}))];
     ppl.forEach((p,i)=>{p.x=45+i*90});

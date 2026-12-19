@@ -15,6 +15,12 @@ try{
 A.S=S;
 // On-screen buttons are shown by default so every game works with just a mouse or touch.
 if(S.pad===undefined)S.pad=true;
+// CPU difficulty: picked per game on the start card (S.cpuLv[id], 0-3). s = speed/eagerness, t = think/react time, e = mistakes, g = gold.
+A.CPU_LV=[['Easy',{s:.75,t:1.6,e:1.8,g:.7}],['Normal',{s:1,t:1,e:1,g:1}],['Hard',{s:1.12,t:.72,e:.55,g:1.3}],['Super',{s:1.25,t:.5,e:.3,g:1.6}]];
+A.cpuLvOf=id=>{const v=S.cpuLv&&S.cpuLv[id];return v==null?1:Math.max(0,Math.min(3,v|0))};
+A.cpu=()=>A.CPU_LV[A.cpuLvOf(A.curId)][1];
+const TUNE={pace:'s',rate:'s',aggr:'s',see:'s',depth:'s',think:'t',react:'t',err:'e',jerr:'e',aim:'e',jumpy:'e'};
+A.tune=(R,map)=>{const m=A.cpu();for(const r of R){if(!r._b)r._b={...r};for(const k in r._b){const kind=(map&&map[k])||TUNE[k];if(!kind)continue;const v=r._b[k],x=m[kind];r[k]=Array.isArray(v)?v.map(y=>y*x):v*x}}return R};
 A.boardSize=k=>Math.max(0,Math.min(2,(S.size&&S.size[k])|0));
 A.applyPad=()=>document.body.classList.toggle('padoff',!S.pad);
 A.save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -111,7 +117,7 @@ A.register=g=>A.games.push(g);
 // Trophies: checked after every game in shell.js. ev = {game, place, score, cleared}
 if(!S.trophies||typeof S.trophies!=='object')S.trophies={};if(!S.stat||typeof S.stat!=='object')S.stat={};
 S.stat=Object.assign({plays:0,wins:0,played:[]},S.stat);
-const CPU=['climb','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw'];
+const CPU=A.CPU_GAMES=['climb','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw'];
 A.TROPHIES=[
   {id:'first',name:'First splash',desc:'Finish any game',gold:25,test:e=>true},
   {id:'win1',name:'Beat the CPUs',desc:'Win any game against CPUs',gold:50,test:e=>CPU.includes(e.game)&&e.place===1},

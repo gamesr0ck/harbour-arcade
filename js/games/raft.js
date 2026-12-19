@@ -16,7 +16,7 @@ A.register({
     c.save();c.translate(w/2-14,h/2+12);A.drawAvatar(c,A.S.look,1,0,false);c.restore();
     c.save();c.translate(w/2+16,h/2+8);A.drawAvatar(c,RIVALS[1].look,-1,0,false);c.restore();
     c.fillStyle='#fff8';c.fillRect(w/2-2,h/2-6,3,3);c.fillRect(w/2+3,h/2-2,3,3)},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats;
     const body=(name,look,a)=>({name,look,x:Math.cos(a)*80,y:Math.sin(a)*60,vx:0,vy:0,r:14,face:1,out:false,fall:0,cd:0,dashT:0,kos:0,by:null,byT:0});
     const a0=Math.random()*6.28;

@@ -13,7 +13,7 @@ A.register({
   pad:['left','jump','right'],jumpLabel:'Snap',powers:true,fmt:s=>s+(s===1?' fish':' fish'),
   thumb(c,w,h){c.fillStyle='#e9cf98';c.fillRect(0,0,w,h);c.fillStyle='#2a8a96';c.fillRect(18,12,w-36,h-24);c.fillStyle='#ffc93c';for(const [x,y] of [[50,40],[80,60],[60,70]]){c.beginPath();c.ellipse(x,y,6,3,0,0,7);c.fill()}
     c.fillStyle='#f4f1e8';c.beginPath();c.arc(w/2,h-8,9,0,7);c.fill();c.fillStyle='#f2a541';c.beginPath();c.moveTo(w/2-4,h-14);c.lineTo(w/2,h-40);c.lineTo(w/2+4,h-14);c.fill()},
-  create(env){
+  create(env){A.tune(RIVALS);
     const st=env.stats,S=Math.min(W-60,env.viewH-130),cx=W/2,cy=env.viewH/2+12,half=S/2;
     // side 0 bottom (you), 1 left, 2 top, 3 right: n = inward normal, t = slide direction
     const SIDES=[{n:[0,-1],t:[1,0]},{n:[1,0],t:[0,-1]},{n:[0,1],t:[-1,0]},{n:[-1,0],t:[0,1]}];
