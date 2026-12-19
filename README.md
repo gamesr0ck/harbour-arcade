@@ -8,7 +8,7 @@ Open `index.html` in any modern browser. No build step or dependencies. Keyboard
 
 ## Publish on GitHub Pages
 
-The site is plain static files with relative paths, so it runs from any folder, including `https://<user>.github.io/tide-climb/`.
+The site is plain static files with relative paths, so it runs from any folder, including `https://gamesr0ck.github.io/harbour-arcade/`.
 
 1. On GitHub, open the repository's **Settings > Pages**.
 2. Under **Build and deployment > Source**, pick **GitHub Actions**.
