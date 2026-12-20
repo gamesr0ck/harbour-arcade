@@ -137,7 +137,7 @@ let page=null,tab=null;
 const PAGES={arena:{title:'⚔️ Harbour Arena hall',tabs:[['ranks','Ranks'],['board','Leaderboard'],['pass','Arena pass'],['cup','Weekly cup']]},
   me:{title:'⭐ My profile',tabs:[['profile','Profile'],['ach','Achievements'],['stk','Sticker book'],['friends','Friends']]},
   pets:{title:'🐾 Pet house',tabs:[]},event:{title:'Event',tabs:[]}};
-A.openXS=(p,t)=>{page=p;tab=t||(PAGES[p].tabs[0]||[])[0];$('hub').hidden=true;sec.hidden=false;window.scrollTo(0,0);renderXS()};
+A.openXS=(p,t)=>{page=p;bookOn=false;tab=t||(PAGES[p].tabs[0]||[])[0];$('hub').hidden=true;sec.hidden=false;window.scrollTo(0,0);renderXS()};
 $('xsback').onclick=()=>{sec.hidden=true;$('hub').hidden=false;A.refreshHub&&A.refreshHub()};
 function tabsHTML(){return PAGES[page].tabs.map(([k,l])=>`<button data-xt="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}
 function renderXS(){const P=PAGES[page];$('xstitle').textContent=page==='event'?A.arenaEvent().icon+' '+A.arenaEvent().name:P.title;$('xsgold').textContent=S.gold;$('xstabs').innerHTML=tabsHTML();$('xstabs').hidden=!P.tabs.length;
@@ -146,7 +146,8 @@ function renderXS(){const P=PAGES[page];$('xstitle').textContent=page==='event'?
   B.querySelectorAll('canvas[data-av]').forEach(cv=>{const look=JSON.parse(cv.dataset.av);const c=cv.getContext('2d');cv.width=cv.width;c.setTransform(cv.width/80,0,0,cv.width/80,0,0);c.translate(40,64);c.scale(1.4,1.4);A.drawAvatar(c,look,1,0,false)});
   B.querySelectorAll('canvas[data-pet]').forEach(cv=>{const c=cv.getContext('2d');c.setTransform(cv.width/80,0,0,cv.width/80,0,0);c.translate(40,52);c.scale(1.8,1.8);try{A.drawPet(c,cv.dataset.pet,1)}catch(e){}});
   B.querySelectorAll('canvas[data-g]').forEach(cv=>{const g=A.games.find(x=>x.id===cv.dataset.g);const c=cv.getContext('2d');c.setTransform(cv.width/120,0,0,cv.height/86,0,0);try{g.thumb(c,120,86)}catch(e){}});
-  B.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act,b.dataset.v))}
+  B.querySelectorAll('canvas[data-sk]').forEach(cv=>cv.getContext('2d').drawImage(thumbOf(cv.dataset.sk),0,0,cv.width,cv.height));
+  B.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act,b.dataset.v));if($('bookcv')){drawBook();$('bookcv').onclick=bookTap}}
 const bar=(f,col)=>`<div class="tbar"><i style="width:${Math.round(Math.min(1,f)*100)}%;${col?'background:'+col:''}"></i></div>`;
 function pRanks(){const ri=rankOf(AR.pts),R=RANKS[ri],N=RANKS[ri+1],rv=A.arenaRival();
   return`<div class="arrank" style="--rk:${R[2]}"><span>${R[3]}</span><div><b>${R[0]} rank</b><small>${AR.pts} Arena points${N?` · ${N[1]-AR.pts} more for ${N[3]} ${N[0]}`:' · Top rank!'}</small>${bar(N?(AR.pts-R[1])/(N[1]-R[1]):1,R[2])}</div></div>
@@ -171,8 +172,28 @@ function pAch(){const L=A.games.filter(g=>!g.hidden);let stars=0;const rows=L.ma
   const goals=[[a.p>=1,'Play it'],[a.p>=10,'Play 10 times'],cpu?[a.w>=1,'Win vs CPUs']:[a.p>=25,'Play 25 times']];const n=goals.filter(x=>x[0]).length;stars+=n;
   return`<div class="achrow"><canvas width="60" height="43" data-g="${g.id}"></canvas><div><b>${esc(g.name)}</b>${bar(n/3,'#ffc93c')}<small>${goals.map(x=>(x[0]?'⭐':'☆')+' '+x[1]).join(' · ')}</small></div></div>`});
   return`<h2>${stars} of ${L.length*3} stars</h2>${bar(stars/(L.length*3),'#ffc93c')}<p class="sub">Every game has 3 stars to earn.</p><div class="achlist">${rows.join('')}</div>`}
-function pStk(){const L=A.games.filter(g=>!g.hidden),n=L.filter(g=>S.stk[g.id]).length;
-  return`<h2>${n} of ${L.length} stickers</h2>${bar(n/L.length,'#ff6fa8')}<p class="sub">Finish a game to get its sticker. Win it vs CPUs (or set a new record) for the gold sticker. Every 10 stickers gives a mystery chest.</p>
+let bookOn=false,bookPg=0,bookSel=null,bookPick=-1;S.book=S.book||Array.from({length:10},()=>[]);
+const PAGEC=['#fff3d6','#e3f4ff','#ffe3ee','#e6f7df','#efe6ff','#fff0c8','#dff7f4','#ffe8d6','#e8ecff','#f7f7f7'];
+function pBook(){const mine=A.games.filter(g=>!g.hidden&&S.stk[g.id]),bought=S.stkBuy.map(id=>[id,shopStk(id)]);
+  return`<div class="bookbar"><button class="alt" data-act="bookoff">⬅ Back to sticker list</button><button class="alt" data-act="pg" data-v="-1" ${bookPg?'':'disabled'}>◀ Page</button><b>Page ${bookPg+1} of 10</b><button class="alt" data-act="pg" data-v="1" ${bookPg<9?'':'disabled'}>Page ▶</button>${bookPick>=0?'<button class="go" data-act="unstick">🗑 Take off</button>':''}</div>
+  <p class="sub">${bookSel?'Now tap the page to stick it on!':bookPick>=0?'Tap the page to move it, or press Take off.':'Pick one of your stickers below, then tap the page to stick it. Tap a sticker on the page to move it.'}</p>
+  <canvas id="bookcv" width="640" height="440"></canvas>
+  <h3>My stickers (${mine.length+bought.length})</h3>${mine.length+bought.length?`<div class="stkgrid tray">${bought.map(([id,[e,n]])=>`<button class="stk s1${bookSel===id?' sel':''}" data-act="bsel" data-v="${id}"><canvas width="96" height="69" data-sk="${id}"></canvas><span>${esc(n)}</span></button>`).join('')}${mine.map(g=>`<button class="stk s${S.stk[g.id]}${bookSel===g.id?' sel':''}" data-act="bsel" data-v="${g.id}"><canvas width="96" height="69" data-g="${g.id}"></canvas><span>${esc(g.name)}</span></button>`).join('')}</div>`:'<p class="sub">No stickers yet. Finish a game to get one, or buy some in the Shop!</p>'}`}
+const SHOPSTK=[['🌟','Shining star',20,'#ffe48a'],['💖','Big heart',20,'#ffc8dc'],['🌈','Rainbow',30,'#d8f0ff'],['🦄','Unicorn',40,'#f0d8ff'],['🐉','Dragon',60,'#ffd2b8'],['🦖','Dino',40,'#d8f5c8'],['🚀','Rocket',40,'#d8e4ff'],['🏆','Trophy',50,'#fff0b0'],
+  ['🍕','Pizza',25,'#ffe2c0'],['🍦','Ice cream',25,'#ffe8f0'],['🐶','Puppy',30,'#f5e6d0'],['🐱','Kitty',30,'#ffeccc'],['🦈','Shark',40,'#cfe9ff'],['🐙','Octopus',40,'#ffd8e8'],['⚽','Soccer ball',20,'#e6f7df'],['🎮','Game pad',35,'#e0dcff'],
+  ['👑','Crown',80,'#fff0b0'],['💎','Diamond',100,'#d8f6ff'],['🌋','Volcano',50,'#ffd2c0'],['❄️','Snowflake',25,'#e8f6ff'],['🎃','Pumpkin',25,'#ffe2c0'],['🏴‍☠️','Pirate flag',45,'#e0e0e0'],['🤖','Robot',45,'#dfe6ee'],['🌊','Big wave',30,'#cfeeff']];
+S.stkBuy=S.stkBuy||[];const isShopStk=id=>/^s_\d+$/.test(id),shopStk=id=>SHOPSTK[+id.slice(2)];
+const thumbCache={};function thumbOf(id){if(thumbCache[id])return thumbCache[id];if(isShopStk(id)){const [e,,,bg]=shopStk(id),c=document.createElement('canvas');c.width=120;c.height=86;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,120,86);x.font='58px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,60,46);return thumbCache[id]=c}const g=A.games.find(x=>x.id===id),c=document.createElement('canvas');c.width=120;c.height=86;try{g.thumb(c.getContext('2d'),120,86)}catch(e){}return thumbCache[id]=c}
+function drawBook(){const cv=$('bookcv');if(!cv)return;const c=cv.getContext('2d'),W=640,H=440;c.fillStyle='#8a5a32';c.fillRect(0,0,W,H);c.fillStyle=PAGEC[bookPg];c.beginPath();c.roundRect(14,14,W-28,H-28,14);c.fill();
+  c.strokeStyle='#0000000d';c.lineWidth=1;for(let y=50;y<H-20;y+=30){c.beginPath();c.moveTo(30,y);c.lineTo(W-30,y);c.stroke()}c.fillStyle='#00000030';c.font='800 16px Nunito,sans-serif';c.textAlign='center';c.fillText('Page '+(bookPg+1),W/2,H-24);
+  S.book[bookPg].forEach((k,i)=>{const s=S.stk[k.id]===2;c.save();c.translate(k.x,k.y);c.rotate(k.r||0);c.shadowColor='#0004';c.shadowBlur=6;c.shadowOffsetY=3;c.fillStyle=s?'#ffc93c':'#fff';c.beginPath();c.roundRect(-55,-40,110,80,14);c.fill();c.shadowColor='transparent';
+    c.save();c.beginPath();c.roundRect(-50,-35,100,70,10);c.clip();c.drawImage(thumbOf(k.id),-50,-35,100,70);c.restore();if(i===bookPick){c.strokeStyle='#e8324a';c.lineWidth=4;c.setLineDash([8,6]);c.strokeRect(-58,-43,116,86)}c.restore()})}
+function bookTap(e){const cv=$('bookcv'),r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*440/r.height,P=S.book[bookPg];
+  if(bookSel){if(P.length>=12){A.sfx('hit');return}P.push({id:bookSel,x:A.clamp(x,70,570),y:A.clamp(y,55,385),r:(Math.random()-.5)*.3});bookSel=null;A.sfx('buy')}
+  else if(bookPick>=0){const k=P[bookPick];k.x=A.clamp(x,70,570);k.y=A.clamp(y,55,385);bookPick=-1;A.sfx('click')}
+  else{let hit=-1;P.forEach((k,i)=>{if(Math.abs(x-k.x)<55&&Math.abs(y-k.y)<40)hit=i});if(hit<0)return;bookPick=hit;A.sfx('click')}A.save();renderXS()}
+function pStk(){if(bookOn)return pBook();const L=A.games.filter(g=>!g.hidden),n=L.filter(g=>S.stk[g.id]).length;
+  return`<button class="go bookgo" data-act="bookon">📖 My stickers: place them in your book</button><h2>${n} of ${L.length} stickers</h2>${bar(n/L.length,'#ff6fa8')}<p class="sub">Finish a game to get its sticker. Win it vs CPUs (or set a new record) for the gold sticker. Every 10 stickers gives a mystery chest.</p>
   <div class="stkgrid">${L.map(g=>{const s=S.stk[g.id]||0;return`<div class="stk s${s}"><canvas width="96" height="69" data-g="${g.id}"></canvas><span>${s?esc(g.name):'???'}</span></div>`}).join('')}</div>`}
 function pFriends(){const my=codeOf(S.look);return`<div class="arcard"><b>&#129309; Your friend code</b><span>Give this code to a friend so they can see your climber.</span><input class="fcode" readonly value="${my}" onclick="this.select()"><button class="go" data-act="copy">Copy my code</button></div>
   <div class="arcard"><b>Add a friend</b><span>Type their name and paste their code.</span><input class="fcode" id="fname" placeholder="Friend's name" maxlength="16"><input class="fcode" id="fcode" placeholder="HA-..."><button class="go" data-act="addf">Add friend</button><span id="ferr"></span></div>
@@ -195,7 +216,20 @@ function act(a,v){const R=()=>{A.save();renderXS()};
   else if(a==='playpet'){setHappy(v,happy(v)+15);A.sfx('jump');R()}
   else if(a==='usepet'){S.look.pet=v;A.sfx('click');R()}
   else if(a==='evbuy'){const E=A.arenaEvent(),h=E.hats.find(x=>x[0]===v);if(!h||S.ev.tok<h[2])return;S.ev.tok-=h[2];S.owned.push(v);A.sfx('buy');R()}
-  else if(a==='wear'){S.look.hat=v;A.sfx('click');R()}}
+  else if(a==='wear'){S.look.hat=v;A.sfx('click');R()}
+  else if(a==='bookon'){bookOn=true;bookSel=null;bookPick=-1;A.sfx('click');R()}else if(a==='bookoff'){bookOn=false;R()}
+  else if(a==='pg'){bookPg=A.clamp(bookPg+(+v),0,9);bookSel=null;bookPick=-1;A.sfx('click');R()}
+  else if(a==='bsel'){bookSel=bookSel===v?null:v;bookPick=-1;A.sfx('click');R()}
+  else if(a==='unstick'){if(bookPick>=0)S.book[bookPg].splice(bookPick,1);bookPick=-1;A.sfx('click');R()}}
+
+// ---------- shop: Stickers tab ----------
+{const tb=document.createElement('button');tb.setAttribute('role','tab');tb.dataset.t='stickers';tb.innerHTML='&#127775; Stickers';$('tabs').appendChild(tb);
+ const pane=document.createElement('div');pane.className='pane';pane.dataset.p='stickers';pane.hidden=true;document.querySelector('#shop .pane[data-p="track"]').after(pane);
+ const render=()=>{pane.innerHTML=`<p class="sub">Buy stickers with gold, then put them in your sticker book (Profile → Sticker book → My stickers). You own ${S.stkBuy.length} of ${SHOPSTK.length}.</p><div class="stkgrid">${SHOPSTK.map(([e,n,c],i)=>{const id='s_'+i,own=S.stkBuy.includes(id);
+   return`<div class="stk s${own?1:0}" style="filter:none"><canvas width="96" height="69" data-sk="${id}"></canvas><span>${esc(n)}</span>${own?'<small>Owned</small>':`<button class="go sbuy" data-sb="${id}" ${S.gold>=c?'':'disabled'}>${c} gold</button>`}</div>`}).join('')}</div>`;
+   pane.querySelectorAll('canvas[data-sk]').forEach(cv=>cv.getContext('2d').drawImage(thumbOf(cv.dataset.sk),0,0,cv.width,cv.height));
+   pane.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{const id=b.dataset.sb,c=shopStk(id)[2];if(S.gold<c||S.stkBuy.includes(id))return;S.gold-=c;S.stkBuy.push(id);A.sfx('buy');A.save();A.refreshHub&&A.refreshHub();render()})};
+ tb.onclick=()=>{for(const b of $('tabs').children)b.setAttribute('aria-selected',String(b===tb));for(const p of document.querySelectorAll('#shop .pane'))p.hidden=p!==pane;render()}}
 
 // ---------- hub additions ----------
 const ab=$('arenago');const strip=document.createElement('div');strip.id='arenastrip';strip.className='arenastrip';ab.after(strip);
