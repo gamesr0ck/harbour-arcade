@@ -136,15 +136,17 @@ function finish(r){
   if(state!=='play')return;state='over';
   const two=isTwo(),cpuG=A.CPU_GAMES.includes(def.id);let gold,lucky=false,nb=false,prev=A.S.best[def.id]||0,lvl,troph=[],extra={lines:[],gold:0,chests:0};
   if(two){gold=10;A.S.gold+=gold;A.S.stat.duo++;lvl=A.gainXP(15);troph=A.checkTrophies({game:def.id,place:0,score:0});}
-  else{
+  else{const pearl0=A.S.pearls;
     lucky=A.stats().double>0&&Math.random()<.08*A.stats().double;gold=Math.max(0,Math.round((r.gold*(cpuG?A.cpu().g:1)+5*A.stats().map)*A.stats().luck))*(lucky?2:1)+mathGold;if(mathAsked)r.lines=[...(r.lines||[]),`&#129518; Math breaks: ${mathRight} of ${mathAsked} right (+${mathGold} gold)`];A.S.gold+=gold;
     nb=!r.noBest&&r.score>prev;if(nb)A.S.best[def.id]=r.score;
     lvl=A.gainXP(20+([0,30,15,5][r.place]||0)+Math.min(60,Math.round(gold/2))+(nb?10:0));
     if(paid&&curBid>0){if(r.place===1){const pot=curBid*3;A.S.gold+=pot;gold+=pot;r.lines=[...(r.lines||[]),`&#128176; You won the pot: +${pot} gold!`]}else r.lines=[...(r.lines||[]),`&#128176; No pot this time, but you keep your ${curBid} gold.`]}
     if(A.tixOn()){if(!paid){A.S.tickets+=5;r.lines=[...(r.lines||[]),`&#127915; +5 tickets (you have ${A.S.tickets}) for games against CPUs`]}else r.lines=[...(r.lines||[]),`&#127915; Tickets left: ${A.S.tickets}`];
       A.S.gold+=50;gold+=50;r.lines=[...(r.lines||[]),'&#127915; Tickets are on: +50 bonus gold!']}
+    if(cpuG&&r.place===1&&!two)A.S.pearls++;
     extra=A.afterGame({game:def.id,place:r.place,score:r.score,gold,nb,cpu:cpuG});
     troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared,cup:r.cup});
+    {const pg=A.S.pearls-pearl0;if(pg>0)r.lines=[...(r.lines||[]),`&#129450; +${pg} pearl${pg>1?'s':''}! (you have ${A.S.pearls})`]}
     if(cpuG&&!A.seq){const adj=A.adjustSkill(def.id,r.place);if(adj&&adj.to!==adj.from)r.lines=[...(r.lines||[]),adj.to>adj.from?`&#9650; The CPUs will be a bit harder next time (${A.skillName(adj.to)})`:`&#9660; The CPUs will be a bit easier next time (${A.skillName(adj.to)})`]}
   }
   // tournament bookkeeping

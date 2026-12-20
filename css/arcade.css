@@ -312,3 +312,4 @@ body{background:radial-gradient(120% 60% at 50% -10%,light-dark(#fff6e0,#1d3d4a)
 .pad{background:linear-gradient(180deg,#0e2f3a,#0a2430)}
 .buyb.locked{font-size:.85em}.nextun{grid-column:1/-1;background:#fff3c0;border-radius:12px;padding:8px 12px;color:#0e2f3a}
 .gcard small.dbadge.gt{background:#ffc93c;color:#0e2f3a}
+.buyb.pearlb{background:#e4d6f0;box-shadow:0 4px 0 #a890c0}.buyb.pearlb:disabled{background:var(--chip);box-shadow:none}.pearlock{opacity:.55;outline:2px dashed #a890c0}
