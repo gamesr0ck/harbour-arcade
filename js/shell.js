@@ -66,7 +66,8 @@ A.open=(id,picked)=>{
     +(!(def.opts&&def.opts.some(o=>o.key==='quizMath'))&&!two?`<div class="sizelbl">&#129518; Math breaks (bonus gold for right answers)</div><div class="modes"><button data-math="0" aria-pressed="${!A.S.mathOn}">No math</button><button data-math="1" aria-pressed="${!!A.S.mathOn}">With math</button></div>`
       +(A.S.mathOn?`<div class="modes">${A.QUIZ_LEVELS.slice(0,3).map((l,i)=>`<button data-mlv="${i}" aria-pressed="${i===(A.S.mathLv||0)}">${l}</button>`).join('')}</div>`:''):'')
     +(def.cardBtns&&!A.seq?`<div class="modes">${def.cardBtns.map((b,i)=>b.showIf&&!b.showIf()?'':`<button data-cb="${i}">${b.label}</button>`).join('')}</div>`:'')
-    +`<button class="go" id="go" ${cpuNow()&&A.S.tickets<=0?'disabled':''}>${cpuNow()?(A.S.tickets<=0?'No tickets left':'Play (1 &#127915;)'):'Play'}</button><div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard (Space or M jumps). Tap ‹ Arcade to pause.':'P or Esc pauses'}</div>`
+    +(A.needsGoldTix(def.id)?`<div class="sizelbl tix">&#127903; This is a big adventure game, so it costs <b>1 gold ticket</b>. You have <b>${A.S.goldTix}</b>.${A.S.goldTix<=0?' <b>Buy gold tickets in the Shop</b> (Tickets tab).':''}</div>`:'')
+    +(()=>{const gt=A.needsGoldTix(def.id),noG=gt&&A.S.goldTix<=0,noT=cpuNow()&&A.S.tickets<=0;return`<button class="go" id="go" ${noG||noT?'disabled':''}>${noG?'No gold tickets':noT?'No tickets left':gt?'Play (1 &#127903;)':cpuNow()?'Play (1 &#127915;)':'Play'}</button>`})()+`<div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard (Space or M jumps). Tap ‹ Arcade to pause.':'P or Esc pauses'}</div>`
     +`<div class="cardopts"><button class="padsw" id="padsw">${A.S.pad?'Hide on-screen buttons':'Show on-screen buttons (play without a keyboard)'}</button><button class="padsw" id="introsw">${A.S.intro?'Turn off how-to-play pictures':'Turn on how-to-play pictures'}</button>${A.seq?'<button class="padsw" id="quitseq">Quit the tournament</button>':''}</div>`;
   ov.hidden=false;$('go').onclick=start;$('go').focus();$('padsw').onclick=()=>{A.S.pad=!A.S.pad;A.save();A.applyPad();A.open(def.id,true)};
   $('introsw').onclick=()=>{A.S.intro=!A.S.intro;A.save();A.open(def.id,true)};
@@ -96,8 +97,9 @@ function intro(){
 function begin(){if(state!=='intro')return;clearTimeout(introT);state='menu';A.sfx('go');run()}
 const cpuNow=()=>def&&A.CPU_GAMES.includes(def.id)&&!isTwo()&&(!def.cpuIf||def.cpuIf());
 let curBid=0,paid=false;
-function start(){if(cpuNow()&&A.S.tickets<=0)return;if(A.S.intro&&state==='menu'){intro();return}run()}
-function run(){if(cpuNow()){if(A.S.tickets<=0){A.open(def.id,true);return}A.S.tickets--;curBid=A.seq?0:Math.min(A.S.bid[def.id]||0,A.S.gold);paid=true;A.save();A.renderAll&&A.renderAll()}else{curBid=0;paid=false}
+function start(){if(cpuNow()&&A.S.tickets<=0)return;if(A.needsGoldTix(def.id)&&A.S.goldTix<=0)return;if(A.S.intro&&state==='menu'){intro();return}run()}
+function run(){if(A.needsGoldTix(def.id)){if(A.S.goldTix<=0){A.open(def.id,true);return}A.S.goldTix--;A.save();A.renderAll&&A.renderAll()}
+  if(cpuNow()){if(A.S.tickets<=0){A.open(def.id,true);return}A.S.tickets--;curBid=A.seq?0:Math.min(A.S.bid[def.id]||0,A.S.gold);paid=true;A.save();A.renderAll&&A.renderAll()}else{curBid=0;paid=false}
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();resize();clearKeys();A.curId=def.id;inst=def.create(env);ov.hidden=true;state='play';acc=0;mathReset();last=performance.now();renderHud(true);cv.focus&&cv.focus();A.music('play')}
 function close(){clearTimeout(introT);state='idle';inst=null;def=null;A.seq=null;clearKeys();play.hidden=true;hub.hidden=false;A.music('hub');A.refreshHub&&A.refreshHub()}
 $('back').onclick=()=>{if(state==='play'){pause();return}close()};
