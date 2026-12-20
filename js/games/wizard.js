@@ -4,15 +4,17 @@
 // and beat the 4 island guardians to open the gates. Monsters join your team and evolve. Progress is saved in S.wiz.
 (()=>{
 const A=Arcade,W=A.W,T=32,ZW=26,ROWS=18,COLS=ZW*4;
-const EL={fire:{n:'Fire',c:'#ff6a1f',beats:'ice',i:'🔥'},ice:{n:'Ice',c:'#7fd3ff',beats:'storm',i:'❄️'},storm:{n:'Storm',c:'#b48cff',beats:'water',i:'⚡'},water:{n:'Water',c:'#3f9ad8',beats:'fire',i:'💧'}};
-const ELS=['fire','ice','storm','water'];
-const beater=e=>ELS.find(x=>EL[x].beats===e);
+const EL={fire:{n:'Fire',c:'#ff6a1f',beats:['ice','grass'],i:'🔥'},ice:{n:'Ice',c:'#7fd3ff',beats:['storm'],i:'❄️'},storm:{n:'Storm',c:'#b48cff',beats:['water'],i:'⚡'},water:{n:'Water',c:'#3f9ad8',beats:['fire'],i:'💧'},
+  shadow:{n:'Shadow',c:'#5a3a7a',beats:['astral'],i:'🌑'},astral:{n:'Astral',c:'#f0c8ff',beats:['shadow'],i:'✨'},grass:{n:'Grass',c:'#5cc25a',beats:['water','storm'],i:'🌿'}};
+const ELS=['fire','ice','storm','water','shadow','astral','grass'];
+const beats=(a,b)=>!!a&&!!b&&EL[a].beats.includes(b);
+const SECOND={fire:'storm',ice:'water',storm:'fire',water:'ice',grass:'ice',shadow:'fire',astral:'water'};
 const ZONES=[
-  {name:'Willow Glade',g1:'#8fce7a',g2:'#7cbf68',tree:'#3f8f4a',els:['water','storm'],lv:[1,3],boss:{name:'Old Tidebeard',el:'water',lv:4,kind:'crab'},npc:'Farmer Fern',qk:4},
-  {name:'Frostfang Hills',g1:'#e6f2fb',g2:'#d4e6f4',tree:'#5f8fa8',els:['ice'],lv:[4,6],boss:{name:'Queen Frostfang',el:'ice',lv:7,kind:'wolf'},npc:'Snowy Sam',qk:5},
-  {name:'Ember Isle',g1:'#d99a6c',g2:'#c98a5c',tree:'#6a3a2a',els:['fire'],lv:[7,9],boss:{name:'Magmaw',el:'fire',lv:10,kind:'mole'},npc:'Captain Coal',qk:5},
-  {name:'Thunder Peak',g1:'#9aa0c8',g2:'#8a90b8',tree:'#4a4a7a',els:['storm','water'],lv:[10,12],boss:{name:'Stormcrown',el:'storm',lv:13,kind:'bird'},npc:'Old Nimbus',qk:6}];
-const KINDS={water:[['Puddlepup','pup'],['Bubblefin','fish'],['Tidecrab','crab']],ice:[['Frostbun','bun'],['Icicle Imp','imp'],['Snowgrub','grub']],fire:[['Embertail','pup'],['Cinderbat','bat'],['Magma Mole','mole']],storm:[['Zapling','imp'],['Cloudpuff','bun'],['Thunderhog','grub']]};
+  {name:'Willow Glade',g1:'#8fce7a',g2:'#7cbf68',tree:'#3f8f4a',els:['water','storm','grass'],lv:[1,3],boss:{name:'Old Tidebeard',el:'water',lv:4,kind:'crab'},npc:'Farmer Fern',qk:4},
+  {name:'Frostfang Hills',g1:'#e6f2fb',g2:'#d4e6f4',tree:'#5f8fa8',els:['ice','astral'],lv:[4,6],boss:{name:'Queen Frostfang',el:'ice',lv:7,kind:'wolf'},npc:'Snowy Sam',qk:5},
+  {name:'Ember Isle',g1:'#d99a6c',g2:'#c98a5c',tree:'#6a3a2a',els:['fire','shadow'],lv:[7,9],boss:{name:'Magmaw',el:'fire',lv:10,kind:'mole'},npc:'Captain Coal',qk:5},
+  {name:'Thunder Peak',g1:'#9aa0c8',g2:'#8a90b8',tree:'#4a4a7a',els:['storm','shadow','astral','grass'],lv:[10,12],boss:{name:'Stormcrown',el:'storm',lv:13,kind:'bird'},npc:'Old Nimbus',qk:6}];
+const KINDS={water:[['Puddlepup','pup'],['Bubblefin','fish'],['Tidecrab','crab']],ice:[['Frostbun','bun'],['Icicle Imp','imp'],['Snowgrub','grub']],fire:[['Embertail','pup'],['Cinderbat','bat'],['Magma Mole','mole']],storm:[['Zapling','imp'],['Cloudpuff','bun'],['Thunderhog','grub']],grass:[['Sproutpup','pup'],['Leafbun','bun'],['Thornimp','imp']],shadow:[['Gloomfin','fish'],['Duskbat','bat'],['Shadegrub','grub']],astral:[['Starbun','bun'],['Cometfin','fish'],['Moonimp','imp']]};
 const ARENA=[{name:'Apprentice Ash',lv:3,el:'fire',body:'#e8602c'},{name:'Sorcerer Sol',lv:7,el:'ice',body:'#5b7fd1'},{name:'Archmage Aria',lv:11,el:'storm',body:'#8a5ad8'},{name:'Grand Wizard Grim',lv:15,el:'water',body:'#2a4a6a'}];
 const GEAR={wand:['Wand',[40,90,170,280,420],'+15% spell power'],robe:['Robe',[40,90,170,280,420],'+15 max HP'],hat:['Hat',[60,120,220,340,500],'+8% spell power']};
 const GEARCOL=['#6a4a2a','#3a8fd8','#8a5ad8','#e8602c','#ffd34a','#ff6fa8'];
@@ -47,6 +49,9 @@ const drawMon=(ctx,kind,el,r,t,face=-1,evo)=>{const c=EL[el].c,dk=A.shade(c,-.3)
   if(evo||kind==='wolf'||kind==='bird'||kind==='crab'&&r>30||kind==='mole'&&r>30){ctx.fillStyle='#ffd34a';ctx.beginPath();ctx.moveTo(-r*.4,-r*.72+b);ctx.lineTo(-r*.3,-r*1.05+b);ctx.lineTo(0,-r*.82+b);ctx.lineTo(r*.3,-r*1.05+b);ctx.lineTo(r*.4,-r*.72+b);ctx.fill()}
   if(el==='fire'){ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.moveTo(-r*.2,-r*.7+b);ctx.quadraticCurveTo(0,-r*1.3-Math.sin(t*9)*r*.15+b,r*.2,-r*.7+b);ctx.fill()}
   if(el==='ice'){ctx.fillStyle='#fff';for(const x of[-.4,0,.4]){ctx.beginPath();ctx.moveTo(r*(x-.12),-r*.72+b);ctx.lineTo(r*x,-r*1.0+b);ctx.lineTo(r*(x+.12),-r*.72+b);ctx.fill()}}
+  if(el==='grass'){ctx.fillStyle='#2f8f3a';ctx.beginPath();ctx.ellipse(-r*.15,-r*.9+b,r*.12,r*.3,-.5,0,7);ctx.ellipse(r*.15,-r*.92+b,r*.12,r*.3,.5,0,7);ctx.fill()}
+  if(el==='shadow'){ctx.globalAlpha=.35+.15*Math.sin(t*4);ctx.fillStyle='#1a0a2a';ctx.beginPath();ctx.ellipse(0,b,r*1.25,r*1.05,0,0,7);ctx.fill();ctx.globalAlpha=1}
+  if(el==='astral'){ctx.fillStyle='#fff6a0';for(let i=0;i<3;i++){const a=t*2+i*2.1;ctx.beginPath();ctx.arc(Math.cos(a)*r*1.2,-r*.3+Math.sin(a)*r*.5+b,r*.09,0,7);ctx.fill()}}
   if(el==='storm'&&Math.sin(t*6)>.6){ctx.strokeStyle='#ffe48a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(r*.9,-r*.8);ctx.lineTo(r*1.1,-r*.4);ctx.lineTo(r*.95,-r*.4);ctx.lineTo(r*1.2,0);ctx.stroke()}
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(r*.05,-r*.12+b,r*.2,0,7);ctx.arc(r*.5,-r*.12+b,r*.2,0,7);ctx.fill();ctx.fillStyle='#14303a';ctx.beginPath();ctx.arc(r*.12,-r*.1+b,r*.09,0,7);ctx.arc(r*.57,-r*.1+b,r*.09,0,7);ctx.fill();
   ctx.strokeStyle='#14303a';ctx.lineWidth=Math.max(1,r*.06);ctx.beginPath();ctx.arc(r*.3,r*.15+b,r*.15,.2,Math.PI-.2);ctx.stroke();ctx.restore()};
@@ -54,9 +59,9 @@ const wizHat=(ctx,col,face=1)=>{ctx.save();ctx.fillStyle=col;ctx.beginPath();ctx
 A.register({
   id:'wizard',name:'Wizard Isles',tag:'Explore, battle monsters with math spells and build a monster team!',
   blurb:'Pick your wizard school and explore 4 islands. Walk into wild monsters (sometimes a whole group!) to battle: pick a spell, then answer a question to cast it. Switch your monster pets into battle, drink potions, buy gear in town, battle CPU wizards in the arena, do quests for the townsfolk, find treasure chests and beat the 4 guardians. Your progress is saved.',
-  how:['Walk with the arrows (you only move while you hold them)','Walk into a monster to battle it, or into a door or person to talk','In a battle: pick a spell, then answer the question. ▼ More = switch pets, potions, run','Fire beats Ice, Ice beats Storm, Storm beats Water, Water beats Fire','The fountain heals you and your team. Your house door takes you home'],
+  how:['Walk with the arrows (you only move while you hold them)','Walk into a monster to battle it, or into a door or person to talk','In a battle: pick a spell, then answer the question. ▼ More = switch pets, potions, run','Fire beats Ice and Grass, Ice beats Storm, Storm beats Water, Water beats Fire, Grass beats Water and Storm, Shadow and Astral beat each other','The fountain heals you and your team. Your house door takes you home'],
   pad:['left','up','down','right'],topdown:true,grid:true,fmt:s=>'wizard level '+s,
-  cardBtns:A.quizCardBtns,opts:[...A.quizOpts(),{key:'wizSave',label:'Adventure',items:['Continue','New wizard']},{key:'wizSchool',label:'School (new wizard)',items:['🔥 Fire','❄️ Ice','⚡ Storm','💧 Water']}],
+  cardBtns:A.quizCardBtns,opts:[...A.quizOpts(),{key:'wizSave',label:'Adventure',items:['Continue','New wizard']},{key:'wizSchool',label:'School (new wizard)',items:['🔥 Fire','❄️ Ice','⚡ Storm','💧 Water','🌑 Shadow','✨ Astral','🌿 Grass']}],
   thumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#3a2a6a');g.addColorStop(1,'#8fce7a');c.fillStyle=g;c.fillRect(0,0,w,h);
     c.save();c.translate(32,h-14);A.drawAvatar(c,{...A.S.look,hat:'none',pet:'none'},1,0,false);wizHat(c,'#8a5ad8');c.restore();c.save();c.translate(w-34,h-26);drawMon(c,'pup','fire',16,0);c.restore();
     c.fillStyle='#b48cff';c.shadowColor='#fff';c.shadowBlur=8;c.beginPath();c.arc(w/2,h/2,7,0,7);c.fill();c.shadowBlur=0},
@@ -80,7 +85,7 @@ A.register({
     const fighters=()=>[{me:1,name:'You'},...Z.team.slice(0,3).map(m=>({mon:m,name:m.name}))];
     const act=()=>B.active===0?null:Z.team[B.active-1];
     const actHp=()=>B.active===0?Z.hp:act().hp;
-    const spellsMe=()=>{const s=Z.school,w2=beater(beater(s));return[
+    const spellsMe=()=>{const s=Z.school,w2=SECOND[s];return[
       Z.lv>=8?{n:EL[s].i+' '+EL[s].n+' storm (hits all)',el:s,p:1.35,all:1}:{n:EL[s].i+' '+EL[s].n+' bolt',el:s,p:1.15},
       Z.lv>=5?{n:EL[w2].i+' '+EL[w2].n+' bolt',el:w2,p:1}:{n:'✨ Arcane spark',el:null,p:.85},
       {n:Z.lv>=3?'💖 Healing rain':'💖 Small heal',heal:1},{n:'▼ More…',more:1}]};
@@ -108,16 +113,16 @@ A.register({
       if(sp.heal){if(sp.pet){const m=act(),a=Math.round(15+m.lv*4);m.hp=Math.min(m.max,m.hp+a);fx(P.x,P.y-20,'#ff8fb1','+'+a);say(`${m.name} heals ${a} HP`)}else{const a=Math.round((Z.lv>=3?28:16)+Z.lv*4);Z.hp=Math.min(maxHp(),Z.hp+a);for(const m of Z.team)if(m.hp>0)m.hp=Math.min(m.max,m.hp+Math.round(a*.5));fx(P.x,P.y-20,'#ff8fb1','+'+a);say('Healing rain: +'+a+' HP')}}
       else if(sp.shield){B.shield=2;fx(P.x,P.y-20,'#7fd3ff');say('A magic shield blocks the next hits!')}
       else{const targets=sp.all?alive():[alive()[0]],base=sp.pet?(10+act().lv*2.4):(10+Z.lv*2.6)*power();
-        for(const f of targets){let d=Math.round(base*sp.p*(.9+Math.random()*.25)),note='';if(sp.el){if(EL[sp.el].beats===f.el){d*=2;note=' Super effective!'}else if(EL[f.el].beats===sp.el){d=Math.round(d*.5);note=' Not very effective...'}}
+        for(const f of targets){let d=Math.round(base*sp.p*(.9+Math.random()*.25)),note='';if(sp.el){if(beats(sp.el,f.el)){d*=2;note=' Super effective!'}else if(beats(f.el,sp.el)){d=Math.round(d*.5);note=' Not very effective...'}}
           f.hp=Math.max(0,f.hp-d);f.shake=.4;const fp=fpos(B.foes.indexOf(f));fx(fp.x,fp.y,sp.el?EL[sp.el].c:'#ffe48a','-'+d);say(`${sp.n.replace(/^\S+ /,'').replace(' (hits all)','')} hits ${f.name} for ${d}!${note}`)}}
       if(!alive().length){later(winBattle,.6);return}later(foeTurn,.7)}
-    function foeTurn(){const P=mpos();for(const f of alive()){let d=Math.round(f.atk*(.8+Math.random()*.45)*(B.foes.length>1?.7:1));const tgtEl=B.active?act().el:Z.school;if(EL[f.el].beats===tgtEl)d=Math.round(d*1.2);
+    function foeTurn(){const P=mpos();for(const f of alive()){let d=Math.round(f.atk*(.8+Math.random()*.45)*(B.foes.length>1?.7:1));const tgtEl=B.active?act().el:Z.school;if(beats(f.el,tgtEl))d=Math.round(d*1.2);
         if((B.boss||B.arena)&&Math.random()<.3){d=Math.round(d*1.5);say(`${f.name} uses a BIG attack!`)}else say(`${f.name} hits ${B.active?act().name:'you'} for ${d}`);
         if(B.shield>0){d=Math.round(d*.25);B.shield--}
         if(B.active){const m=act();m.hp=Math.max(0,m.hp-d);if(m.hp<=0){say(`${m.name} needs a rest! You step back in.`);B.active=0}}else Z.hp=Math.max(0,Z.hp-d);
         fx(P.x,P.y-20,EL[f.el].c,'-'+d)}
       A.sfx('hit');if(Z.hp<=0){later(faint,.8);return}later(()=>{B.phase='menu';B.page='main'},.5)}
-    function gainXP(x){Z.xp+=x;while(Z.xp>=30+Z.lv*25){Z.xp-=30+Z.lv*25;Z.lv++;Z.hp=maxHp();const nw=Z.lv===3?'Healing rain':Z.lv===5?EL[beater(beater(Z.school))].n+' bolt':Z.lv===8?EL[Z.school].n+' storm':'';if(nw)learned.push(nw);A.sfx('level');say(`LEVEL UP! You are wizard level ${Z.lv}!${nw?' New spell: '+nw+'!':''}`);banner={txt:'Level '+Z.lv+'!'+(nw?' New spell: '+nw:''),t:2.5}}}
+    function gainXP(x){Z.xp+=x;while(Z.xp>=30+Z.lv*25){Z.xp-=30+Z.lv*25;Z.lv++;Z.hp=maxHp();const nw=Z.lv===3?'Healing rain':Z.lv===5?EL[SECOND[Z.school]].n+' bolt':Z.lv===8?EL[Z.school].n+' storm':'';if(nw)learned.push(nw);A.sfx('level');say(`LEVEL UP! You are wizard level ${Z.lv}!${nw?' New spell: '+nw+'!':''}`);banner={txt:'Level '+Z.lv+'!'+(nw?' New spell: '+nw:''),t:2.5}}}
     function petXP(m,x){m.xp=(m.xp||0)+x;while(m.xp>=2+Math.floor(m.lv/2)){m.xp-=2+Math.floor(m.lv/2);m.lv++;m.max=50+m.lv*10;m.hp=m.max;say(`${m.name} grew to Lv ${m.lv}!`);
         if(m.lv>=8&&!m.evo){m.evo=1;m.name='Mega '+m.name;banner={txt:'Your pet evolved into '+m.name+'!',t:3};A.sfx('rare')}}}
     function winBattle(){wins++;const m=B.m,lvSum=B.foes.reduce((a,f)=>a+f.lv,0),g=B.boss?40+m.lv*6:B.arena?60+m.lv*8:4+lvSum*2;Z.gold+=g;gold+=Math.round(g/2);A.sfx('win');say(`You won! +${g} wizard gold`);
