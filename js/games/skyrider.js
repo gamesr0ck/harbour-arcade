@@ -30,6 +30,12 @@ const WL={
 const RUSKIN={a:'#b8252e',b:'#8a1a22',c:'#e8414a',d:'#ffd0b0',e:'#9a1f27',f:'#d9343a',g:'#ff6a5a',s:'#ffd34a'};
 const CINDER={a:'#c8601f',b:'#9a4515',c:'#ff8a3a',d:'#ffe0b0',e:'#a84f18',f:'#ef7a2a',g:'#ffb06a',s:'#ffe14a'};
 const GROTH={a:'#4a7a2a',b:'#36591e',c:'#6aa83a',d:'#d9f0b0',e:'#3e6624',f:'#5e9632',g:'#8ad05a',s:'#ffb347'};
+const ROKE={a:'#4a5a6a',b:'#36424e',c:'#6a7e92',d:'#c9d6e2',e:'#3e4a58',f:'#5a6e82',g:'#8aa0b6',s:'#ffd34a'};
+// dragons you can ride in the Wrenly books: [name, colours, extra hearts, steering, forward speed, fire reload, fire at once, fire range, boss damage, strength, weakness]
+const RIDES=[['Ruskin','RUSKIN',0,1,1,.34,3,W+30,2,'Scarlet fire hits bosses twice as hard','Fire reloads a little slower'],
+ ['Roke','ROKE',2,.75,.8,.3,3,W+30,1,'Big and tough: 2 extra hearts','Slow to turn and slow to fly forward'],
+ ['Groth','GROTH',-1,1.35,1.35,.28,3,W+30,1,'Fastest flier in Wrenly','One less heart'],
+ ['Cinder','CINDER',0,1,1,.13,5,170,1,'Super fast fire, 5 fireballs at once','Her fire doesn\'t reach very far']];
 const SHADOWROT={a:'#1a0f2a',b:'#0e0818',c:'#3a1f5a',d:'#7aff6a',e:'#140b20',f:'#2a1645',g:'#4a2a7a',s:'#7aff6a'};
 const VALOS={a:'#2a1a24',b:'#1a1018',c:'#4a2a3a',d:'#ff7a3a',e:'#22141c',f:'#3a2230',g:'#5a2a3a',s:'#ff5a1f'};
 const FROST={a:'#5a8ab8',b:'#3a6a98',c:'#9ad0f0',d:'#e4f6ff',e:'#4a7aa8',f:'#7ab6dc',g:'#bfe9ff',s:'#ffffff'};
@@ -122,10 +128,10 @@ function drawGem(c,x,y,r,col,t){c.save();c.translate(x,y);c.rotate(Math.sin(t*3+
 A.register({
   id:'skyrider',name:'Skyrider Quest',tag:'Fly a little dragon across five lands to find the Queen\'s lost crown jewels.',
   blurb:'A storm has scattered the Queen of Brightvale\'s five crown jewels across the kingdom. Climb onto Ember, the smallest dragon in the royal roost, and fly through meadows, woods, snowy peaks and the sunset sea to the castle. Steer through rock gates, breathe fire on thorny brambles and grumpy storm crows, and grab every gem you can.',
-  how:['Hold ▶ to fly forward and ◀ to fly back; ▲ ▼ to fly up and down. You only move when you press (pick "Ember flies by herself" for the old way)','Breathe fire with Space (or the Fire button)','Fire clears thorny brambles and storm crows','One crown jewel hides in each land','Bumping into something costs a heart; you have three','Pick a Dragon Kingdom of Wrenly book to ride Ruskin with Prince Lucas. Every book has its own story, lands, magic stones and boss. Cinder and Groth fly with you'],
+  how:['Hold ▶ to fly forward and ◀ to fly back; ▲ ▼ to fly up and down. You only move when you press (pick "Ember flies by herself" for the old way)','Breathe fire with Space (or the Fire button)','Fire clears thorny brambles and storm crows','One crown jewel hides in each land','Bumping into something costs a heart; you have three','Pick a Dragon Kingdom of Wrenly book and your dragon: Ruskin, Roke, Groth or Cinder, each with a strength and a weakness. Every book has its own story, lands, magic stones and boss. Cinder and Groth fly with you'],
   pad:['left','up','down','right','jump'],jumpLabel:'Fire',topdown:true,
   fmt:s=>s+' pts',
-  opts:[{key:'srJourney',label:'Journey',items:JOURNEYS.map(j=>j[0])},{key:'srPace',label:'Flying speed',items:PACES.map(p=>p[0])},{key:'srView',label:'View',items:['2D (side)','3D (behind your dragon)']},{key:'srMove',label:'Flying',items:['Only when I press ▶','Ember flies by herself']},{key:'srStory',label:'Story',items:['Brightvale (ride Ember)',...BOOKS.map(b=>'Wrenly book '+b.t)]}],
+  opts:[{key:'srJourney',label:'Journey',items:JOURNEYS.map(j=>j[0])},{key:'srPace',label:'Flying speed',items:PACES.map(p=>p[0])},{key:'srView',label:'View',items:['2D (side)','3D (behind your dragon)']},{key:'srMove',label:'Flying',items:['Only when I press ▶','Ember flies by herself']},{key:'srDragon',label:'Your dragon (Wrenly books)',items:['Ruskin: strong fire','Roke: extra hearts, slow','Groth: fastest, fewer hearts','Cinder: fast fire, short range']},{key:'srStory',label:'Story',items:['Brightvale (ride Ember)',...BOOKS.map(b=>'Wrenly book '+b.t)]}],
   thumb(c,w,h){const L=LANDS[0],g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,L.sky[0]);g.addColorStop(1,L.sky[1]);c.fillStyle=g;c.fillRect(0,0,w,h);
     c.fillStyle=L.near;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=8)c.lineTo(x,h-14-Math.sin(x*.06)*6);c.lineTo(w,h);c.fill();
     c.fillStyle=L.pc[0];c.fillRect(w-34,0,22,h*.28);c.fillRect(w-34,h*.72,22,h);c.fillStyle=L.pc[2];c.fillRect(w-36,h*.28-6,26,6);c.fillRect(w-36,h*.72,26,6);
@@ -135,15 +141,16 @@ A.register({
   create(env){
     const vh=env.viewH,G=vh-38,st=env.stats;
     const lands=(JOURNEYS[A.opt('srJourney')]||JOURNEYS[0])[1],[,SPEED,GAP]=PACES[A.opt('srPace')]||PACES[0];
-    const manual=A.opt('srMove')!==1,wr=A.opt('srStory')>=1,BK=BOOKS[Math.max(0,A.opt('srStory')-1)]||BOOKS[0],PAL=wr?RUSKIN:EMBER,LUCAS={body:'#3a5ad9',hat:'crown',face:'smile'},total=lands*LAND_LEN,v3=A.opt('srView')===1,AHEAD=v3?380:0;
+    const manual=A.opt('srMove')!==1,wr=A.opt('srStory')>=1,BK=BOOKS[Math.max(0,A.opt('srStory')-1)]||BOOKS[0],RD=wr?RIDES[A.opt('srDragon')]||RIDES[0]:null,PAL=wr?{RUSKIN,ROKE,GROTH,CINDER}[RD[1]]:EMBER,LUCAS={body:'#3a5ad9',hat:'crown',face:'smile'},total=lands*LAND_LEN,v3=A.opt('srView')===1,AHEAD=v3?380:0;
     const dr={x:84,y:G*.45,vx:0,vy:0,r:15,inv:0,fire:0,cool:0};
-    const steer=200*Math.min(1.25,st.speed||1);
-    let d=0,pre=1.3,done=false,endT=-1,cleared=false,hearts=3+(st.hearts||0),gems=0,crows=0,brambles=0,jewels=0,t=0,shake=0;
+    const steer=200*Math.min(1.25,st.speed||1)*(RD?RD[3]:1);
+    let d=0,pre=1.3,done=false,endT=-1,cleared=false,hearts=3+(st.hearts||0)+(RD?RD[2]:0),gems=0,crows=0,brambles=0,jewels=0,t=0,shake=0;
     let lastGc=-1,obs=[],shots=[],parts=[],pops=[],nextSpawn=420,banner={txt:wr?BK.t.replace(/^\d+ /,''):LANDS[0].name,t:2.6},jewelPlaced=new Array(lands).fill(false);
     const landAt=dd=>Math.min(lands-1,Math.floor(dd/LAND_LEN));
+    const say=(who,txt,tm=5)=>{if(RD&&RD[0]!=='Ruskin'){if(who===RD[0])who='Ruskin';txt=txt.replace(/Ruskin/g,RD[0])}return{who,txt,t:tm}};
     const ix=i=>lands===5?i:[0,2,4][i];const L=i=>{if(!wr)return LANDS[ix(i)];const l=WL[BK.lands[ix(i)]];return{...l,jewel:[BK.stones[ix(i)],l.c]}};const T=i=>BK.talk[ix(i)];
-    let bossN=0,nextBoss=0,beaten=[];let talk=wr?{who:T(0)[0],txt:T(0)[1],t:5}:null,boss=null,bossDone=!wr,eshots=[];
-    const pals=wr?[{name:'Cinder',pal:CINDER,x:40,y:G*.3,cd:1.5,fire:0,off:-50},{name:'Groth',pal:GROTH,x:40,y:G*.6,cd:2.4,fire:0,off:50}]:[];
+    let bossN=0,nextBoss=0,beaten=[];let talk=wr?say(T(0)[0],T(0)[1]):null,boss=null,bossDone=!wr,eshots=[];
+    const pals=wr?[['Ruskin',RUSKIN],['Cinder',CINDER],['Groth',GROTH]].filter(p=>p[0]!==RD[0]).slice(0,2).map((p,i)=>({name:p[0],pal:p[1],x:40,y:G*(i?.6:.3),cd:1.5+i,fire:0,off:i?50:-50})):[];
     function pop(x,y,txt,col='#ffe48a'){pops.push({x,y,txt,col,t:0})}
     function spawn(){
       const li=landAt(d+W+AHEAD),local=(d+W+AHEAD)-li*LAND_LEN,x=W+40+AHEAD;
@@ -248,9 +255,9 @@ A.register({
         dr.vy+=(ty*steer-dr.vy)*Math.min(1,dt*9);if(manual)dr.vx=0;else dr.vx+=(tx*150-dr.vx)*Math.min(1,dt*9);
         dr.y=A.clamp(dr.y+dr.vy*dt,22,G-18);dr.x=A.clamp(dr.x+dr.vx*dt,34,210);
         dr.inv=Math.max(0,dr.inv-dt);dr.cool-=dt;dr.fire=Math.max(0,dr.fire-dt*4);
-        let firedNow=false;if(env.pressed()&&dr.cool<=0&&shots.filter(q=>!q.pal).length<3){shots.push({x:dr.x+40,y:dr.y-9,t:0});dr.cool=.28;dr.fire=1;firedNow=true;A.sfx('zap')}
-        const before=landAt(d),d0=d;d=manual?Math.max(0,d+SPEED*dt*(tx>0?1.25:tx<0?-.7:0)):d+SPEED*dt;const now=landAt(d);
-        if(now!==before){banner={txt:L(now).name,t:2.4};A.sfx('level');if(wr)talk={who:T(now)[0],txt:T(now)[1],t:5}}
+        let firedNow=false;if(env.pressed()&&dr.cool<=0&&shots.filter(q=>!q.pal).length<(RD?RD[6]:3)){shots.push({x:dr.x+40,y:dr.y-9,t:0,mx:RD?dr.x+40+RD[7]:W+30,dmg:RD?RD[8]:1});dr.cool=RD?RD[5]:.28;dr.fire=1;firedNow=true;A.sfx('zap')}
+        const before=landAt(d),d0=d;d=manual?Math.max(0,d+SPEED*dt*(RD?RD[4]:1)*(tx>0?1.25:tx<0?-.7:0)):d+SPEED*dt;const now=landAt(d);
+        if(now!==before){banner={txt:L(now).name,t:2.4};A.sfx('level');if(wr)talk=say(T(now)[0],T(now)[1])}
         if(talk&&(talk.t-=dt)<=0)talk=null;
         if(d>=nextSpawn)spawn();
         const mv=d-d0;
@@ -260,7 +267,7 @@ A.register({
           for(const o of obs){if(o.dead)continue;
             if(o.k==='crow'&&(o.x-s.x)**2+(o.y-s.y)**2<20*20){o.dead=s.dead=true;crows++;A.puff(parts,o.x,o.y,10,'#5a4a7a',180);A.sfx('stomp');pop(o.x,o.y-16,'+3');break}
             if(o.k==='bram'&&!o.burn&&s.x>o.x-6&&s.x<o.x+o.w&&s.y>o.top&&s.y<o.bot){o.burn=.45;s.dead=true;brambles++;A.puff(parts,o.x+o.w/2,(o.top+o.bot)/2,14,'#ff8a1f',200);A.sfx('boom');pop(o.x+20,o.top+20,'+2');break}}}
-        shots=shots.filter(s=>!s.dead&&s.x<W+30);
+        shots=shots.filter(s=>!s.dead&&s.x<Math.min(W+30,s.mx||W+30));
         for(const o of obs){if(o.dead)continue;
           if(o.k==='gem'&&(o.x-dr.x)**2+(o.y-dr.y)**2<24*24){o.dead=true;gems++;A.sfx('coin')}
           else if(o.k==='jewel'&&(o.x-dr.x)**2+(o.y-dr.y)**2<30*30){o.dead=true;jewels++;A.sfx('rare');const J=L(o.li).jewel;A.puff(parts,o.x,o.y,18,J[1],220);pop(o.x,o.y-26,`${J[0]} found! (${jewels}/${lands})`,'#fff3b0')}
@@ -285,11 +292,11 @@ A.register({
                 else if(pick===1){for(let i=0;i<(mad?3:2);i++)eshots.push({x:boss.x-30,y:boss.y-8+i*20,vx:-90,vy:0,home:1,shadow:1,life:4,ice:boss.kind==='ice'})}
                 else{const gap=A.rnd(80,G-80);for(let y=20;y<G;y+=34)if(Math.abs(y-gap)>60)eshots.push({x:boss.x-10,y,vx:-200,vy:0,shadow:1,wall:1,ice:boss.kind==='ice'})}}
               A.sfx('zap')}
-            for(const sh of shots){if(!sh.dead&&(sh.x-boss.x)**2+(sh.y-boss.y)**2<38*38){sh.dead=true;boss.hp--;boss.hurt=.15;A.puff(parts,sh.x,sh.y,6,boss.glow,120);
+            for(const sh of shots){if(!sh.dead&&(sh.x-boss.x)**2+(sh.y-boss.y)**2<38*38){sh.dead=true;boss.hp-=sh.dmg||1;boss.hurt=.15;A.puff(parts,sh.x,sh.y,6,boss.glow,120);
               if(boss.hp<=0){A.puff(parts,boss.x,boss.y,30,boss.glow,260);eshots=[];
                 beaten.push(boss.name);
-                if(bossN<BK.bosses.length-1){A.sfx('level');pop(W/2,G*.35,boss.name+' is beaten!','#fff3b0');hearts=Math.min(hearts+1,4+(st.hearts||0));talk={who:'Cinder',txt:boss.name+' is down! But wait... something else is coming. Here, take a heart!',t:4};bossN++;nextBoss=3;boss=null}
-                else{bossDone=true;A.sfx('record');pop(W/2,G*.35,boss.name+' is beaten!','#d9ffd0');talk={who:BK.end[0],txt:BK.end[1],t:4};boss=null;const S=A.S;S.wrenly=S.wrenly||[];const bn=BOOKS.indexOf(BK)+1;if(!S.wrenly.includes(bn)){S.wrenly.push(bn);A.save()}}
+                if(bossN<BK.bosses.length-1){A.sfx('level');pop(W/2,G*.35,boss.name+' is beaten!','#fff3b0');hearts=Math.min(hearts+1,4+(st.hearts||0));talk={who:RD&&RD[0]==='Cinder'?'Groth':'Cinder',txt:boss.name+' is down! But wait... something else is coming. Here, take a heart!',t:4};bossN++;nextBoss=3;boss=null}
+                else{bossDone=true;A.sfx('record');pop(W/2,G*.35,boss.name+' is beaten!','#d9ffd0');talk=say(BK.end[0],BK.end[1],4);boss=null;const S=A.S;S.wrenly=S.wrenly||[];const bn=BOOKS.indexOf(BK)+1;if(!S.wrenly.includes(bn)){S.wrenly.push(bn);A.save()}}
                 break}}}}}
         for(const e of eshots){if(e.home){const a=Math.atan2(dr.y-e.y,dr.x-e.x);e.vx+=(Math.cos(a)*140-e.vx)*dt*1.5;e.vy+=(Math.sin(a)*140-e.vy)*dt*1.5;if((e.life-=dt)<=0)e.dead=true}if(e.meteor)e.vy+=300*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if((e.x-dr.x)**2+(e.y-dr.y)**2<(dr.r+7)**2){e.dead=true;hurt()}}
         eshots=eshots.filter(e=>!e.dead&&e.x>-20&&e.y>-200&&e.y<G+20);
