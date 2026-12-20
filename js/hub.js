@@ -100,11 +100,11 @@ function classicThumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorS
   c.fillStyle='#1f6f80d9';c.fillRect(0,64,w,30);c.strokeStyle='#d9f4f2';c.lineWidth=2;c.beginPath();for(let x=0;x<=w;x+=6)c.lineTo(x,64+Math.sin(x*.15)*2);c.stroke();
   c.save();c.translate(40,40);A.drawAvatar(c,{body:'#ffc93c',hat:'hood'},1,0,false);c.restore()}
 function renderUpg(){
-  $('upgs').innerHTML=A.UPG.map((u,ui)=>{const lv=S.upg[u.id],n=u.cost.length,max=lv>=n,cost=u.cost[lv];
+  const nu=A.nextUnlock();$('upgs').innerHTML=`<p class="sub nextun">&#128275; You're level <b>${A.level()}</b>. ${nu?`Next new power-up: <b>${A.esc(nu.name)}</b> at level ${nu.lv}. Play games to earn XP!`:'Every power-up is unlocked!'}</p>`+A.UPG.map((u,ui)=>{const lv=S.upg[u.id],n=u.cost.length,max=lv>=n,cost=u.cost[lv],lock=A.upgLocked(u);
     return(u.helper&&!A.UPG[ui-1].helper?`<h3 class="uhead">Automatic, helps you</h3><p class="sub">These work by themselves in every power-up game and help you instead of hitting the CPUs.</p>`:'')+(u.auto&&!u.helper&&!A.UPG[ui-1].auto?`<h3 class="uhead">Automatic, against CPUs</h3><p class="sub">These work by themselves in every power-up game. No button needed.</p>`:'')+(u.power&&!A.UPG[ui-1].power?`<h3 class="uhead">Power-ups against CPUs</h3><p class="sub">Work in Clock Climb, Raft Rumble, Shell Scramble, Harbour Regatta, Pier Tug-of-War, Dock Sprint, Snowball Showdown, Splash Dive, Cube Paint (both modes), Hot Puffer, Musical Crates, Kraken Showdown, King of the Pier, Lobster Hockey, Cannon Clash, Crab Soccer, Treasure Hunt, Coin Rain, Beach Volley, Pelican Gobble, Eel Trails, Crab Pong, Fish Keepaway and Crab Sumo.</p>`:'')+`<div class="urow"><div><b>${u.name}</b><p>${u.desc}</p><div class="pips" aria-label="Level ${lv} of ${n}">${Array.from({length:n},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div></div>
-      <button class="buyb" data-u="${u.id}" ${max||S.gold<cost?'disabled':''}>${max?'Maxed':`<i class="coin"></i>${cost}`}</button></div>`}).join('');
+      <button class="buyb${lock?' locked':''}" data-u="${u.id}" ${max||lock||S.gold<cost?'disabled':''}>${max?'Maxed':lock?`&#128274; Level ${u.lv}`:`<i class="coin"></i>${cost}`}</button></div>`}).join('');
   for(const b of $('upgs').querySelectorAll('.buyb'))b.onclick=()=>{const u=A.UPG.find(x=>x.id===b.dataset.u),lv=S.upg[u.id],cost=u.cost[lv];
-    if(lv>=u.cost.length||S.gold<cost)return;S.gold-=cost;S.upg[u.id]++;A.sfx('buy');A.save();renderAll()};
+    if(lv>=u.cost.length||S.gold<cost||A.upgLocked(u))return;S.gold-=cost;S.upg[u.id]++;A.sfx('buy');A.save();renderAll()};
 }
 function renderToday(){
   const d=A.dailyInfo(),g=d.game;
@@ -124,7 +124,7 @@ function renderTrophies(){const T=A.TROPHIES,n=T.filter(t=>S.trophies[t.id]).len
   for(const b of $('ttabs').children)b.setAttribute('aria-pressed',String(b.dataset.f===tf));
   const L=T.filter(t=>tf==='all'||(tf==='got')===!!S.trophies[t.id]);
   $('tlist').innerHTML=(L.length?'':'<p class="sub">'+(tf==='got'?'No trophies yet. Go play!':'You have them all!')+'</p>')+L.map(t=>{const got=!!S.trophies[t.id];return`<div class="tr ${got?'got':''}"><i>${got?'\u2713':'?'}</i><div><b>${t.name}</b><span>${t.desc} \u00b7 ${t.gold} gold</span></div></div>`}).join('')}
-function renderLevel(){const li=A.levelOf(S.xp);$('lvv').textContent='Lv '+li.lv;$('xpf').style.width=Math.round(li.into/li.need*100)+'%';$('xpt').textContent=li.into+' / '+li.need+' XP'}
+function renderLevel(){const li=A.levelOf(S.xp);$('lvv').textContent='Lv '+li.lv;$('xpf').style.width=Math.round(li.into/li.need*100)+'%';$('xpt').textContent=li.into+' / '+li.need+' XP';const nu=A.nextUnlock();$('lvv').title=nu?`Next power-up: ${nu.name} at level ${nu.lv}`:'All power-ups unlocked'}
 function renderPad(){A.applyPad();const b=$('padtog');b.innerHTML='&#127918; Buttons: '+(S.pad?'On':'Off');b.setAttribute('aria-pressed',String(!!S.pad));b.title=S.pad?'On-screen buttons are shown under each game. Click to hide them if you use a keyboard.':'On-screen buttons are hidden. Click to show them so you can play without a keyboard.'}
 $('padtog').onclick=()=>{S.pad=!S.pad;A.save();renderPad()};
 function renderAll(){renderPad();renderMuteHd();renderLevel();renderGold();renderLocker();renderUpg();renderTrophies();renderToday()}

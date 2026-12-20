@@ -310,3 +310,4 @@ body{background:radial-gradient(120% 60% at 50% -10%,light-dark(#fff6e0,#1d3d4a)
 .gcard b{text-shadow:0 1px 0 #ffffff80}
 .pad button.on{background:linear-gradient(180deg,#ffe48a,#ffc93c);box-shadow:0 0 14px #ffc93caa,inset 0 -3px 0 #0002}
 .pad{background:linear-gradient(180deg,#0e2f3a,#0a2430)}
+.buyb.locked{font-size:.85em}.nextun{grid-column:1/-1;background:#fff3c0;border-radius:12px;padding:8px 12px;color:#0e2f3a}
