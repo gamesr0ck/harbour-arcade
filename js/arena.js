@@ -173,10 +173,21 @@ function pAch(){const L=A.games.filter(g=>!g.hidden);let stars=0;const rows=L.ma
   return`<div class="achrow"><canvas width="60" height="43" data-g="${g.id}"></canvas><div><b>${esc(g.name)}</b>${bar(n/3,'#ffc93c')}<small>${goals.map(x=>(x[0]?'⭐':'☆')+' '+x[1]).join(' · ')}</small></div></div>`});
   return`<h2>${stars} of ${L.length*3} stars</h2>${bar(stars/(L.length*3),'#ffc93c')}<p class="sub">Every game has 3 stars to earn.</p><div class="achlist">${rows.join('')}</div>`}
 let bookOn=false,bookPg=0,bookSel=null,bookPick=-1;S.book=S.book||Array.from({length:10},()=>[]);
-const PAGEC=['#fff3d6','#e3f4ff','#ffe3ee','#e6f7df','#efe6ff','#fff0c8','#dff7f4','#ffe8d6','#e8ecff','#f7f7f7'];
+// sticker books: classic is free; themed books and extra pages are bought in the Shop's Stickers tab
+const BOOKS=[{id:'classic',name:'Classic book',cost:0,cover:'#8a5a32',pages:['#fff3d6','#e3f4ff','#ffe3ee','#e6f7df','#efe6ff','#fff0c8','#dff7f4','#ffe8d6','#e8ecff','#f7f7f7'],deco:'lines'},
+  {id:'ocean',name:'Ocean book',cost:200,cover:'#1c5a8a',pages:['#cfeeff','#b8e2f8','#d8f4ff','#c4ecf0'],deco:'bubbles'},
+  {id:'space',name:'Space book',cost:250,cover:'#1a1440',pages:['#2a2a5c','#1e2a50','#33275a','#20345a'],deco:'stars'},
+  {id:'dragon',name:'Dragon book',cost:300,cover:'#8a1a1a',pages:['#ffe2c8','#ffd8b0','#ffe8d0','#ffd0b8'],deco:'scales'},
+  {id:'candy',name:'Candy book',cost:200,cover:'#ff6fa8',pages:['#ffe3ee','#fff0f6','#f0e6ff','#e6fff6'],deco:'dots'},
+  {id:'jungle',name:'Jungle book',cost:250,cover:'#2a6a2a',pages:['#e6f7df','#d8f0c8','#eef8e0','#dcf2d4'],deco:'leaves'}];
+S.books=S.books||{classic:S.book};S.bookCur=S.bookCur&&S.books[S.bookCur]?S.bookCur:'classic';
+const PG=()=>S.books[S.bookCur],BK=()=>BOOKS.find(b=>b.id===S.bookCur);
+A.buyBook=id=>{const b=BOOKS.find(x=>x.id===id);if(!b||S.books[id]||S.gold<b.cost)return false;S.gold-=b.cost;S.books[id]=Array.from({length:10},()=>[]);A.sfx('buy');A.save();return true};
+A.buyPages=id=>{const P=S.books[id];if(!P||P.length>=40||S.gold<50)return false;S.gold-=50;for(let i=0;i<5;i++)P.push([]);A.sfx('buy');A.save();return true};
 function pBook(){const mine=A.games.filter(g=>!g.hidden&&S.stk[g.id]),bought=S.stkBuy.map(id=>[id,shopStk(id)]);
-  return`<div class="bookbar"><button class="alt" data-act="bookoff">⬅ Back to sticker list</button><button class="alt" data-act="pg" data-v="-1" ${bookPg?'':'disabled'}>◀ Page</button><b>Page ${bookPg+1} of 10</b><button class="alt" data-act="pg" data-v="1" ${bookPg<9?'':'disabled'}>Page ▶</button>${bookPick>=0?'<button class="go" data-act="unstick">🗑 Take off</button>':''}</div>
+  return`<div class="bookbar"><button class="alt" data-act="bookoff">⬅ Back to sticker list</button><button class="alt" data-act="pg" data-v="-1" ${bookPg?'':'disabled'}>◀ Page</button><b>Page ${bookPg+1} of ${PG().length}</b><button class="alt" data-act="pg" data-v="1" ${bookPg<PG().length-1?'':'disabled'}>Page ▶</button>${bookPick>=0?'<button class="go" data-act="unstick">🗑 Take off</button>':''}</div>
   <p class="sub">${bookSel?'Now tap the page to stick it on!':bookPick>=0?'Tap the page to move it, or press Take off.':'Pick one of your stickers below, then tap the page to stick it. Tap a sticker on the page to move it.'}</p>
+  <div class="bookbar">${BOOKS.filter(b=>S.books[b.id]).map(b=>`<button class="${b.id===S.bookCur?'go':'alt'}" data-act="book" data-v="${b.id}" style="border-left:6px solid ${b.cover}">📕 ${b.name}</button>`).join('')}${PG().length<40?`<button class="alt" data-act="pages" ${S.gold>=50?'':'disabled'}>+ 5 pages (50 gold)</button>`:''}</div>
   <canvas id="bookcv" width="640" height="440"></canvas>
   <h3>My stickers (${mine.length+bought.length})</h3>${mine.length+bought.length?`<div class="stkgrid tray">${bought.map(([id,[e,n]])=>`<button class="stk s1${bookSel===id?' sel':''}" data-act="bsel" data-v="${id}"><canvas width="96" height="69" data-sk="${id}"></canvas><span>${esc(n)}</span></button>`).join('')}${mine.map(g=>`<button class="stk s${S.stk[g.id]}${bookSel===g.id?' sel':''}" data-act="bsel" data-v="${g.id}"><canvas width="96" height="69" data-g="${g.id}"></canvas><span>${esc(g.name)}</span></button>`).join('')}</div>`:'<p class="sub">No stickers yet. Finish a game to get one, or buy some in the Shop!</p>'}`}
 const SHOPSTK=[['🌟','Shining star',20,'#ffe48a'],['💖','Big heart',20,'#ffc8dc'],['🌈','Rainbow',30,'#d8f0ff'],['🦄','Unicorn',40,'#f0d8ff'],['🐉','Dragon',60,'#ffd2b8'],['🦖','Dino',40,'#d8f5c8'],['🚀','Rocket',40,'#d8e4ff'],['🏆','Trophy',50,'#fff0b0'],
@@ -184,11 +195,18 @@ const SHOPSTK=[['🌟','Shining star',20,'#ffe48a'],['💖','Big heart',20,'#ffc
   ['👑','Crown',80,'#fff0b0'],['💎','Diamond',100,'#d8f6ff'],['🌋','Volcano',50,'#ffd2c0'],['❄️','Snowflake',25,'#e8f6ff'],['🎃','Pumpkin',25,'#ffe2c0'],['🏴‍☠️','Pirate flag',45,'#e0e0e0'],['🤖','Robot',45,'#dfe6ee'],['🌊','Big wave',30,'#cfeeff']];
 S.stkBuy=S.stkBuy||[];const isShopStk=id=>/^s_\d+$/.test(id),shopStk=id=>SHOPSTK[+id.slice(2)];
 const thumbCache={};function thumbOf(id){if(thumbCache[id])return thumbCache[id];if(isShopStk(id)){const [e,,,bg]=shopStk(id),c=document.createElement('canvas');c.width=120;c.height=86;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,120,86);x.font='58px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,60,46);return thumbCache[id]=c}const g=A.games.find(x=>x.id===id),c=document.createElement('canvas');c.width=120;c.height=86;try{g.thumb(c.getContext('2d'),120,86)}catch(e){}return thumbCache[id]=c}
-function drawBook(){const cv=$('bookcv');if(!cv)return;const c=cv.getContext('2d'),W=640,H=440;c.fillStyle='#8a5a32';c.fillRect(0,0,W,H);c.fillStyle=PAGEC[bookPg];c.beginPath();c.roundRect(14,14,W-28,H-28,14);c.fill();
-  c.strokeStyle='#0000000d';c.lineWidth=1;for(let y=50;y<H-20;y+=30){c.beginPath();c.moveTo(30,y);c.lineTo(W-30,y);c.stroke()}c.fillStyle='#00000030';c.font='800 16px Nunito,sans-serif';c.textAlign='center';c.fillText('Page '+(bookPg+1),W/2,H-24);
-  S.book[bookPg].forEach((k,i)=>{const s=S.stk[k.id]===2;c.save();c.translate(k.x,k.y);c.rotate(k.r||0);c.shadowColor='#0004';c.shadowBlur=6;c.shadowOffsetY=3;c.fillStyle=s?'#ffc93c':'#fff';c.beginPath();c.roundRect(-55,-40,110,80,14);c.fill();c.shadowColor='transparent';
+function drawBook(){const cv=$('bookcv');if(!cv)return;const c=cv.getContext('2d'),W=640,H=440;const B=BK(),dark=B.id==='space';c.fillStyle=B.cover;c.fillRect(0,0,W,H);c.fillStyle=B.pages[bookPg%B.pages.length];c.beginPath();c.roundRect(14,14,W-28,H-28,14);c.fill();
+  c.save();c.beginPath();c.roundRect(14,14,W-28,H-28,14);c.clip();const r=rng(hash(B.id+bookPg));
+  if(B.deco==='lines'){c.strokeStyle='#0000000d';c.lineWidth=1;for(let y=50;y<H-20;y+=30){c.beginPath();c.moveTo(30,y);c.lineTo(W-30,y);c.stroke()}}
+  else if(B.deco==='bubbles'){c.strokeStyle='#ffffffaa';c.lineWidth=2;for(let i=0;i<26;i++){c.beginPath();c.arc(r()*W,r()*H,4+r()*14,0,7);c.stroke()}c.fillStyle='#3a8fd833';c.beginPath();c.moveTo(14,H-60);for(let x=14;x<=W;x+=40)c.quadraticCurveTo(x+20,H-75,x+40,H-60);c.lineTo(W,H);c.lineTo(14,H);c.fill()}
+  else if(B.deco==='stars'){for(let i=0;i<90;i++){c.fillStyle=`rgba(255,255,255,${.3+r()*.7})`;c.fillRect(r()*W,r()*H,1+r()*2,1+r()*2)}c.fillStyle='#c58bff55';c.beginPath();c.arc(W*.85,H*.2,34,0,7);c.fill()}
+  else if(B.deco==='scales'){c.strokeStyle='#c8602c22';c.lineWidth=2;for(let y=20;y<H;y+=22)for(let x=(y/22%2)*18;x<W;x+=36){c.beginPath();c.arc(x,y,18,0,Math.PI);c.stroke()}}
+  else if(B.deco==='dots'){for(let i=0;i<60;i++){c.fillStyle=['#ff6fa855','#7fd3ff55','#ffd34a66','#9be38a55'][i%4];c.beginPath();c.arc(r()*W,r()*H,4+r()*6,0,7);c.fill()}}
+  else if(B.deco==='leaves'){for(let i=0;i<22;i++){c.save();c.translate(r()*W,r()*H);c.rotate(r()*6);c.fillStyle=['#3fae5a44','#5ccf7344','#2a8a4a33'][i%3];c.beginPath();c.ellipse(0,0,22,9,0,0,7);c.fill();c.restore()}}
+  c.restore();c.fillStyle=dark?'#ffffff40':'#00000030';c.font='800 16px Nunito,sans-serif';c.textAlign='center';c.fillText('Page '+(bookPg+1),W/2,H-24);
+  PG()[bookPg].forEach((k,i)=>{const s=S.stk[k.id]===2;c.save();c.translate(k.x,k.y);c.rotate(k.r||0);c.shadowColor='#0004';c.shadowBlur=6;c.shadowOffsetY=3;c.fillStyle=s?'#ffc93c':'#fff';c.beginPath();c.roundRect(-55,-40,110,80,14);c.fill();c.shadowColor='transparent';
     c.save();c.beginPath();c.roundRect(-50,-35,100,70,10);c.clip();c.drawImage(thumbOf(k.id),-50,-35,100,70);c.restore();if(i===bookPick){c.strokeStyle='#e8324a';c.lineWidth=4;c.setLineDash([8,6]);c.strokeRect(-58,-43,116,86)}c.restore()})}
-function bookTap(e){const cv=$('bookcv'),r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*440/r.height,P=S.book[bookPg];
+function bookTap(e){const cv=$('bookcv'),r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*440/r.height,P=PG()[bookPg];
   if(bookSel){if(P.length>=12){A.sfx('hit');return}P.push({id:bookSel,x:A.clamp(x,70,570),y:A.clamp(y,55,385),r:(Math.random()-.5)*.3});bookSel=null;A.sfx('buy')}
   else if(bookPick>=0){const k=P[bookPick];k.x=A.clamp(x,70,570);k.y=A.clamp(y,55,385);bookPick=-1;A.sfx('click')}
   else{let hit=-1;P.forEach((k,i)=>{if(Math.abs(x-k.x)<55&&Math.abs(y-k.y)<40)hit=i});if(hit<0)return;bookPick=hit;A.sfx('click')}A.save();renderXS()}
@@ -218,16 +236,21 @@ function act(a,v){const R=()=>{A.save();renderXS()};
   else if(a==='evbuy'){const E=A.arenaEvent(),h=E.hats.find(x=>x[0]===v);if(!h||S.ev.tok<h[2])return;S.ev.tok-=h[2];S.owned.push(v);A.sfx('buy');R()}
   else if(a==='wear'){S.look.hat=v;A.sfx('click');R()}
   else if(a==='bookon'){bookOn=true;bookSel=null;bookPick=-1;A.sfx('click');R()}else if(a==='bookoff'){bookOn=false;R()}
-  else if(a==='pg'){bookPg=A.clamp(bookPg+(+v),0,9);bookSel=null;bookPick=-1;A.sfx('click');R()}
+  else if(a==='pg'){bookPg=A.clamp(bookPg+(+v),0,PG().length-1);bookSel=null;bookPick=-1;A.sfx('click');R()}
   else if(a==='bsel'){bookSel=bookSel===v?null:v;bookPick=-1;A.sfx('click');R()}
-  else if(a==='unstick'){if(bookPick>=0)S.book[bookPg].splice(bookPick,1);bookPick=-1;A.sfx('click');R()}}
+  else if(a==='book'){S.bookCur=v;bookPg=0;bookSel=null;bookPick=-1;A.sfx('click');R()}else if(a==='pages'){if(A.buyPages(S.bookCur))R()}
+  else if(a==='unstick'){if(bookPick>=0)PG()[bookPg].splice(bookPick,1);bookPick=-1;A.sfx('click');R()}}
 
 // ---------- shop: Stickers tab ----------
 {const tb=document.createElement('button');tb.setAttribute('role','tab');tb.dataset.t='stickers';tb.innerHTML='&#127775; Stickers';$('tabs').appendChild(tb);
  const pane=document.createElement('div');pane.className='pane';pane.dataset.p='stickers';pane.hidden=true;document.querySelector('#shop .pane[data-p="track"]').after(pane);
- const render=()=>{pane.innerHTML=`<p class="sub">Buy stickers with gold, then put them in your sticker book (Profile → Sticker book → My stickers). You own ${S.stkBuy.length} of ${SHOPSTK.length}.</p><div class="stkgrid">${SHOPSTK.map(([e,n,c],i)=>{const id='s_'+i,own=S.stkBuy.includes(id);
+ const render=()=>{pane.innerHTML=`<h3>📕 Sticker books</h3><p class="sub">Every book starts with 10 pages. Add 5 more pages for 50 gold (up to 40 pages).</p><div class="stkgrid">${BOOKS.map(b=>{const own=S.books[b.id];
+   return`<div class="stk s1 bookshop"><div class="bcover" style="background:${b.cover}"><span>${esc(b.name)}</span></div>${own?`<small>${own.length} pages</small>${own.length<40?`<button class="alt sbuy" data-bp="${b.id}" ${S.gold>=50?'':'disabled'}>+5 pages · 50</button>`:'<small>Full!</small>'}`:`<button class="go sbuy" data-bb="${b.id}" ${S.gold>=b.cost?'':'disabled'}>${b.cost} gold</button>`}</div>`}).join('')}</div>
+   <h3>🌟 Stickers</h3><p class="sub">Buy stickers with gold, then put them in your sticker book (Profile → Sticker book → My stickers). You own ${S.stkBuy.length} of ${SHOPSTK.length}.</p><div class="stkgrid">${SHOPSTK.map(([e,n,c],i)=>{const id='s_'+i,own=S.stkBuy.includes(id);
    return`<div class="stk s${own?1:0}" style="filter:none"><canvas width="96" height="69" data-sk="${id}"></canvas><span>${esc(n)}</span>${own?'<small>Owned</small>':`<button class="go sbuy" data-sb="${id}" ${S.gold>=c?'':'disabled'}>${c} gold</button>`}</div>`}).join('')}</div>`;
    pane.querySelectorAll('canvas[data-sk]').forEach(cv=>cv.getContext('2d').drawImage(thumbOf(cv.dataset.sk),0,0,cv.width,cv.height));
+   pane.querySelectorAll('[data-bb]').forEach(b=>b.onclick=()=>{if(A.buyBook(b.dataset.bb)){A.refreshHub&&A.refreshHub();render()}});
+   pane.querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>{if(A.buyPages(b.dataset.bp)){A.refreshHub&&A.refreshHub();render()}});
    pane.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{const id=b.dataset.sb,c=shopStk(id)[2];if(S.gold<c||S.stkBuy.includes(id))return;S.gold-=c;S.stkBuy.push(id);A.sfx('buy');A.save();A.refreshHub&&A.refreshHub();render()})};
  tb.onclick=()=>{for(const b of $('tabs').children)b.setAttribute('aria-selected',String(b===tb));for(const p of document.querySelectorAll('#shop .pane'))p.hidden=p!==pane;render()}}
 

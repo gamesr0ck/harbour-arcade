@@ -345,3 +345,4 @@ body{background:radial-gradient(120% 60% at 50% -10%,light-dark(#fff6e0,#1d3d4a)
 #bookcv{width:100%;max-width:640px;display:block;border-radius:16px;cursor:pointer;touch-action:manipulation;box-shadow:0 6px 16px #0003}
 .stkgrid.tray .stk{border:0;cursor:pointer}.stk.sel{outline:4px solid #e8324a;background:#ffe3ee}
 .stk .sbuy{min-height:36px;padding:6px 12px;font-size:14px}.stk.s0[style] canvas{filter:none;opacity:1}
+.bcover{width:96px;height:69px;border-radius:6px 12px 12px 6px;display:flex;align-items:center;justify-content:center;color:#fff;font:900 13px Nunito,sans-serif;text-align:center;box-shadow:inset 6px 0 0 #0003,0 3px 6px #0003;padding:4px}
