@@ -273,6 +273,7 @@ A.TROPHIES=[
   {id:'bolt4',name:'Bolt Runner 4 hero'.replace(' 1 hero',' hero'),desc:'Beat the fortress boss in Bolt Runner 4',gold:120,test:e=>e.game==='bolt4'&&e.cleared},
   {id:'bolt5',name:'Bolt Runner 5 hero'.replace(' 1 hero',' hero'),desc:'Beat the fortress boss in Bolt Runner 5',gold:120,test:e=>e.game==='bolt5'&&e.cleared},
   {id:'maker',name:'Game designer',desc:'Beat a game you made in Game Maker',gold:80,test:()=>(A.S.makerWins||0)>=1},
+  {id:'starknights',name:'Star Knight',desc:'Destroy the Void Dreadnought in Star Knights',gold:120,test:e=>e.game==='starknights'&&e.cleared},
   {id:'lasertag',name:'Laser legend',desc:'Win a game of Laser Tag',gold:100,test:e=>e.game==='lasertag'&&e.place===1},
   {id:'shipclash',name:'Deck captain',desc:'Win a Ship Clash battle',gold:100,test:e=>e.game==='shipclash'&&e.place===1},
   {id:'saga',name:'Seaglass hero',desc:'Bring all 3 Seaglass pieces home in Seaglass Saga',gold:200,test:e=>e.game==='saga'&&e.cleared},
