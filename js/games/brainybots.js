@@ -12,8 +12,11 @@ const PARTS={
   top:[['antenna','Antenna',0],['bolt','Lightning bolt',40],['prop','Propeller',80],['crown','Crown',150],['halo','Halo',200]],
   base:[['wheels','Wheels',0],['legs','Robo legs',50],['hover','Hover pad',120],['rocket','Rocket boots',180]]};
 const BADDIES=[['Grumble Gremlin','#7a9a3a'],['Glitch Goo','#3ac0a0'],['Fuzz Bug','#c08a3a'],['Rust Rex','#a0522d'],['Mega Baddie','#5a2a6a']];
+const HOUSE=[['sofa','🛋️','Comfy sofa',30],['plant','🪴','Plant',20],['lamp','💡','Lamp',25],['teddy','🧸','Teddy bear',35],['paint','🖼️','Painting',40],['tv','📺','TV',60],['guitar','🎸','Guitar',70],['tank','🐠','Fish tank',80],['game','🎮','Game console',100],['rocket','🚀','Rocket model',120],['cup','🏆','Big trophy',150],['buddy','🤖','Robot buddy',200]];
+const HSPOT=[[.2,.78],[.08,.62],[.9,.6],[.35,.8],[.5,.3],[.55,.66],[.78,.78],[.22,.5],[.65,.78],[.85,.36],[.15,.3],[.45,.78]];
 const RANKS=['Rookie','Thinker','Brainiac','Genius','Mastermind','Legend'];
-const MODES=[['quiz','📚','Quiz Mode','Play levels on the world map'],['battle','🐾','Pet Battles','Power up your pet to beat Baddies'],['arcade','🪙','Coin Catch','Catch coins, answer for power-ups'],['race','🏁','Bot Racers','Right answers boost your racer'],['shop','🛒','Bot Shop','Spend bot coins on parts'],['pass','🎟️','Bot Pass','Daily quests for bonus coins']];
+const MODES=[['quiz','📚','Quiz Mode','Play levels on the world map'],['battle','🐾','Pet Battles','Power up your pet to beat Baddies'],['arcade','🪙','Coin Catch','Catch coins, answer for power-ups'],['race','🏁','Bot Racers','Right answers boost your racer'],['shop','🛒','Bot Shop','Spend bot coins on parts'],['pass','🎟️','Bot Pass','Daily quests for bonus coins'],['house','🏠','Bot House','Decorate your home with coins']];
+const DOORC=['#7fb8ff','#ffb84a','#b08aff','#ff8a8a','#7ee0a0','#ffd34a','#ff9ac8'];
 A.TROPHIES.push({id:'brainybots',name:'Bot boss',desc:'Beat the Thunder Cloud in Brainy Bots',gold:150,test:e=>e.game==='brainybots'&&e.cleared});
 // draw your bot (y=0 is the floor)
 const drawBot=(ctx,L,t,moving)=>{const c=L.color||'#5bc0eb',dk=A.shade(c,-.3),b=moving?Math.abs(Math.sin(t*12))*1.5:Math.sin(t*3)*.8;ctx.save();
@@ -44,7 +47,7 @@ const drawPetBot=(ctx,lv,t)=>{const b=Math.abs(Math.sin(t*5))*2;ctx.save();ctx.f
 A.register({
   id:'brainybots',name:'Brainy Bots',tag:'Your own bot! Quiz levels, pet battles, coin catch and bot races',
   blurb:'Build your own bot and play 4 modes that all run on questions: Quiz Mode (16 levels with bosses), Pet Battles (power up your pet to beat Baddies), Coin Catch (an arcade game with question power-ups) and Bot Racers (right answers boost your racer). Earn Knowledge Points to rank up and bot coins for the Bot Shop, and finish daily Bot Pass quests.',
-  how:['Home menu: ◀ ▶ pick, ▲ to open (or tap). ▼ goes back','Answer with the arrow buttons or tap','Right answers earn Knowledge Points and bot coins','Spend bot coins on new bot parts in the Bot Shop'],
+  how:['Walk around Bot Town with ◀ ▶ and press ▲ at a door (or tap a building). ▼ goes back','Questions get harder or easier as you learn, and you get a hint when you miss one','Log in every day for a bigger reward','Answer with the arrow buttons or tap','Right answers earn Knowledge Points and bot coins','Spend bot coins on new bot parts in the Bot Shop'],
   pad:['left','up','down','right'],topdown:true,grid:true,fmt:s=>s+' KP',
   cardBtns:A.quizCardBtns,opts:[...A.quizOpts()],
   thumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#bfe6ff');g.addColorStop(1,'#d6c4ff');c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -52,15 +55,19 @@ A.register({
     c.fillStyle='#ffd34a';c.font='14px sans-serif';c.fillText('📚🐾🪙🏁',w-78,22)},
   create(env){
     const S=A.S,qlv=A.opt('quizLv');S.bots=S.bots||{};const SV=S.bots;SV.stars=SV.stars||[];SV.coins=SV.coins||0;SV.kp=SV.kp||0;SV.look=SV.look||{color:'#5bc0eb',eyes:'round',top:'antenna',base:'wheels'};
-    SV.owned=SV.owned||['#5bc0eb','#ff9a3c','round','antenna','wheels'];SV.pet=SV.pet||{lv:1,xp:0};SV.bw=SV.bw||0;
+    SV.owned=SV.owned||['#5bc0eb','#ff9a3c','round','antenna','wheels'];SV.pet=SV.pet||{lv:1,xp:0};SV.bw=SV.bw||0;SV.house=SV.house||[];SV.login=SV.login||{day:'',streak:0};
     const day=A.today?A.today():new Date().toDateString();
     if(!SV.pass||SV.pass.day!==day)SV.pass={day,modes:[],q:[['right','Answer 15 questions right',15,0,0],['modes','Play 3 different modes',3,0,0],['battle','Win a Pet Battle',1,0,0]],bonus:0};
     const P=SV.pass;const quest=(id,n=1)=>{for(const q of P.q)if(q[0]===id&&!q[4])q[3]=Math.min(q[2],q[3]+n)};
     const rank=()=>RANKS[Math.min(RANKS.length-1,Math.floor(SV.kp/100))];
     const unlocked=()=>{let u=0;while(u<N-1&&(SV.stars[u]||0)>0)u++;return u};
-    let state='home',hsel=0,sel=Math.min(unlocked(),N-1),ssel=0,t=0,prev={},rects=null,parts=[],Q=null,fb=null,done=false,L=null,M=null,toast=null,earnedKP=0,earnedCoins=0,right=0,asked=0;
+    let state='home',hsel=-1,hs=0,sel=Math.min(unlocked(),N-1),ssel=0,t=0,prev={},rects=null,parts=[],Q=null,fb=null,done=false,L=null,M=null,toast=null,earnedKP=0,earnedCoins=0,right=0,asked=0;
+    let lp=qlv,run=0,miss=0,me={x:150,auto:-1},started=false;const LPN=['Easy','Medium','Hard'];
+    const TOWNW=150*MODES.length+120,doorX=i=>120+i*150,camX=()=>A.clamp(me.x-W/2,0,TOWNW-W);
+    const mk=()=>A.quizMake(qlv<=2?lp:qlv);
     const resetKeys=()=>{for(const k of A.QUIZ_KEYS)env.hit&&env.hit(k);env.taps.length=0};
-    const onAnswer=ok=>{asked++;if(ok){right++;SV.kp++;earnedKP++;quest('right')}};
+    const onAnswer=ok=>{asked++;if(ok){right++;SV.kp++;earnedKP++;quest('right');run++;miss=0;if(qlv<=2&&run>=3&&lp<2){lp++;run=0;toast={txt:'Learning path: up to '+LPN[lp]+' questions! ⬆',t:2}}}
+      else{run=0;miss++;if(Q)toast={txt:'Hint: the answer was '+Q.choices[Q.correct],t:2.2};if(qlv<=2&&miss>=2&&lp>0){lp--;miss=0;toast={txt:'Learning path: back to '+LPN[lp]+' questions to practise',t:2.2}}}};
     const playMode=id=>{if(!P.modes.includes(id)){P.modes.push(id);quest('modes')}};
     const coins=n=>{SV.coins+=n;earnedCoins+=n};
     function finish(o){done=true;A.save();env.finish({score:earnedKP,noBest:true,delay:900,...o,lines:[...(o.lines||[]),`+${earnedKP} Knowledge Points (rank: ${rank()})`,`+${earnedCoins} bot coins (you have ${SV.coins})`]})}
@@ -78,14 +85,20 @@ A.register({
     function startArcade(){M={kind:'arcade',x:W/2,time:40,items:[],spawn:0,qt:6,power:0,caught:0,phase:'play'};state='mode';playMode('arcade');A.sfx('go');resetKeys()}
     // ---------- racers
     function startRace(){M={kind:'race',racers:[{name:'You',d:0,me:1,col:SV.look.color},{name:'Zippy',d:0,col:'#ff6fa8'},{name:'Clank',d:0,col:'#9aa7b4'},{name:'Volt',d:0,col:'#ffd34a'}],phase:'q',boost:0,goal:100,place:0};
-      M.racers.forEach(r=>{if(!r.me)r.sp=8+Math.random()*2.5});Q=A.quizMake(qlv);fb=null;state='mode';playMode('race');A.sfx('go');resetKeys()}
+      M.racers.forEach(r=>{if(!r.me)r.sp=8+Math.random()*2.5});Q=mk();fb=null;state='mode';playMode('race');A.sfx('go');resetKeys()}
     return{
-      get dbg(){return{SV,get state(){return state},get L(){return L},get M(){return M},get Q(){return Q},startLevel,startBattle,startArcade,startRace,go:i=>openMode(i),
+      get dbg(){return{SV,get state(){return state},get L(){return L},get M(){return M},get Q(){return Q},startLevel,startBattle,startArcade,startRace,go:i=>openMode(i),me,lp:()=>lp,buyHouse,
         answer:i=>{if(Q&&!fb&&((L&&L.phase==='quiz')||(M&&(M.phase==='q'||M.phase==='quiz'))))fb={pick:i,ok:i===Q.correct,t:.3}},buy:(cat,i)=>buy(cat,i),claimPass}},
       update(dt){t+=dt;parts=A.stepParts(parts,dt,300);if(toast)toast.t-=dt;if(done){env.taps.length=0;return}
-        if(state==='home'){if(env.hit('left'))hsel=(hsel+5)%6;if(env.hit('right'))hsel=(hsel+1)%6;if(env.hit('down'))hsel=(hsel+2)%6;let go=env.hit('up');
-          for(const tp of env.taps.splice(0)){const i=homeRects(env.viewH).findIndex(r=>tp.x>=r.x&&tp.x<=r.x+r.w&&tp.y>=r.y&&tp.y<=r.y+r.h);if(i>=0){if(i===hsel)go=true;hsel=i}}
-          if(go)openMode(hsel);return}
+        if(!started){started=true;const dk=new Date().toDateString(),yk=new Date(Date.now()-864e5).toDateString();if(SV.login.day!==dk){SV.login.streak=SV.login.day===yk?SV.login.streak+1:1;SV.login.day=dk;const st=SV.login.streak,g=10*Math.min(st,7);SV.coins+=g;if(st%7===0)S.pearls=(S.pearls||0)+1;A.sfx('chest');toast={txt:`Day ${st} login reward: +${g} bot coins${st%7===0?' and a pearl!':'!'}`,t:3};A.save()}}
+        if(state==='home'){const k=env.keys,sp=170*dt;let mv=0;if(k.left){mv=-1;me.auto=-1}if(k.right){mv=1;me.auto=-1}
+          for(const tp of env.taps.splice(0)){const wx=tp.x+camX(),i=MODES.findIndex((m,j)=>Math.abs(wx-doorX(j))<62);if(i>=0)me.auto=i}
+          if(me.auto>=0){const d=doorX(me.auto)-me.x;if(Math.abs(d)<6){const i=me.auto;me.auto=-1;openMode(i);return}mv=Math.sign(d)}
+          me.x=A.clamp(me.x+mv*sp,40,TOWNW-40);me.moving=mv!==0;if(mv)me.dir=mv;hsel=MODES.findIndex((m,j)=>Math.abs(me.x-doorX(j))<44);
+          if(env.hit('up')&&hsel>=0)openMode(hsel);return}
+        if(state==='house'){const n=HOUSE.length;if(env.hit('left'))hs=(hs+n-1)%n;if(env.hit('right'))hs=(hs+1)%n;if(env.hit('down')){state='home';return}let go=env.hit('up');
+          for(const tp of env.taps.splice(0)){const i=houseRects(env.viewH).findIndex(r=>tp.x>=r.x&&tp.x<=r.x+r.w&&tp.y>=r.y&&tp.y<=r.y+r.h);if(i>=0){if(i===hs)go=true;hs=i}}
+          if(go)buyHouse(hs);return}
         if(state==='map'){const u=unlocked();if(env.hit('left'))sel=Math.max(0,sel-1);if(env.hit('right'))sel=Math.min(u,sel+1);if(env.hit('down')){state='home';return}
           let go=env.hit('up');for(const tp of env.taps.splice(0)){const n=nodes(env.viewH).findIndex(p=>Math.hypot(p.x-tp.x,p.y-tp.y)<22);if(n>=0&&n<=u){if(n===sel)go=true;sel=n}}
           if(go)startLevel(sel);return}
@@ -96,19 +109,19 @@ A.register({
         if(state==='level')return stepLevel(dt);
         if(state==='mode')return stepMode(dt)},
       hud(){return[['KP',String(SV.kp)],['coins',String(SV.coins)]]},
-      draw(ctx,vh){if(state==='home')return drawHome(ctx,vh);if(state==='map')return drawMap(ctx,vh);if(state==='shop')return drawShop(ctx,vh);if(state==='pass')return drawPass(ctx,vh);if(state==='level')return drawLevel(ctx,vh);drawMode(ctx,vh)}};
-    function openMode(i){const id=MODES[i][0];resetKeys();if(id==='quiz')state='map';else if(id==='battle')startBattle();else if(id==='arcade')startArcade();else if(id==='race')startRace();else if(id==='shop'){state='shop';ssel=0}else state='pass'}
+      draw(ctx,vh){if(state==='home')return drawHome(ctx,vh);if(state==='house')return drawHouse(ctx,vh);if(state==='map')return drawMap(ctx,vh);if(state==='shop')return drawShop(ctx,vh);if(state==='pass')return drawPass(ctx,vh);if(state==='level')return drawLevel(ctx,vh);drawMode(ctx,vh)}};
+    function openMode(i){const id=MODES[i][0];resetKeys();if(id==='quiz')state='map';else if(id==='battle')startBattle();else if(id==='arcade')startArcade();else if(id==='race')startRace();else if(id==='shop'){state='shop';ssel=0}else if(id==='house'){state='house';hs=0}else state='pass'}
     function shopItems(){const out=[];for(const cat of ['color','eyes','top','base'])PARTS[cat].forEach((p,i)=>out.push({cat,i,id:p[0],name:p[1],cost:p[2]}));return out}
     function buy(cat,i){const [id,name,cost]=PARTS[cat][i],own=SV.owned.includes(id);if(!own){if(SV.coins<cost){toast={txt:`Need ${cost-SV.coins} more bot coins`,t:1.6};A.sfx('hit');return}SV.coins-=cost;SV.owned.push(id);A.sfx('buy');toast={txt:name+' unlocked!',t:1.6}}else A.sfx('click');SV.look[cat]=id;A.save()}
     function claimPass(){let got=0;for(const q of P.q)if(q[3]>=q[2]&&!q[4]){q[4]=1;got+=25}if(P.q.every(q=>q[4])&&!P.bonus){P.bonus=1;got+=50;S.pearls=(S.pearls||0)+1;toast={txt:'All quests done! +50 coins and a pearl!',t:2.2}}
       if(got){SV.coins+=got;A.sfx('chest');if(!toast||toast.t<=0)toast={txt:'+'+got+' bot coins!',t:1.6};A.save()}else{toast={txt:'Finish a quest first!',t:1.4}}}
     function stepLevel(dt){L.jump=Math.max(0,L.jump-dt);L.bonk=Math.max(0,L.bonk-dt);L.zap=Math.max(0,(L.zap||0)-dt);L.hurt=Math.max(0,(L.hurt||0)-dt);for(const c of L.coins)c.t+=dt;
-      if(L.phase==='run'){L.dist+=dt*(L.boss?.6:1);env.taps.length=0;if(L.dist>=1){L.dist=0;if(L.boss?(L.bossHp<=0||L.q>=8):L.q>=5){endLevel();return}Q=A.quizMake(qlv);fb=null;L.phase='quiz'}return}
+      if(L.phase==='run'){L.dist+=dt*(L.boss?.6:1);env.taps.length=0;if(L.dist>=1){L.dist=0;if(L.boss?(L.bossHp<=0||L.q>=8):L.q>=5){endLevel();return}Q=mk();fb=null;L.phase='quiz'}return}
       if(L.phase==='quiz'){if(fb){fb.t-=dt;env.taps.length=0;if(fb.t<=0){const ok=fb.ok;fb=null;answeredLevel(ok)}return}const i=A.quizInput(env,prev,rects);if(i>=0)fb={pick:i,ok:i===Q.correct,t:i===Q.correct?.5:1.3};return}
       if(L.phase==='after'){L.pt-=dt;env.taps.length=0;if(L.pt<=0){L.phase='run';if(L.boss&&L.bossHp<=0)endLevel()}}}
     function stepMode(dt){
       if(M.kind==='battle'){M.shake=Math.max(0,M.shake-dt);M.pshake=Math.max(0,M.pshake-dt);
-        if(M.phase==='intro'||M.phase==='after'){M.pt-=dt;env.taps.length=0;if(M.pt<=0){if(M.hp<=0)return battleEnd(true);if(M.php<=0)return battleEnd(false);Q=A.quizMake(qlv);fb=null;M.phase='quiz'}return}
+        if(M.phase==='intro'||M.phase==='after'){M.pt-=dt;env.taps.length=0;if(M.pt<=0){if(M.hp<=0)return battleEnd(true);if(M.php<=0)return battleEnd(false);Q=mk();fb=null;M.phase='quiz'}return}
         if(M.phase==='quiz'){if(fb){fb.t-=dt;env.taps.length=0;if(fb.t<=0){const ok=fb.ok;fb=null;onAnswer(ok);
               if(ok){M.streak++;const d=Math.round((8+SV.pet.lv*2)*(1+.25*Math.min(4,M.streak-1)));M.hp=Math.max(0,M.hp-d);M.shake=.4;coins(2);A.sfx('coin');A.puff(parts,W*.72,env.viewH*.3,14,'#ffd34a',150);M.log.unshift(`Your pet attacks for ${d}!${M.streak>1?' Streak x'+M.streak+'!':''}`)}
               else{M.streak=0;const d=Math.round(M.atk*(.8+Math.random()*.4));M.php=Math.max(0,M.php-d);M.pshake=.4;A.sfx('hit');A.puff(parts,W*.28,env.viewH*.36,12,M.col,150);M.log.unshift(`${M.name} hits your pet for ${d}!`)}
@@ -122,30 +135,47 @@ A.register({
         M.spawn-=dt;if(M.spawn<=0){M.spawn=.45;const r=Math.random();M.items.push({x:20+Math.random()*(W-40),y:-10,v:110+Math.random()*60,k:r<.12?'bomb':r<.2?'gem':'coin'})}
         const gy=env.viewH*.78;for(const it of M.items){if(M.power>0&&it.k!=='bomb'){it.x+=(M.x-it.x)*dt*4}it.y+=it.v*dt;if(!it.got&&it.y>gy-34&&it.y<gy&&Math.abs(it.x-M.x)<22){it.got=1;if(it.k==='bomb'){M.caught=Math.max(0,M.caught-3);A.sfx('hit');A.puff(parts,it.x,it.y,12,'#555',150)}else{const v=(it.k==='gem'?5:1)*(M.power>0?2:1);M.caught+=v;A.sfx('coin');A.puff(parts,it.x,it.y,6,'#ffd34a',90)}}}
         M.items=M.items.filter(it=>!it.got&&it.y<env.viewH);
-        if(M.qt<=0&&M.time>3){Q=A.quizMake(qlv);fb=null;M.phase='quiz';return}
+        if(M.qt<=0&&M.time>3){Q=mk();fb=null;M.phase='quiz';return}
         if(M.time<=0){coins(Math.round(M.caught/2));finish({big:M.caught+' coins caught',title:'Coin Catch!',lines:[`${right} of ${asked} questions right`],gold:Math.round(M.caught*1.5)})}return}
       if(M.kind==='race'){for(const r of M.racers){r.vis=(r.vis||0)+(r.d-(r.vis||0))*Math.min(1,dt*4)}
         if(M.phase==='move'){M.pt-=dt;env.taps.length=0;if(M.pt<=0){const win=M.racers.find(r=>r.d>=M.goal);if(win){const order=[...M.racers].sort((a,b)=>b.d-a.d),place=order.findIndex(r=>r.me)+1;coins([20,12,8,5][place-1]);
-                finish({place,big:['1st place!','2nd place','3rd place','4th place'][place-1],title:place===1?'You won the race!':'Race over',lines:[`${right} of ${asked} questions right`],gold:[40,25,15,8][place-1]});return}Q=A.quizMake(qlv);fb=null;M.phase='q'}return}
+                finish({place,big:['1st place!','2nd place','3rd place','4th place'][place-1],title:place===1?'You won the race!':'Race over',lines:[`${right} of ${asked} questions right`],gold:[40,25,15,8][place-1]});return}Q=mk();fb=null;M.phase='q'}return}
         if(M.phase==='q'){if(fb){fb.t-=dt;env.taps.length=0;if(fb.t<=0){const ok=fb.ok;fb=null;onAnswer(ok);const me=M.racers[0];if(ok){M.streak=(M.streak||0)+1;me.d+=11+Math.min(4,M.streak);A.sfx('coin')}else{M.streak=0;A.sfx('hit')}
               for(const r of M.racers)if(!r.me)r.d+=r.sp*(.7+Math.random()*.6);M.phase='move';M.pt=.9}return}
           const i=A.quizInput(env,prev,rects);if(i>=0)fb={pick:i,ok:i===Q.correct,t:i===Q.correct?.4:1.2};return}}}
     function battleEnd(won){if(won){SV.bw++;quest('battle');coins(15);SV.pet.xp+=1;if(SV.pet.xp>=SV.pet.lv+1){SV.pet.xp=0;SV.pet.lv++}A.sfx('win')}else A.sfx('lose');
       finish({big:won?M.name+' beaten!':'Your pet needs a rest',title:won?'Pet Battle won!':'Pet Battle',lines:[`${right} of ${asked} questions right`,won?`Pet level ${SV.pet.lv}`:''].filter(Boolean),gold:won?30:8})}
     // ---------- drawing
+    function buyHouse(i){const [id,,name,cost]=HOUSE[i];if(SV.house.includes(id)){toast={txt:name+' is already in your house!',t:1.4};return}if(SV.coins<cost){toast={txt:`Need ${cost-SV.coins} more bot coins`,t:1.6};A.sfx('hit');return}
+      SV.coins-=cost;SV.house.push(id);A.sfx('buy');toast={txt:name+' added to your house!',t:1.6};A.puff(parts,W/2,env.viewH*.3,14,'#ffd34a',120);if(SV.house.length===HOUSE.length){coins(100);toast={txt:'House complete! +100 bot coins',t:2.4}}A.save()}
+    function houseRects(vh){const cols=4,cw=(W-30)/cols,top=vh*.5+40,ch=Math.min(70,(vh-top-30)/3);return HOUSE.map((h,i)=>({x:10+(i%cols)*(cw+3.3),y:top+Math.floor(i/cols)*(ch+6),w:cw,h:ch}))}
+    function drawHouse(ctx,vh){const rh=vh*.5;ctx.fillStyle='#ffe9c8';ctx.fillRect(0,0,W,rh*.7);ctx.fillStyle='#f3d6a8';for(let x=0;x<W;x+=40)ctx.fillRect(x,0,2,rh*.7);ctx.fillStyle='#c8946a';ctx.fillRect(0,rh*.7,W,rh*.3);ctx.fillStyle='#b07e58';for(let x=0;x<W;x+=48)ctx.fillRect(x,rh*.7,2,rh*.3);
+      ctx.fillStyle='#bfe6ff';ctx.fillRect(W*.62,rh*.12,90,60);ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.strokeRect(W*.62,rh*.12,90,60);ctx.beginPath();ctx.moveTo(W*.62+45,rh*.12);ctx.lineTo(W*.62+45,rh*.12+60);ctx.stroke();
+      ctx.textAlign='center';ctx.textBaseline='middle';HOUSE.forEach((h,i)=>{if(!SV.house.includes(h[0]))return;const [fx,fy]=HSPOT[i];ctx.font=(i===11?34:30)+'px sans-serif';ctx.fillText(h[1],fx*W,fy*rh+Math.sin(t*2+i)*(h[0]==='buddy'||h[0]==='tank'?2:0))});ctx.textBaseline='alphabetic';
+      ctx.save();ctx.translate(W*.4,rh*.95);ctx.scale(1.6,1.6);drawBot(ctx,SV.look,t,false);ctx.restore();ctx.save();ctx.translate(W*.55,rh*.95);ctx.scale(1.3,1.3);drawPetBot(ctx,SV.pet.lv,t);ctx.restore();
+      ctx.fillStyle='#0e2f3a';ctx.font='400 20px "Lilita One",sans-serif';ctx.fillText('Bot House',W/2,26);ctx.font='800 11px Nunito,sans-serif';ctx.fillText(`${SV.house.length} of ${HOUSE.length} things · ${SV.coins} bot coins`,W/2,44);
+      ctx.fillStyle='#fff6e8';ctx.fillRect(0,rh,W,vh-rh);const it=HOUSE[hs],own=SV.house.includes(it[0]);ctx.fillStyle='#0e2f3a';ctx.font='400 16px "Lilita One",sans-serif';ctx.fillText(`${it[1]} ${it[2]} · ${own?'In your house ✓':it[3]+' coins'}`,W/2,rh+26);
+      houseRects(vh).forEach((rc,i)=>{const h=HOUSE[i],o=SV.house.includes(h[0]),on=i===hs;ctx.fillStyle=on?'#0e2f3a':o?'#d8f0d8':'#ffffff';ctx.beginPath();ctx.roundRect(rc.x,rc.y,rc.w,rc.h,10);ctx.fill();if(on){ctx.strokeStyle='#ffd34a';ctx.lineWidth=3;ctx.stroke()}
+        ctx.font='22px sans-serif';ctx.fillText(h[1],rc.x+rc.w/2,rc.y+rc.h*.45);ctx.font='800 9px Nunito,sans-serif';ctx.fillStyle=on?'#fff':'#0e2f3a';ctx.fillText(o?'✓ owned':h[3]+' 🪙',rc.x+rc.w/2,rc.y+rc.h-8)});
+      ctx.fillStyle='#0e2f3a';ctx.font='700 10px Nunito,sans-serif';ctx.fillText('◀ ▶ pick · ▲ buy · ▼ back to town · or tap twice',W/2,vh-10);A.drawParts(ctx,parts);drawToast(ctx)}
     function homeRects(vh){const out=[],cw=(W-36)/2,ch=Math.min(84,(vh-250)/3);for(let i=0;i<6;i++)out.push({x:12+(i%2)*(cw+12),y:220+Math.floor(i/2)*(ch+10),w:cw,h:ch});return out}
     function sky(ctx,vh,a='#bfe6ff',b='#e4d6ff'){const g=ctx.createLinearGradient(0,0,0,vh);g.addColorStop(0,a);g.addColorStop(1,b);ctx.fillStyle=g;ctx.fillRect(0,0,W,vh)}
     function drawToast(ctx){if(toast&&toast.t>0){ctx.save();ctx.globalAlpha=Math.min(1,toast.t*2);ctx.font='400 16px "Lilita One",sans-serif';ctx.textAlign='center';const w=ctx.measureText(toast.txt).width+30;ctx.fillStyle='#0e2f3add';ctx.beginPath();ctx.roundRect(W/2-w/2,90,w,30,10);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(toast.txt,W/2,110);ctx.restore()}}
-    function drawHome(ctx,vh){sky(ctx,vh);ctx.fillStyle='#a49af0';ctx.beginPath();ctx.ellipse(W/2,190,W*.6,30,0,0,7);ctx.fill();
-      ctx.save();ctx.translate(W/2-30,180);ctx.scale(2.2,2.2);drawBot(ctx,SV.look,t,false);ctx.restore();ctx.save();ctx.translate(W/2+40,182);ctx.scale(1.6,1.6);drawPetBot(ctx,SV.pet.lv,t);ctx.restore();
-      ctx.fillStyle='#0e2f3a';ctx.textAlign='center';ctx.font='400 24px "Lilita One",sans-serif';ctx.fillText('Brainy Bots',W/2,32);ctx.font='800 12px Nunito,sans-serif';
-      const r=rank(),nx=100-SV.kp%100;ctx.fillText(`${r} · ${SV.kp} Knowledge Points · ${SV.coins} bot coins`,W/2,52);ctx.fillStyle='#ffffff90';ctx.fillRect(W/2-90,60,180,8);ctx.fillStyle='#7fd3a0';ctx.fillRect(W/2-90,60,180*(SV.kp%100)/100,8);
-      ctx.fillStyle='#0e2f3a';ctx.font='700 10px Nunito,sans-serif';ctx.fillText(SV.kp>=500?'Top rank!':`${nx} KP to ${RANKS[Math.min(5,Math.floor(SV.kp/100)+1)]}`,W/2,80);
-      const passReady=P.q.some(q=>q[3]>=q[2]&&!q[4]);
-      homeRects(vh).forEach((rc,i)=>{const [id,ic,n,d]=MODES[i],on=i===hsel;ctx.fillStyle=on?'#0e2f3a':'#ffffffd0';ctx.beginPath();ctx.roundRect(rc.x,rc.y,rc.w,rc.h,14);ctx.fill();if(on){ctx.strokeStyle='#ffd34a';ctx.lineWidth=3;ctx.stroke()}
-        ctx.font='22px sans-serif';ctx.textAlign='left';ctx.fillText(ic,rc.x+10,rc.y+rc.h/2+8);ctx.fillStyle=on?'#fff':'#0e2f3a';ctx.font='400 15px "Lilita One",sans-serif';ctx.fillText(n,rc.x+42,rc.y+rc.h/2-2);ctx.font='700 9px Nunito,sans-serif';ctx.fillStyle=on?'#cfe6ff':'#4a5a6a';ctx.fillText(d,rc.x+42,rc.y+rc.h/2+12,rc.w-48);
-        if(id==='pass'&&passReady){ctx.fillStyle='#ff4d6d';ctx.beginPath();ctx.arc(rc.x+rc.w-12,rc.y+12,6,0,7);ctx.fill()}});
-      ctx.fillStyle='#0e2f3a';ctx.font='700 10px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('◀ ▶ pick · ▲ open · or tap twice',W/2,vh-12);drawToast(ctx)}
+    function drawHome(ctx,vh){const gy=vh*.7,cx=camX();sky(ctx,vh,'#bfe6ff','#ffe9f4');
+      ctx.fillStyle='#ffffffb0';for(let i=0;i<5;i++){const x=((i*170-cx*.3+t*8)%(W+160)+W+160)%(W+160)-80;ctx.beginPath();ctx.ellipse(x,70+i%2*30,40,13,0,0,7);ctx.ellipse(x+24,64+i%2*30,26,13,0,0,7);ctx.fill()}
+      ctx.fillStyle='#b6a6f0';for(let i=0;i<8;i++){const x=i*200-cx*.5;ctx.beginPath();ctx.moveTo(x-60,gy);ctx.lineTo(x+40,gy-110-(i%3)*30);ctx.lineTo(x+140,gy);ctx.fill()}
+      ctx.fillStyle='#8ad07a';ctx.fillRect(0,gy,W,vh-gy);ctx.fillStyle='#d8c8b0';ctx.fillRect(0,gy+6,W,26);ctx.fillStyle='#fff';for(let x=-cx%40;x<W;x+=40)ctx.fillRect(x,gy+18,18,3);
+      MODES.forEach((m,i)=>{const x=doorX(i)-cx;if(x<-90||x>W+90)return;const on=i===hsel,c=DOORC[i],bw=110,bh=120+(i%3)*14;
+        ctx.fillStyle=A.shade(c,-.15);ctx.fillRect(x-bw/2,gy-bh,bw,bh);ctx.fillStyle=c;ctx.fillRect(x-bw/2+4,gy-bh+4,bw-8,bh-4);ctx.fillStyle=A.shade(c,-.35);ctx.beginPath();ctx.moveTo(x-bw/2-10,gy-bh);ctx.lineTo(x,gy-bh-36);ctx.lineTo(x+bw/2+10,gy-bh);ctx.fill();
+        ctx.fillStyle='#fff8';ctx.fillRect(x-40,gy-bh+20,22,20);ctx.fillRect(x+18,gy-bh+20,22,20);ctx.fillStyle=on?'#ffd34a':'#5a3a2a';ctx.beginPath();ctx.roundRect(x-17,gy-56,34,56,[14,14,0,0]);ctx.fill();
+        ctx.font='26px sans-serif';ctx.textAlign='center';ctx.fillText(m[1],x,gy-bh-6);ctx.fillStyle='#0e2f3a';ctx.beginPath();ctx.roundRect(x-52,gy-bh+48,104,20,6);ctx.fill();ctx.fillStyle='#fff';ctx.font='400 13px "Lilita One",sans-serif';ctx.fillText(m[2],x,gy-bh+63);
+        if(m[0]==='pass'&&P.q.some(q=>q[3]>=q[2]&&!q[4])){ctx.fillStyle='#ff4d6d';ctx.beginPath();ctx.arc(x+50,gy-bh+10,8,0,7);ctx.fill()}
+        if(on){ctx.fillStyle='#0e2f3a';ctx.font='800 11px Nunito,sans-serif';ctx.fillText('▲ to go in',x,gy-64)}});
+      ctx.save();ctx.translate(me.x-cx,gy+22);ctx.scale(1.7*(me.dir||1),1.7);drawBot(ctx,SV.look,t,me.moving);ctx.restore();ctx.save();ctx.translate(me.x-cx-(me.dir||1)*34,gy+24);ctx.scale(1.2,1.2);drawPetBot(ctx,SV.pet.lv,t);ctx.restore();
+      ctx.fillStyle='#ffffffd8';ctx.beginPath();ctx.roundRect(10,8,W-20,74,14);ctx.fill();ctx.fillStyle='#0e2f3a';ctx.textAlign='center';ctx.font='400 22px "Lilita One",sans-serif';ctx.fillText('Bot Town',W/2,32);ctx.font='800 11px Nunito,sans-serif';
+      const r=rank(),nx=100-SV.kp%100;ctx.fillText(`${r} · ${SV.kp} KP · ${SV.coins} bot coins · 🔥 ${SV.login.streak}-day streak`,W/2,50);ctx.fillStyle='#0e2f3a22';ctx.fillRect(W/2-90,58,180,7);ctx.fillStyle='#7fd3a0';ctx.fillRect(W/2-90,58,180*(SV.kp%100)/100,7);
+      ctx.fillStyle='#0e2f3a';ctx.font='700 9px Nunito,sans-serif';ctx.fillText(SV.kp>=500?'Top rank!':`${nx} KP to ${RANKS[Math.min(5,Math.floor(SV.kp/100)+1)]}`+(qlv<=2?` · Learning path: ${LPN[lp]}`:''),W/2,76);
+      ctx.font='700 10px Nunito,sans-serif';ctx.fillText('◀ ▶ walk · ▲ go in a door · or tap a building',W/2,vh-12);drawToast(ctx)}
     function shopRects(vh){const items=shopItems(),cols=4,cw=(W-30)/cols,ch=Math.min(60,(vh-250)/6);return items.map((it,i)=>({x:10+(i%cols)*(cw+3.3),y:206+Math.floor(i/cols)*(ch+6),w:cw,h:ch}))}
     function drawShop(ctx,vh){sky(ctx,vh,'#ffe9c4','#ffd6ea');const items=shopItems(),it=items[ssel],preview={...SV.look,[it.cat]:it.id};
       ctx.save();ctx.translate(W/2,192);ctx.scale(2.1,2.1);drawBot(ctx,preview,t,false);ctx.restore();ctx.fillStyle='#0e2f3a';ctx.textAlign='center';ctx.font='400 22px "Lilita One",sans-serif';ctx.fillText('Bot Shop',W/2,30);
