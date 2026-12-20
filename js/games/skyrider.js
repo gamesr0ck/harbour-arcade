@@ -55,7 +55,7 @@ A.register({
   how:['Fly up and down with the arrow keys or WASD; left and right to speed up or hang back','Breathe fire with Space (or the Fire button)','Fire clears thorny brambles and storm crows','One crown jewel hides in each land','Bumping into something costs a heart; you have three'],
   pad:['left','up','down','right','jump'],jumpLabel:'Fire',topdown:true,
   fmt:s=>s+' pts',
-  opts:[{key:'srJourney',label:'Journey',items:JOURNEYS.map(j=>j[0])},{key:'srPace',label:'Flying speed',items:PACES.map(p=>p[0])}],
+  opts:[{key:'srJourney',label:'Journey',items:JOURNEYS.map(j=>j[0])},{key:'srPace',label:'Flying speed',items:PACES.map(p=>p[0])},{key:'srView',label:'View',items:['2D (side)','3D (behind Ember)']}],
   thumb(c,w,h){const L=LANDS[0],g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,L.sky[0]);g.addColorStop(1,L.sky[1]);c.fillStyle=g;c.fillRect(0,0,w,h);
     c.fillStyle=L.near;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=8)c.lineTo(x,h-14-Math.sin(x*.06)*6);c.lineTo(w,h);c.fill();
     c.fillStyle=L.pc[0];c.fillRect(w-34,0,22,h*.28);c.fillRect(w-34,h*.72,22,h);c.fillStyle=L.pc[2];c.fillRect(w-36,h*.28-6,26,6);c.fillRect(w-36,h*.72,26,6);
@@ -65,7 +65,7 @@ A.register({
   create(env){
     const vh=env.viewH,G=vh-38,st=env.stats;
     const lands=(JOURNEYS[A.opt('srJourney')]||JOURNEYS[0])[1],[,SPEED,GAP]=PACES[A.opt('srPace')]||PACES[0];
-    const total=lands*LAND_LEN;
+    const total=lands*LAND_LEN,v3=A.opt('srView')===1,AHEAD=v3?380:0;
     const dr={x:84,y:G*.45,vx:0,vy:0,r:15,inv:0,fire:0,cool:0};
     const steer=200*Math.min(1.25,st.speed||1);
     let d=0,pre=1.3,done=false,endT=-1,cleared=false,hearts=3+(st.hearts||0),gems=0,crows=0,brambles=0,jewels=0,t=0,shake=0;
@@ -74,8 +74,8 @@ A.register({
     const L=i=>LANDS[lands===5?i:[0,2,4][i]];
     function pop(x,y,txt,col='#ffe48a'){pops.push({x,y,txt,col,t:0})}
     function spawn(){
-      const li=landAt(d+W),local=(d+W)-li*LAND_LEN,x=W+40;
-      if(d+W>total-500)return;
+      const li=landAt(d+W+AHEAD),local=(d+W+AHEAD)-li*LAND_LEN,x=W+40+AHEAD;
+      if(d+W+AHEAD>total-500)return;
       if(!jewelPlaced[li]&&local>LAND_LEN*.5){jewelPlaced[li]=true;obs.push({k:'jewel',x,y:A.rnd(80,G-80),li});nextSpawn=d+260;return}
       const lvl=li/(Math.max(1,lands-1)),r=Math.random();
       const gate=(bram)=>{const lo=70+GAP/2,hi=G-GAP/2-30,gc=lastGc<0?A.rnd(lo,hi):A.clamp(lastGc+A.rnd(-130,130),lo,hi);lastGc=gc;const top=gc-GAP/2,bot=gc+GAP/2;
@@ -98,6 +98,67 @@ A.register({
         title:cleared?(jewels===lands?'All the crown jewels!':'You reached the castle!'):'Ember needs a rest',
         lines:[`Crown jewels ${jewels}/${lands}  ·  gems ${gems}`,`Storm crows ${crows}  ·  brambles burned ${brambles}`+(cleared?`  ·  hearts bonus ${bonus}`:'')],
         gold:Math.round(score*.5)+(cleared?15:0)+(cleared&&jewels===lands?10:0),delay:600})}
+    // 3D view: the camera rides behind Ember looking ahead. Distance ahead = the side view's x; height = its y.
+    function dragonBack(c,x,y,s,flap,fire){c.save();c.translate(x,y);c.scale(s,s);const w=Math.sin(t*(flap?13:8));
+      c.fillStyle='#2f9c8f';c.beginPath();c.moveTo(-5,8);c.quadraticCurveTo(-2,30,8+w*4,40);c.quadraticCurveTo(4,26,6,8);c.fill();
+      for(const sd of[-1,1]){c.fillStyle='#5fd8c8';c.beginPath();c.moveTo(sd*8,-4);c.quadraticCurveTo(sd*30,-26-w*16,sd*54,-14-w*20);c.quadraticCurveTo(sd*34,-2,sd*10,6);c.fill();c.strokeStyle='#2f9c8f';c.lineWidth=1.5;c.beginPath();c.moveTo(sd*8,-4);c.lineTo(sd*54,-14-w*20);c.stroke()}
+      const g=c.createLinearGradient(0,-14,0,14);g.addColorStop(0,'#4cc7b8');g.addColorStop(1,'#2f9c8f');c.fillStyle=g;c.beginPath();c.ellipse(0,2,15,14,0,0,7);c.fill();
+      c.fillStyle='#ffb347';for(const sy of[-8,-1,6]){c.beginPath();c.moveTo(-3,sy);c.lineTo(0,sy-6);c.lineTo(3,sy);c.fill()}
+      c.fillStyle='#43bcad';c.beginPath();c.ellipse(0,-20,9,8,0,0,7);c.fill();c.fillStyle='#fff4d6';c.beginPath();c.moveTo(-6,-25);c.lineTo(-9,-34);c.lineTo(-2,-27);c.moveTo(6,-25);c.lineTo(9,-34);c.lineTo(2,-27);c.fill();
+      if(fire>0){c.globalAlpha=fire;c.fillStyle='#ffb347';c.beginPath();c.arc(0,-30,6,0,7);c.fill();c.globalAlpha=1}
+      c.save();c.translate(0,-2);c.scale(.62,.62);A.drawAvatar(c,env.look,1,0,false);c.restore();c.restore()}
+    function draw3d(c,vh){
+      const li=landAt(d),Lc=L(li),local=d-li*LAND_LEN,prev=li>0?L(li-1):Lc,f=Math.min(1,local/350),col=(k,i)=>i===undefined?mix(prev[k],Lc[k],f):mix(prev[k][i],Lc[k][i],f);
+      const camX=dr.x-150,camY=dr.y-34,FOC=170,hz=vh*.42,FAR=AHEAD+W+60,HW=150;
+      const P=(wx,wy,lat=0)=>{const z=wx-camX;if(z<12)return null;const k=FOC/z;return{x:W/2+lat*k,y:hz+(wy-camY)*k,k,z}};
+      c.save();if(shake>0)c.translate(A.rnd(-3,3),A.rnd(-3,3));
+      const g=c.createLinearGradient(0,0,0,hz);g.addColorStop(0,col('sky',0));g.addColorStop(1,col('sky',1));c.fillStyle=g;c.fillRect(-5,-5,W+10,hz+6);
+      c.fillStyle='#fff3b8';c.globalAlpha=.85;c.beginPath();c.arc(W*.72,hz*.35,22,0,7);c.fill();c.globalAlpha=1;
+      // far hills on the horizon
+      for(const[amp,cl,sp]of[[34,col('far'),.05],[18,col('near'),.12]]){c.fillStyle=cl;c.beginPath();c.moveTo(-5,hz+1);for(let x=-5;x<=W+5;x+=6){const wx=x+d*sp;c.lineTo(x,hz-amp*(.6+.4*Math.sin(wx*.03)+.3*Math.sin(wx*.071)))}c.lineTo(W+5,hz+1);c.fill()}
+      // ground plane with stripes rushing toward you
+      const gy=P(camX+2000,G);c.fillStyle=col('ground');c.fillRect(-5,hz,W+10,vh-hz+5);
+      c.fillStyle=col('edge');for(let i=0;i<28;i++){const wx=Math.floor((camX+20)/60)*60+i*60-(d%60);const a=P(wx,G),b=P(wx+30,G);if(!a||!b)continue;const hw1=HW*3*a.k,hw2=HW*3*b.k;c.globalAlpha=.35;c.beginPath();c.moveTo(W/2-hw1,a.y);c.lineTo(W/2+hw1,a.y);c.lineTo(W/2+hw2,b.y);c.lineTo(W/2-hw2,b.y);c.fill()}c.globalAlpha=1;
+      // flight lane edges
+      c.strokeStyle='#ffffff40';c.lineWidth=2;for(const sd of[-1,1]){const a=P(camX+30,G,sd*HW),b=P(camX+FAR,G,sd*HW);if(a&&b){c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}}
+      // castle far ahead near the end
+      const cz=total-d+dr.x+W*.62;{const q=P(cz,G);if(q&&q.z<FAR+400){c.save();c.translate(q.x,q.y);c.scale(q.k*2.2,q.k*2.2);c.fillStyle='#d9d2e8';c.fillRect(-60,-110,120,110);for(const tx of[-70,50]){c.fillRect(tx,-150,20,150);c.fillStyle='#8a5bc0';c.beginPath();c.moveTo(tx-4,-150);c.lineTo(tx+10,-180);c.lineTo(tx+24,-150);c.fill();c.fillStyle='#d9d2e8'}c.fillStyle='#4d3f80';c.beginPath();c.roundRect(-16,-46,32,46,[16,16,0,0]);c.fill();c.restore()}}
+      // everything in the world, far to near
+      const items=[];for(const o of obs)items.push({z:o.x+(o.w||0)/2,o});for(const s2 of shots)items.push({z:s2.x,s:s2});items.push({z:dr.x,me:1});
+      items.sort((a,b)=>b.z-a.z);
+      for(const it of items){
+        if(it.me){if(!(dr.inv>0&&Math.floor(t*12)%2)){const q=P(dr.x,dr.y);if(q){c.fillStyle='#0003';const sh=P(dr.x,G);if(sh){c.beginPath();c.ellipse(sh.x,sh.y,26*sh.k,7*sh.k,0,0,7);c.fill()}dragonBack(c,q.x,q.y,q.k*.95,dr.vy<-20||pre<=0,dr.fire)}}continue}
+        if(it.s){const q=P(it.s.x,it.s.y);if(q){c.fillStyle='#ff6a1f';c.beginPath();c.arc(q.x,q.y,9*q.k,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(q.x,q.y,4.5*q.k,0,7);c.fill()}continue}
+        const o=it.o,fade=Math.max(0,Math.min(1,(FAR-(o.x-camX))/180));c.globalAlpha=fade;
+        if(o.k==='pil'){const P2=L(o.li),pc=P2.pc,a=P(o.x,0);if(a){const k=a.k,x0=W/2-HW*k,x1=W/2+HW*k,yt=hz+(o.top-camY)*k,yb=hz+(o.bot-camY)*k,yg=hz+(G-camY)*k,ytop=hz+(-400-camY)*k;
+            const b=P(o.x+o.w,0),k2=b?b.k:k;
+            // side faces for depth
+            c.fillStyle=pc[1];for(const sd of[-1,1]){const xa=W/2+sd*HW*k,xb=W/2+sd*HW*k2;c.beginPath();c.moveTo(xa,ytop);c.lineTo(xb,hz+(-400-camY)*k2);c.lineTo(xb,hz+(o.top-camY)*k2);c.lineTo(xa,yt);c.fill();c.beginPath();c.moveTo(xa,yb);c.lineTo(xb,hz+(o.bot-camY)*k2);c.lineTo(xb,hz+(G-camY)*k2);c.lineTo(xa,yg);c.fill()}
+            c.fillStyle=pc[0];c.fillRect(x0,ytop,x1-x0,yt-ytop);c.fillRect(x0,yb,x1-x0,yg-yb);
+            c.fillStyle=pc[2];c.fillRect(x0-4*k,yt-8*k,x1-x0+8*k,8*k);c.fillRect(x0-4*k,yb,x1-x0+8*k,8*k);
+            c.strokeStyle='#00000022';c.lineWidth=Math.max(1,2*k);for(let y=yt-30*k;y>ytop;y-=30*k){c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke()}for(let y=yb+30*k;y<yg;y+=30*k){c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke()}}}
+        else if(o.k==='bram'){const a=P(o.x,0);if(a){const k=a.k,x0=W/2-HW*k,x1=W/2+HW*k,yt=hz+(o.top-camY)*k,yb=hz+(o.bot-camY)*k;c.globalAlpha*=o.burn>0?o.burn/.45:1;
+            c.fillStyle=o.burn>0?'#ff8a1f':'#4f6b2acc';c.fillRect(x0,yt,x1-x0,yb-yt);c.strokeStyle=o.burn>0?'#ffd27a':'#7a3f2a';c.lineWidth=Math.max(1,3*k);
+            for(let i=0;i<7;i++){const xx=x0+(x1-x0)*i/6;c.beginPath();c.moveTo(xx,yt);c.quadraticCurveTo(xx+12*k,(yt+yb)/2,xx,yb);c.stroke()}}}
+        else if(o.k==='gem'){const q=P(o.x,o.y);if(q)drawGem(c,q.x,q.y,8*q.k,'#3fd4ff',t)}
+        else if(o.k==='jewel'){const q=P(o.x,o.y);if(q){const J=L(o.li).jewel,gl=c.createRadialGradient(q.x,q.y,2,q.x,q.y,34*q.k);gl.addColorStop(0,J[1]+'aa');gl.addColorStop(1,J[1]+'00');c.fillStyle=gl;c.beginPath();c.arc(q.x,q.y,34*q.k,0,7);c.fill();drawGem(c,q.x,q.y,15*q.k,J[1],t)}}
+        else if(o.k==='crow'){const q=P(o.x,o.y,Math.sin(o.ph)*20);if(q){const fl=Math.sin(t*14+o.ph);c.save();c.translate(q.x,q.y);c.scale(q.k,q.k);
+            c.fillStyle='#4a3d66';for(const sd of[-1,1]){c.beginPath();c.moveTo(sd*6,-2);c.lineTo(sd*24,-10-fl*8);c.lineTo(sd*20,4);c.fill()}
+            c.fillStyle='#3a2f52';c.beginPath();c.arc(0,0,11,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(-4,-3,3,0,7);c.arc(4,-3,3,0,7);c.fill();c.fillStyle='#e0344c';c.beginPath();c.arc(-4,-3,1.5,0,7);c.arc(4,-3,1.5,0,7);c.fill();
+            c.fillStyle='#ffb347';c.beginPath();c.moveTo(-3,2);c.lineTo(0,8);c.lineTo(3,2);c.fill();c.restore()}}
+        c.globalAlpha=1}
+      // sparks and pops, placed in the 3D world
+      for(const p of parts){const q=P(p.x,p.y);if(!q)continue;c.globalAlpha=Math.max(0,Math.min(1,p.life/(p.max||.5)));c.fillStyle=p.c||p.col||'#fff';c.beginPath();c.arc(q.x,q.y,Math.max(1,(p.r||3)*q.k),0,7);c.fill()}c.globalAlpha=1;
+      c.textAlign='center';c.font='400 20px "Lilita One",sans-serif';
+      for(const p of pops){const q=P(p.x,p.y)||{x:W/2,y:vh*.4};c.globalAlpha=Math.max(0,1-p.t);c.lineWidth=5;c.strokeStyle='#0e2f3a';c.strokeText(p.txt,q.x,q.y-p.t*30);c.fillStyle=p.col;c.fillText(p.txt,q.x,q.y-p.t*30)}c.globalAlpha=1;
+      // height meter on the side, so you know where the gap is
+      c.fillStyle='#0e2f3a55';c.beginPath();c.roundRect(W-18,40,8,vh-100,4);c.fill();c.fillStyle='#ffc93c';c.beginPath();c.arc(W-14,40+(dr.y/G)*(vh-100),6,0,7);c.fill();
+      const pw=W-40;c.fillStyle='#0e2f3a66';c.beginPath();c.roundRect(20,10,pw,8,4);c.fill();c.fillStyle='#ffc93c';c.beginPath();c.roundRect(20,10,Math.max(8,pw*Math.min(1,d/total)),8,4);c.fill();
+      for(let i=1;i<lands;i++){c.fillStyle='#ffffffaa';c.fillRect(20+pw*i/lands-1,8,2,12)}
+      c.restore();
+      const big=(txt,s,y)=>{c.font=`400 ${s}px "Lilita One",sans-serif`;c.lineWidth=6;c.strokeStyle='#0e2f3a';c.strokeText(txt,W/2,y);c.fillStyle='#ffc93c';c.fillText(txt,W/2,y)};
+      if(pre>0)big(pre>.45?'Ready...':'Fly!',44,vh*.4);
+      else if(banner.t>0&&!done){c.globalAlpha=Math.min(1,banner.t);big(banner.txt,28,56);c.globalAlpha=1}}
     return{
       update(dt){t+=dt;parts=A.stepParts(parts,dt,300);pops=pops.filter(p=>(p.t+=dt)<1.1);if(banner.t>0)banner.t-=dt;if(shake>0)shake-=dt;
         if(pre>0){pre-=dt;env.pressed();if(pre<=0)A.sfx('go');return}
@@ -130,7 +191,7 @@ A.register({
       canMath(){return !done&&!obs.some(o=>o.k!=='gem'&&o.k!=='jewel'&&o.x>dr.x-40&&o.x<dr.x+190)},
       hud(){return[['hearts',String(Math.max(0,hearts))],['gems',String(gems)],['jewels',`${jewels}/${lands}`]]},
       get dbg(){return{dr,obs,shots,get d(){return d},total,get hearts(){return hearts},get jewels(){return jewels},get gems(){return gems},get done(){return done},get cleared(){return cleared},lands,speed:SPEED,gap:GAP,G}},
-      draw(c,vh){
+      draw(c,vh){if(v3){draw3d(c,vh);return}
         const li=landAt(d),Lc=L(li),local=d-li*LAND_LEN,prev=li>0?L(li-1):Lc,f=Math.min(1,local/350),col=(k,i)=>i===undefined?mix(prev[k],Lc[k],f):mix(prev[k][i],Lc[k][i],f);
         c.save();if(shake>0)c.translate(A.rnd(-3,3),A.rnd(-3,3));
         const g=c.createLinearGradient(0,0,0,G);g.addColorStop(0,col('sky',0));g.addColorStop(1,col('sky',1));c.fillStyle=g;c.fillRect(-5,-5,W+10,vh+10);
