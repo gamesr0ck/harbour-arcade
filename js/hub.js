@@ -71,30 +71,33 @@ function renderPets(){
       S.look.pet=f.id;A.save();renderAll()}}
 }
 function renderLocker(){renderBodies();renderHats();renderFaces();renderPets();renderGames()}
-let gf='all',NG=1;const GS=12;
+let gf='all',NG=1,arena=false;const GS=12;
 function renderGames(){
   const daily=A.dailyInfo().game.id,fav=S.fav;
   const list=A.games.filter(g=>!g.hidden).map(g=>({id:g.id,name:g.name,tag:g.tag,best:S.best[g.id]?'\u{1F3C5} Best: '+g.fmt(S.best[g.id]):'Not played yet',thumb:g.thumb,cpu:A.CPU_GAMES.includes(g.id),two:!!g.twoP}));
   list.push({id:'classic',name:'Tide Climb classic',tag:'The original: falling containers and a rising tide. No gold, just bragging rights.',best:'Original game',thumb:classicThumb});
   list.push({id:'blastonline',name:'Blast Grid online',tag:'Blast Grid with friends on other devices: host a room and share the link. Needs the internet; no gold.',best:'Online play',thumb:blastOnlineThumb});
-  list.forEach((g,i)=>g.grp=Math.floor(i/GS)+1);NG=Math.ceil(list.length/GS);if(!(S.grp>=1&&S.grp<=NG))S.grp=1;
-  $('ggrp').innerHTML=Array.from({length:NG},(_,i)=>`<button data-grp="${i+1}">Group ${i+1}</button>`).join('');for(const b of $('ggrp').children)b.onclick=()=>{S.grp=+b.dataset.grp;A.save();A.sfx('click');$('gsearch').value='';gf='all';filterGames()};
+  // the Harbour Arena holds every game against CPUs; the main list holds the rest. Each side has its own groups of 12.
+  let na=0,nm=0;list.forEach(g=>{g.arena=g.cpu;g.grp=Math.floor((g.arena?na++:nm++)/GS)+1});NG=Math.ceil((arena?na:nm)/GS)||1;const gk=arena?'agrp':'grp';if(!(S[gk]>=1&&S[gk]<=NG))S[gk]=1;
+  $('ggrp').innerHTML=Array.from({length:NG},(_,i)=>`<button data-grp="${i+1}">Group ${i+1}</button>`).join('');for(const b of $('ggrp').children)b.onclick=()=>{S[arena?'agrp':'grp']=+b.dataset.grp;A.save();A.sfx('click');$('gsearch').value='';gf='all';filterGames()};
   list.sort((a,b)=>(fav.includes(b.id)-fav.includes(a.id)));
-  $('glist').innerHTML=list.map(g=>`<div class="gwrap" data-g="${g.id}" data-n="${A.esc((g.name+' '+g.tag).toLowerCase())}" data-grp="${g.grp}" data-cpu="${g.cpu?1:0}" data-two="${g.two?1:0}"><button class="gcard" data-g="${g.id}"><canvas></canvas><div><b>${g.name}</b><span>${g.tag}</span><small>${A.esc(g.best)}</small>${g.id===daily?'<small class="dbadge">☀ Today’s challenge</small>':''}${g.two?'<small class="dbadge two">2 players</small>':''}${A.needsGoldTix(g.id)?'<small class="dbadge gt">&#127903; Gold ticket</small>':''}<small class="dbadge grp">Group ${g.grp}</small></div></button><button class="star" data-fav="${g.id}" aria-pressed="${fav.includes(g.id)}" aria-label="${fav.includes(g.id)?'Remove from':'Add to'} favourites">${fav.includes(g.id)?'★':'☆'}</button></div>`).join('');
+  $('glist').innerHTML=list.map(g=>`<div class="gwrap" data-g="${g.id}" data-n="${A.esc((g.name+' '+g.tag).toLowerCase())}" data-grp="${g.grp}" data-arena="${g.arena?1:0}" data-cpu="${g.cpu?1:0}" data-two="${g.two?1:0}"><button class="gcard" data-g="${g.id}"><canvas></canvas><div><b>${g.name}</b><span>${g.tag}</span><small>${A.esc(g.best)}</small>${g.id===daily?'<small class="dbadge">☀ Today’s challenge</small>':''}${g.two?'<small class="dbadge two">2 players</small>':''}${A.needsGoldTix(g.id)?'<small class="dbadge gt">&#127903; Gold ticket</small>':''}<small class="dbadge grp">${g.arena?'⚔️ Arena ':''}Group ${g.grp}</small></div></button><button class="star" data-fav="${g.id}" aria-pressed="${fav.includes(g.id)}" aria-label="${fav.includes(g.id)?'Remove from':'Add to'} favourites">${fav.includes(g.id)?'★':'☆'}</button></div>`).join('');
   [...$('glist').children].forEach((w,i)=>{const b=w.querySelector('.gcard'),cv=b.querySelector('canvas'),r=cv.getBoundingClientRect(),cw=r.width||120,ch=r.height||86,d=fitCanvas(cv,cw,ch),c=cv.getContext('2d');
     c.setTransform(d*cw/120,0,0,d*ch/86,0,0);try{list[i].thumb(c,120,86);A.gloss(c,120,86)}catch(e){}
     b.onclick=()=>b.dataset.g==='classic'?openClassic():b.dataset.g==='blastonline'?openBlastOnline():A.open(b.dataset.g)});
   for(const st of $('glist').querySelectorAll('.star'))st.onclick=()=>{const id=st.dataset.fav,i=S.fav.indexOf(id);if(i>=0)S.fav.splice(i,1);else S.fav.push(id);A.save();A.sfx('click');renderGames()};
   filterGames()}
-function filterGames(){const q=$('gsearch').value.trim().toLowerCase();let n=0;const byGrp=!q&&gf==='all',found=new Set();
-  for(const b of $('ggrp').children)b.setAttribute('aria-selected',String(byGrp&&+b.dataset.grp===S.grp));
+function filterGames(){const q=$('gsearch').value.trim().toLowerCase();let n=0;const byGrp=!q&&gf==='all',found=new Set(),G=S[arena?'agrp':'grp'],where=w=>(w.dataset.arena==='1'?'the Harbour Arena, Group ':'the main games, Group ')+w.dataset.grp;
+  $('gtitle').textContent=arena?'⚔️ Harbour Arena':'Games';$('arenago').classList.toggle('on',arena);$('arenago').querySelector('b').textContent=arena?'⬅ Back to the other games':'⚔️ Harbour Arena';$('arenasub').textContent=arena?'Games on your own, 2 players and more':'Every game against CPUs is in here. Bet gold, beat the CPUs!';
+  for(const b of $('ggrp').children)b.setAttribute('aria-selected',String(byGrp&&+b.dataset.grp===G));
   for(const b of $('gfilt').children)b.setAttribute('aria-selected',String(b.dataset.f===gf));
-  for(const w of $('glist').children){const id=w.dataset.g,ok=(!q||w.dataset.n.includes(q))&&(gf==='all'||gf==='fav'&&S.fav.includes(id)||gf==='cpu'&&w.dataset.cpu==='1'||gf==='solo'&&w.dataset.cpu==='0'||gf==='two'&&w.dataset.two==='1')&&(!byGrp||+w.dataset.grp===S.grp);w.hidden=!ok;if(ok){n++;found.add(+w.dataset.grp)}}
-  const gi=$('ginfo');if(byGrp){const a=(S.grp-1)*GS+1;gi.textContent=`Group ${S.grp} of ${NG}: games ${a} to ${Math.min(a+GS-1,$('glist').children.length)}`}
-  else if(q&&n){const gs=[...found].sort((a,b)=>a-b);const names=[...$('glist').children].filter(w=>!w.hidden).map(w=>w.querySelector('b').textContent);gi.textContent=n===1?`${names[0]} is in Group ${gs[0]}`:`Found ${n} games in ${gs.length>1?'Groups '+gs.slice(0,-1).join(', ')+' and '+gs.at(-1):'Group '+gs[0]}`}
-  else gi.textContent=q?'':'Showing games from every group';
+  for(const w of $('glist').children){const id=w.dataset.g,ok=(!q||w.dataset.n.includes(q))&&(gf==='all'||gf==='fav'&&S.fav.includes(id)||gf==='cpu'&&w.dataset.cpu==='1'||gf==='solo'&&w.dataset.cpu==='0'||gf==='two'&&w.dataset.two==='1')&&(!byGrp||+w.dataset.grp===G)&&(q||(w.dataset.arena==='1')===arena);w.hidden=!ok;if(ok){n++;found.add(where(w))}}
+  const gi=$('ginfo');if(byGrp){const a=(G-1)*GS+1,tot=[...$('glist').children].filter(w=>(w.dataset.arena==='1')===arena).length;gi.textContent=`${arena?'Arena ':''}Group ${G} of ${NG}: games ${a} to ${Math.min(a+GS-1,tot)}`}
+  else if(q&&n){const vis=[...$('glist').children].filter(w=>!w.hidden);const gs=[...found];gi.textContent=n===1?`${vis[0].querySelector('b').textContent} is in ${where(vis[0])}`:`Found ${n} games in ${gs.length>1?gs.slice(0,-1).join(', ')+' and '+gs.at(-1):gs[0]}`}
+  else gi.textContent=q?'':arena?'Showing Arena games from every group':'Showing games from every group';
   const none=$('gnone');none.hidden=n>0;none.textContent=gf==='fav'&&!q?'No favourites yet. Tap the ☆ star on a game to add it here.':'No games match. Try another word.'}
 $('gsearch').addEventListener('input',filterGames);
+$('arenago').onclick=()=>{arena=!arena;A.sfx('click');$('gsearch').value='';gf='all';renderGames();$('arenago').scrollIntoView({block:'nearest'})};
 for(const b of $('gfilt').children)b.onclick=()=>{gf=b.dataset.f;filterGames()};
 function classicThumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffb07a');g.addColorStop(1,'#ffe2b0');c.fillStyle=g;c.fillRect(0,0,w,h);
   A.drawCrate(c,{x:20,y:40,w:40,h:22,c:'#33415c'});A.drawCrate(c,{x:66,y:8,w:34,h:20,c:'#c8553d'});c.fillStyle='#00000018';c.fillRect(66,28,34,60);
@@ -180,7 +183,7 @@ function chestModal(){const M=$('modal'),mc=$('mcard');M.hidden=false;
     if($('magain'))$('magain').onclick=chestModal;$('mclose').onclick=()=>{M.hidden=true;renderAll()}}}
 $('chestgo').onclick=chestModal;A.chestModal=chestModal;
 $('tourgo').onclick=()=>A.startTour();$('rushgo').onclick=()=>A.open('rush',true);
-$('rnd').onclick=()=>{const L=A.games.filter(g=>!g.hidden);A.open(L[Math.floor(Math.random()*L.length)].id)};
+$('rnd').onclick=()=>{const L=A.games.filter(g=>!g.hidden&&A.CPU_GAMES.includes(g.id)===arena);A.open(L[Math.floor(Math.random()*L.length)].id)};
 for(const b of $('ttabs').children)b.onclick=()=>{tf=b.dataset.f;renderTrophies()};
 function openTrophies(){$('hub').hidden=true;$('troph').hidden=false;$('troph').scrollTop=0;renderAll()}
 $('trogo').onclick=$('trophd').onclick=openTrophies;

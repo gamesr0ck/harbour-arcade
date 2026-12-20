@@ -182,7 +182,7 @@ One shared module in `core.js` handles every upgrade that affects opponents or h
 
 ## Other systems
 
-- **Hub (`hub.js`)**: builds the game list from `A.games` (skipping `hidden`), adds Tide Climb classic and Blast Grid online last (both open in a frame instead of the game runner), handles search, filters (All, Favourites, Vs CPUs, On my own, 2 players), groups of 12, the shop panes, the trophies screen and the gold purse animation.
+- **Hub (`hub.js`)**: builds the game list from `A.games` (skipping `hidden`), adds Tide Climb classic and Blast Grid online last (both open in a frame instead of the game runner), handles search (spans both lists and says where a game is), filters (All, Favourites, 2 players), the Harbour Arena toggle (#arenago: games in `A.CPU_GAMES` live in the Arena, the rest in the main list, each with its own groups of 12 saved in `S.agrp`/`S.grp`), the shop panes, the trophies screen and the gold purse animation.
 - **Harbour (`explore.js`)**: a small hand-written 3D renderer (perspective camera behind the climber, flat-shaded boxes drawn in painter's order) for the arcade screen. Walk the dock, board any sailboat, sail to four islands, fight optional enemies, and find three secret chests a day. Gold from exploring is capped per day.
 - **Home (`home.js`)**: a tap-to-place room editor. Furniture, walls and floors come from `A.HOME` in `extras.js`; each house keeps its own room layout.
 - **Themes (`theme.js`)**: `A.THEMES` changes the arcade name, page colours (`data-skin` on `:root`), harbour sky and sea, swaps words in game names, and applies a CSS filter to games that are not `themed`.
