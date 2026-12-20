@@ -17,14 +17,14 @@ A.register({
   blurb:'Run around a glowing neon arena and tag the other team with your laser. Beams bounce off the mirrors, so you can tag someone around a corner. When you get tagged, your vest blinks off for a few seconds, then you are back in. Grab power-ups for rapid fire, a triple beam or a shield.',
   how:['Move with the arrow keys or WASD','Fire with Space or M. It aims at the closest rival you can see','Dodge (or X) is a quick dash','Lasers bounce off the shiny mirrors','Tagged players blink out for 3 seconds','Most tags when the time runs out wins'],
   pad:['left','up','down','right','pet','jump'],jumpLabel:'Fire',petLabel:'Dodge',topdown:true,fmt:s=>s+(s===1?' tag':' tags'),
-  opts:[{key:'tagMode',label:'Which game?',items:['Teams 3 vs 3','Free-for-all']},{key:'tagArena',label:'Arena',items:ARENAS.map(a=>a.name)},{key:'tagTime',label:'Time',items:['90 seconds','60 seconds','2 minutes']}],
+  opts:[{key:'tagMode',label:'Which game?',items:['Teams 3 vs 3','Free-for-all']},{key:'tagArena',label:'Arena',items:ARENAS.map(a=>a.name)},{key:'tagTime',label:'Time',items:['90 seconds','60 seconds','2 minutes']},{key:'tagFog',label:'Fog of war',items:['On','Off']}],
   thumb(c,w,h){c.fillStyle='#0b0f24';c.fillRect(0,0,w,h);c.strokeStyle='#3fd8ff55';c.lineWidth=1;for(let x=0;x<w;x+=12){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}
     c.save();c.shadowColor='#ff4a6a';c.shadowBlur=10;c.strokeStyle='#ff4a6a';c.lineWidth=3;c.strokeRect(w/2-12,h/2-10,24,20);c.restore();
     c.save();c.translate(30,h-14);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(w-30,30);A.drawAvatar(c,RIVALS[0].look,-1,0,false);c.restore();
     c.save();c.shadowColor='#3fd8ff';c.shadowBlur=10;c.strokeStyle='#bff4ff';c.lineWidth=3;c.beginPath();c.moveTo(40,h-30);c.lineTo(w-40,h-40);c.lineTo(w-36,36);c.stroke();c.restore()},
   create(env){A.tune(RIVALS);A.tune(MATES);
     const st=env.stats,top=40,H=env.viewH,X0=10,X1=W-10,Y0=top+10,Y1=H-14,AW=X1-X0,AH=Y1-Y0;
-    const ffa=A.opt('tagMode')===1,AR=ARENAS[A.opt('tagArena')]||ARENAS[0],TIME=[90,60,120][A.opt('tagTime')]||90;
+    const fog=A.opt('tagFog')!==1,ffa=A.opt('tagMode')===1,AR=ARENAS[A.opt('tagArena')]||ARENAS[0],TIME=[90,60,120][A.opt('tagTime')]||90;
     const walls=AR.walls.map(([x,y,w,h])=>({x:X0+x*AW,y:Y0+y*AH,w:w*AW,h:h*AH}));
     const mirrors=AR.mirrors.map(([a,b,c,d])=>({x1:X0+a*AW,y1:Y0+b*AH,x2:X0+c*AW,y2:Y0+d*AH}));
     // every edge a beam can hit
@@ -54,7 +54,7 @@ A.register({
         return{path,hit:null}}
       return{path,hit:null}}
     // closest rival this player can tag right now (straight line, or one bounce for CPUs who think hard)
-    function aimAt(e){let best=null,bd=1e9;for(const o of foesOf(e)){if(o.off>0)continue;const a=Math.atan2(o.y-e.y,o.x-e.x),r=trace(e,a,0);if(r.hit===o){const d=Math.hypot(o.x-e.x,o.y-e.y);if(d<bd){bd=d;best={o,a}}}}return best}
+    function aimAt(e){let best=null,bd=1e9;for(const o of foesOf(e)){if(o.off>0)continue;if(fog&&Math.hypot(o.x-e.x,o.y-e.y)>(e.isMe?190:170))continue;const a=Math.atan2(o.y-e.y,o.x-e.x),r=trace(e,a,0);if(r.hit===o){const d=Math.hypot(o.x-e.x,o.y-e.y);if(d<bd){bd=d;best={o,a}}}}return best}
     function fire(e){if(e.off>0||e.cd>0)return;const rapid=e.pu==='rapid',tri=e.pu==='triple';e.cd=rapid?.18:.45;
       let ang=e.ang;const tg=aimAt(e);if(tg)ang=tg.a+(e.isMe?0:A.rnd(-1,1)*e.ai.err);e.ang=ang;
       for(const da of tri?[-.18,0,.18]:[0]){const r=trace(e,ang+da);beams.push({path:r.path,col:e.col,t:0});
@@ -64,6 +64,17 @@ A.register({
       v.off=3;v.pu=null;v.hits++;by.tags++;if(!ffa)score[by.team]++;A.puff(parts,v.x,v.y-10,16,by.col,150);
       pop(v.x,v.y-40,(by.isMe?'You':by.name)+' tagged '+(v.isMe?'you':v.name)+'!',by.col);if(by.isMe)A.sfx('stomp');if(v.isMe)A.sfx('hit');
       if(by.isMe&&by.tags%5===0)banner={txt:by.tags+' tags!',t:1.4}}
+    // fog of war: what a player can see (walls block sight, mirrors don't)
+    const sight=segs.filter(s=>!s.mirror);
+    function viewPoly(e,R){const pts=[],px=e.x,py=e.y-10,N=96;for(let i=0;i<N;i++){const a=i/N*6.2832,dx=Math.cos(a),dy=Math.sin(a);let best=R;for(const s of sight){const u=raySeg(px,py,dx,dy,s);if(u!=null&&u<best)best=u}pts.push([px+dx*best,py+dy*best])}return pts}
+    const canSee=(viewers,o)=>viewers.some(v=>{const d=Math.hypot(o.x-v.x,o.y-v.y);if(d>(v.isMe?190:140))return false;const a=Math.atan2(o.y-v.y,o.x-v.x),dx=Math.cos(a),dy=Math.sin(a);return!sight.some(s=>{const u=raySeg(v.x,v.y-10,dx,dy,s);return u!=null&&u<d})});
+    let fogC=null;
+    function drawFog(ctx,vh){const viewers=people.filter(e=>e===me||(!ffa&&e.team===0));
+      if(!fogC||fogC.height!==Math.ceil(vh)){fogC=document.createElement('canvas');fogC.width=W;fogC.height=Math.ceil(vh)}
+      const f=fogC.getContext('2d');f.globalCompositeOperation='source-over';f.clearRect(0,0,W,fogC.height);f.fillStyle='rgba(5,7,20,.93)';f.fillRect(X0,Y0,AW,AH);
+      f.globalCompositeOperation='destination-out';
+      for(const v of viewers){const R=v.isMe?190:140,poly=viewPoly(v,R),g=f.createRadialGradient(v.x,v.y-10,R*.55,v.x,v.y-10,R);g.addColorStop(0,'#000');g.addColorStop(1,'#0000');f.fillStyle=g;f.beginPath();poly.forEach(([x,y],i)=>i?f.lineTo(x,y):f.moveTo(x,y));f.closePath();f.fill()}
+      ctx.drawImage(fogC,0,0);return viewers}
     function collide(e){e.x=Math.max(X0+e.r,Math.min(X1-e.r,e.x));e.y=Math.max(Y0+30,Math.min(Y1-2,e.y));
       for(const w of walls){const cx=Math.max(w.x,Math.min(w.x+w.w,e.x)),cy=Math.max(w.y,Math.min(w.y+w.h,e.y-8)),dx=e.x-cx,dy=e.y-8-cy,d=Math.hypot(dx,dy);if(d<e.r){if(d<.01){e.y=w.y+w.h+e.r+8}else{e.x=cx+dx/d*e.r;e.y=cy+dy/d*e.r+8}}}
       for(const m of mirrors){const ex=m.x2-m.x1,ey=m.y2-m.y1,l2=ex*ex+ey*ey,u=Math.max(0,Math.min(1,((e.x-m.x1)*ex+(e.y-8-m.y1)*ey)/l2)),cx=m.x1+ex*u,cy=m.y1+ey*u,dx=e.x-cx,dy=e.y-8-cy,d=Math.hypot(dx,dy);if(d<e.r&&d>.01){e.x=cx+dx/d*e.r;e.y=cy+dy/d*e.r+8}}}
@@ -115,7 +126,8 @@ A.register({
         for(const m of mirrors){ctx.save();glow('#ffffff',8);ctx.strokeStyle='#dff6ff';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(m.x1,m.y1);ctx.lineTo(m.x2,m.y2);ctx.stroke();ctx.strokeStyle='#7fb8d9';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
         for(const p of pus){ctx.save();glow(PU[p.k].col,14);ctx.fillStyle=PU[p.k].col;const b=Math.sin(tt*4)*2;ctx.beginPath();ctx.arc(p.x,p.y-8+b,8,0,7);ctx.fill();ctx.fillStyle='#0b0f24';ctx.font='900 10px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText(p.k==='rapid'?'R':p.k==='triple'?'3':'S',p.x,p.y-4+b);ctx.restore()}
         const order=people.slice().sort((a,b)=>a.y-b.y);
-        for(const e of order){ctx.save();ctx.translate(e.x,e.y);if(e.off>0)ctx.globalAlpha=Math.floor(tt*10)%2?.25:.6;
+        const viewers=people.filter(e=>e===me||(!ffa&&e.team===0));
+        for(const e of order){if(fog&&!viewers.includes(e)&&!canSee(viewers,e))continue;ctx.save();ctx.translate(e.x,e.y);if(e.off>0)ctx.globalAlpha=Math.floor(tt*10)%2?.25:.6;
           ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(0,2,11,4,0,0,7);ctx.fill();
           A.drawAvatar(ctx,{...e.look,pet:'none'},e.face,0,false);
           // glowing vest
@@ -124,12 +136,14 @@ A.register({
           ctx.save();ctx.rotate(e.ang);ctx.fillStyle='#333c55';ctx.fillRect(4,-12,13,5);ctx.fillStyle=e.col;ctx.fillRect(15,-11,3,3);ctx.restore();
           if(e.shield>0){ctx.save();glow('#7fd3ff',12);ctx.strokeStyle='#7fd3ffaa';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-10,18,0,7);ctx.stroke();ctx.restore()}
           ctx.globalAlpha=1;ctx.font='800 9px Nunito,sans-serif';ctx.textAlign='center';ctx.fillStyle=e.isMe?'#ffe48a':e.col;ctx.fillText(e.isMe?'YOU':e.name,0,-34);ctx.restore()}
+        if(fog)drawFog(ctx,vh);
         for(const b of beams){ctx.save();ctx.globalAlpha=1-b.t/.16;ctx.globalCompositeOperation='lighter';glow(b.col,16);ctx.lineCap='round';ctx.lineJoin='round';
           for(const[lw,c]of[[6,b.col],[2,'#ffffff']]){ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.beginPath();b.path.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()}ctx.restore()}
         A.drawParts(ctx,parts);
         ctx.textAlign='center';ctx.font='400 13px "Lilita One",sans-serif';for(const p of pops){ctx.globalAlpha=Math.max(0,1-p.t/1.2);ctx.lineWidth=4;ctx.strokeStyle='#0b0f24';ctx.strokeText(p.txt,p.x,p.y-p.t*20);ctx.fillStyle=p.c;ctx.fillText(p.txt,p.x,p.y-p.t*20)}ctx.globalAlpha=1;
         if(pre>0){ctx.font='400 40px "Lilita One",sans-serif';ctx.fillStyle='#ffe48a';ctx.fillText(pre>.4?Math.ceil(pre-.4):'Go!',W/2,vh/2)}
         if(banner){ctx.font='400 26px "Lilita One",sans-serif';ctx.fillStyle='#ffe48a';ctx.fillText(banner.txt,W/2,vh*.3)}
+        if(fog){ctx.font='800 10px Nunito,sans-serif';ctx.fillStyle='#bfe9ee';ctx.textAlign='left';ctx.fillText('Fog of war: lasers show where rivals are!',X0+6,Y1-8);ctx.textAlign='center'}
         if(me.off>0){ctx.font='800 13px Nunito,sans-serif';ctx.fillStyle='#ff8fb1';ctx.fillText('Tagged! Back in '+Math.ceil(me.off),W/2,Y1-60)}}
     };
   }});
