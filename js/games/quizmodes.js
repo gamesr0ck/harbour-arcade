@@ -25,16 +25,16 @@ A.register({
   id:'quiztag',name:'Quiz Tag',tag:'Tag! Answer questions to power up, then run (or chase)',
   blurb:'One player is IT. Bump someone to pass it on, and you can\'t tag back until you\'ve moved apart. Open the questions to earn power-ups (more speed, dashes, a tag shield or freezing whoever is IT), but you stand still while you answer! Whoever spends the least time as IT wins.',
   how:['Move with the arrows. Bump someone to pass IT','❓ opens the questions (you stand still!). Every 3 right answers, pick a power-up','Jump button = dash (if you have dashes)','The least time spent IT wins'],
-  pad:['left','up','down','right','jump','pet'],petLabel:'❓ Questions',jumpLabel:'💨 Dash',topdown:true,grid:true,fmt:s=>s+' s free',
+  pad:['left','up','down','right','jump','pet'],petLabel:'❓ Questions',jumpLabel:'💨 Dash',topdown:true,grid:true,twoP:true,fmt:s=>s+' s free',
   cardBtns:A.quizCardBtns,opts:[...A.quizOpts()],
   thumb(c,w,h){c.fillStyle='#8fce7a';c.fillRect(0,0,w,h);c.fillStyle='#ff4d6d';c.beginPath();c.arc(w*.35,h*.55,11,0,7);c.fill();c.fillStyle='#ffc93c';c.beginPath();c.arc(w*.65,h*.45,11,0,7);c.fill();c.fillStyle='#fff';c.font='800 11px sans-serif';c.fillText('IT',w*.35-7,h*.55+4);c.font='16px sans-serif';c.fillText('❓',w-26,22)},
   create(env){A.tune(TAGR);const lv=A.opt('quizLv'),TIME=90;
     const mk=(name,look,col)=>({name,look,col,x:0,y:0,sp:1,dash:1,dt:0,shield:0,frozen:0,free:0,right:0,lock:null});
-    const me=mk('You',env.look,'#ffc93c'),cpus=TAGR.map(r=>Object.assign(mk(r.name,r.look,r.look.body),{ai:r,think:r.think*(.6+Math.random()*.6),ans:0})),all=[me,...cpus];
+    const me=mk('You',env.look,'#ffc93c'),cpus=TAGR.map(r=>Object.assign(mk(r.name,r.look,r.look.body),{ai:r,think:r.think*(.6+Math.random()*.6),ans:0}));const p2=env.two?Object.assign(mk('Player 2',A.P2LOOK,'#7fd3ff'),{dash:2}):null;if(p2)cpus.shift();const all=p2?[me,p2,...cpus]:[me,...cpus];
     let it=null,t=0,time=TIME,quiz=false,choose=null,qb=QB(env,lv),prev={},crect=null,done=false,pops=[],parts=[],pre=1.2,H=env.viewH;
     const ROCKS=[[.3,.3,26],[.7,.35,22],[.5,.6,30],[.22,.75,20],[.8,.72,24]];
     const place=()=>{H=env.viewH;const sp=[[.15,.15],[.85,.15],[.15,.9],[.85,.9]];all.forEach((p,i)=>{p.x=W*sp[i][0];p.y=H*sp[i][1]})};place();
-    it=cpus[Math.random()*3|0];
+    it=p2?(Math.random()<.5?cpus[0]:cpus[1]):cpus[Math.random()*3|0];
     const R=13,BASE=105;
     function move(p,dx,dy,dt){if(p.frozen>0)return;const l=Math.hypot(dx,dy);if(!l)return;let v=BASE*p.sp*(p===it?1.2:1)*(p.dt>0?2.6:1);p.x+=dx/l*v*dt;p.y+=dy/l*v*dt;
       p.x=A.clamp(p.x,R,W-R);p.y=A.clamp(p.y,R+30,H-R);for(const [rx,ry,rr] of ROCKS){const cx=rx*W,cy=ry*H,d=Math.hypot(p.x-cx,p.y-cy),m=rr+R;if(d<m&&d>0){p.x=cx+(p.x-cx)/d*m;p.y=cy+(p.y-cy)/d*m}}}
@@ -57,6 +57,7 @@ A.register({
         if(env.hit('pet')){quiz=!quiz;choose=null;clearHits()}
         if(quiz){if(choose){const i=pickIn(env,prev,crect);if(i>=0){boost(me,choose[i].id);choose=null}}else qb.step(dt,answered)}
         else{const k=env.keys;move(me,(k.right?1:0)-(k.left?1:0),(k.down?1:0)-(k.up?1:0),dt);if(env.hit('jump')&&me.dash>0&&me.dt<=0){me.dash--;me.dt=.35;A.puff(parts,me.x,me.y,8,'#fff',80)}}
+        if(p2){const k2=env.keys2;move(p2,(k2.right?1:0)-(k2.left?1:0),(k2.down?1:0)-(k2.up?1:0),dt);if(env.pressed2()&&p2.dash>0&&p2.dt<=0){p2.dash--;p2.dt=.35;A.puff(parts,p2.x,p2.y,8,'#fff',80)}}
         // cpus
         for(const c of cpus){if(c.ans>0){c.ans-=dt;if(c.ans<=0&&Math.random()>c.ai.err){c.right++;if(c.right%3===0)boost(c,c===it?['speed','freeze','dash'][Math.random()*3|0]:['speed','shield','dash'][Math.random()*3|0])}continue}
           c.think-=dt;if(c.think<=0&&(c!==it||Math.random()<.5)){c.think=c.ai.think*(1+Math.random());if(Math.hypot((it||me).x-c.x,(it||me).y-c.y)>140||c===it){c.ans=1.2;continue}}
@@ -247,12 +248,12 @@ A.register({
   id:'knockdock',name:'Knock Dock',tag:'Bump rivals off a shrinking dock! Answer questions for power-ups',
   blurb:'Four players on a round dock in the sea. Run at a rival and push them into the water to score a knockout. Open the questions to earn power-ups like a mega push, heavy boots, fast feet and a bubble shield, but you stand still while you answer! The dock shrinks as time runs out. Most knockouts in 2 minutes wins.',
   how:['Move with the arrows','Jump button = PUSH the closest rival','❓ opens the questions. Every 2 right answers, pick a power-up','Knock rivals into the sea. Don\'t fall in yourself!'],
-  pad:['left','up','down','right','jump','pet'],jumpLabel:'💥 Push',petLabel:'❓ Questions',topdown:true,grid:true,fmt:s=>s+' KOs',
+  pad:['left','up','down','right','jump','pet'],jumpLabel:'💥 Push',petLabel:'❓ Questions',topdown:true,grid:true,twoP:true,fmt:s=>s+' KOs',
   cardBtns:A.quizCardBtns,opts:[...A.quizOpts()],
   thumb(c,w,h){c.fillStyle='#2a8ab0';c.fillRect(0,0,w,h);c.fillStyle='#b88a5a';c.beginPath();c.ellipse(w/2,h/2,w*.36,h*.36,0,0,7);c.fill();c.fillStyle='#ffc93c';c.beginPath();c.arc(w*.45,h*.5,8,0,7);c.fill();c.fillStyle='#e8602c';c.beginPath();c.arc(w*.85,h*.5,8,0,7);c.fill();c.fillStyle='#fff';c.font='14px sans-serif';c.fillText('💥',w*.6,h*.45)},
   create(env){A.tune(KNR);const lv=A.opt('quizLv'),TIME=120;
     const mk=(name,look,col)=>({name,look,col,x:0,y:0,vx:0,vy:0,face:0,pow:1,heavy:1,sp:1,shield:0,cd:0,out:0,ko:0,falls:0,last:null,lastT:0,right:0,swing:0});
-    const me=mk('You',env.look,'#ffc93c'),cpus=KNR.map(r=>Object.assign(mk(r.name,r.look,r.look.body),{ai:r,think:r.think*(.5+Math.random()),ans:0})),all=[me,...cpus];
+    const me=mk('You',env.look,'#ffc93c'),cpus=KNR.map(r=>Object.assign(mk(r.name,r.look,r.look.body),{ai:r,think:r.think*(.5+Math.random()),ans:0}));const p2=env.two?mk('Player 2',A.P2LOOK,'#7fd3ff'):null;if(p2)cpus.shift();const all=p2?[me,p2,...cpus]:[me,...cpus];
     let t=0,time=TIME,quiz=false,choose=null,qb=QB(env,lv),prev={},crect=null,done=false,pops=[],parts=[],pre=1.2;
     const C=()=>({x:W/2,y:env.viewH*.4}),RAD=()=>Math.max(105,175-(TIME-time)*.6);
     const spawn=(p,i)=>{const c=C(),a=i*Math.PI/2+Math.PI/4;p.x=c.x+Math.cos(a)*RAD()*.5;p.y=c.y+Math.sin(a)*RAD()*.5;p.vx=p.vy=0;p.out=0;p.shield=Math.max(p.shield,1.5)};all.forEach(spawn);
@@ -276,6 +277,7 @@ A.register({
         if(quiz){if(choose){const i=pickIn(env,prev,crect);if(i>=0){boost(me,choose[i].id);choose=null}}else qb.step(dt,answered)}
         else{const k=env.keys;ax=(k.right?1:0)-(k.left?1:0);ay=(k.down?1:0)-(k.up?1:0);if(env.hit('jump'))push(me)}
         const acc=(p,x,y)=>{if(p.out)return;const l=Math.hypot(x,y);if(l){p.vx+=x/l*620*p.sp*dt;p.vy+=y/l*620*p.sp*dt}};acc(me,ax,ay);
+        if(p2&&!p2.out){const k2=env.keys2;acc(p2,(k2.right?1:0)-(k2.left?1:0),(k2.down?1:0)-(k2.up?1:0));if(env.pressed2())push(p2)}
         for(const q of cpus){if(q.out)continue;if(q.ans>0){q.ans-=dt;if(q.ans<=0&&Math.random()>q.ai.err){q.right++;if(q.right%2===0)boost(q,KNB[Math.random()*4|0].id)}continue}
           q.think-=dt;if(q.think<=0){q.think=q.ai.think*(1+Math.random());q.ans=1.1;continue}
           const dc=Math.hypot(q.x-c.x,q.y-c.y);let tx,ty;

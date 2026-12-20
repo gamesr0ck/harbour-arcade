@@ -43,7 +43,7 @@ function renderHud(force){if(!inst)return;const h=inst.hud();const k=JSON.string
   statsEl.innerHTML=h.map(([l,v])=>`<div class="stat"><b>${A.esc(v)}</b><span>${A.esc(l)}</span></div>`).join('')}
 
 const TOUR_PTS=[0,10,6,3,1];
-function tourHead(){const q=A.seq;return q?`<div class="tourhd">&#127942; ${q.kind==='tour'?'Tournament':''} &middot; Game ${q.i+1} of ${q.list.length} &middot; ${q.pts} points</div>`:''}
+function tourHead(){const q=A.seq;return q?`<div class="tourhd">&#127942; ${q.kind==='wcup'?'Weekly Arena Cup':'Tournament'} &middot; Game ${q.i+1} of ${q.list.length} &middot; ${q.pts} points</div>`:''}
 A.open=(id,picked)=>{
   const lm=A.S.mode&&A.S.mode[id];if(!picked&&lm&&A.games.some(g=>g.id===lm))id=lm;
   def=A.games.find(g=>g.id===id);if(!def)return;
@@ -145,7 +145,7 @@ function finish(r){
     if(A.tixOn()){if(!paid){A.S.tickets+=5;r.lines=[...(r.lines||[]),`&#127915; +5 tickets (you have ${A.S.tickets}) for games against CPUs`]}else r.lines=[...(r.lines||[]),`&#127915; Tickets left: ${A.S.tickets}`];
       A.S.gold+=50;gold+=50;r.lines=[...(r.lines||[]),'&#127915; Tickets are on: +50 bonus gold!']}
     if(cpuG&&r.place===1&&!two)A.S.pearls++;
-    extra=A.afterGame({game:def.id,place:r.place,score:r.score,gold,nb,cpu:cpuG});
+    extra=A.afterGame({game:def.id,place:r.place,score:r.score,gold,nb,cpu:cpuG&&!two,two});
     troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared,cup:r.cup});
     {const pg=A.S.pearls-pearl0;if(pg>0)r.lines=[...(r.lines||[]),`&#129450; +${pg} pearl${pg>1?'s':''}! (you have ${A.S.pearls})`];const gg=A.S.gems-gem0;if(gg>0)r.lines=[...(r.lines||[]),`<b>&#128142; WOW! +${gg} GEM${gg>1?'S':''}!</b> (you have ${A.S.gems})`]}
     if(cpuG&&!A.seq){const adj=A.adjustSkill(def.id,r.place);if(adj&&adj.to!==adj.from)r.lines=[...(r.lines||[]),adj.to>adj.from?`&#9650; The CPUs will be a bit harder next time (${A.skillName(adj.to)})`:`&#9660; The CPUs will be a bit easier next time (${A.skillName(adj.to)})`]}
@@ -153,8 +153,8 @@ function finish(r){
   // tournament bookkeeping
   let tourHTML='',tourBtns='',last=false;const q=A.seq;
   if(q&&!two){const pts=TOUR_PTS[r.place]||0;q.pts+=pts;q.res.push({id:def.id,place:r.place,pts});q.i++;last=q.i>=q.list.length;
-    if(last){const [k,name,g,col]=cupOf(q.pts);A.S.gold+=g;A.S.stat.tours++;if(k==='gold'){A.S.stat.cups++;A.S.chests++}A.questEvent('tour');troph=troph.concat(A.checkMeta());
-      tourHTML=`<div class="cup" style="--cup:${col}"><i></i><b>${name}</b><span>${q.pts} points from 5 games &middot; +${g} gold${k==='gold'?' and a mystery chest':''}</span></div><ol class="tres">${q.res.map(x=>`<li>${A.esc((A.games.find(g=>g.id===x.id)||{}).name||x.id)}: ${['','1st','2nd','3rd','4th'][x.place]||'-'} (+${x.pts})</li>`).join('')}</ol>`}
+    if(last){const [k,name,g,col]=cupOf(q.pts*5/q.list.length);A.S.gold+=g;A.S.stat.tours++;if(k==='gold'){A.S.stat.cups++;A.S.chests++}A.questEvent('tour');troph=troph.concat(A.checkMeta());
+      tourHTML=`<div class="cup" style="--cup:${col}"><i></i><b>${name}</b><span>${q.pts} points from ${q.list.length} games &middot; +${g} gold${k==='gold'?' and a mystery chest':''}</span></div>${q.kind==='wcup'&&A.arenaCupDone?A.arenaCupDone(k):''}<ol class="tres">${q.res.map(x=>`<li>${A.esc((A.games.find(g=>g.id===x.id)||{}).name||x.id)}: ${['','1st','2nd','3rd','4th'][x.place]||'-'} (+${x.pts})</li>`).join('')}</ol>`}
     else tourHTML=`<p class="tourline">&#127942; Tournament: +${pts} points. ${q.pts} points after ${q.i} of ${q.list.length} games.</p>`}
   A.save();A.lastGain=(A.lastGain||0)+gold+extra.gold;
   renderHud(true);
