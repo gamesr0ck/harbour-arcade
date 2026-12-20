@@ -129,7 +129,9 @@ function renderTrophies(){const T=A.TROPHIES,n=T.filter(t=>S.trophies[t.id]).len
 function renderLevel(){const li=A.levelOf(S.xp);$('lvv').textContent='Lv '+li.lv;$('xpf').style.width=Math.round(li.into/li.need*100)+'%';$('xpt').textContent=li.into+' / '+li.need+' XP';const nu=A.nextUnlock();$('lvv').title=nu?`Next power-up: ${nu.name} at level ${nu.lv}`:'All power-ups unlocked'}
 function renderPad(){A.applyPad();const b=$('padtog');b.innerHTML='&#127918; Buttons: '+(S.pad?'On':'Off');b.setAttribute('aria-pressed',String(!!S.pad));b.title=S.pad?'On-screen buttons are shown under each game. Click to hide them if you use a keyboard.':'On-screen buttons are hidden. Click to show them so you can play without a keyboard.'}
 $('padtog').onclick=()=>{S.pad=!S.pad;A.save();renderPad()};
-function renderAll(){renderPad();renderMuteHd();renderLevel();renderGold();renderLocker();renderUpg();renderTrophies();renderToday()}
+function renderTixTog(){const on=A.tixOn(),b=$('tixtog');b.innerHTML='&#127915; Tickets: '+(on?'On (+50 gold a game)':'Off');b.setAttribute('aria-pressed',String(on));b.title=on?'Tickets are on: CPU games cost a ticket, adventure games cost a gold ticket, and every game gives 50 bonus gold. Click to turn tickets off.':'Tickets are off: every game is free to play, but no 50 bonus gold. Click to turn tickets on.';for(const el of document.querySelectorAll('.tixp'))el.hidden=!on}
+$('tixtog').onclick=()=>{S.tixOn=!A.tixOn();A.save();renderAll()};
+function renderAll(){renderPad();renderTixTog();renderMuteHd();renderLevel();renderGold();renderLocker();renderUpg();renderTrophies();renderToday()}
 A.renderAll=()=>renderAll();A.renderGold=()=>renderGold();
 A.refreshHub=renderAll;
 

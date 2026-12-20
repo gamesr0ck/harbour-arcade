@@ -138,7 +138,8 @@ A.level=()=>A.levelOf(S.xp).lv;
 if(S.tickets==null)S.tickets=5;if(S.goldTix==null)S.goldTix=1;
 // Gold tickets (Gregory's idea): the big adventure games need 1 gold ticket per play. Buy them in the shop's Tickets tab.
 A.GOLD_GAMES=['saga','skyrider','bolt1','bolt2','bolt3','bolt4','bolt5','starknights','island','reefescape','defend','town'];
-A.needsGoldTix=id=>A.GOLD_GAMES.includes(id)&&!A.CPU_GAMES.includes(id);
+A.tixOn=()=>S.tixOn!==false;
+A.needsGoldTix=id=>A.tixOn()&&A.GOLD_GAMES.includes(id)&&!A.CPU_GAMES.includes(id);
 A.GOLD_PACKS=[[1,60],[3,160],[10,450]];if(!S.bid)S.bid={};
 // Tickets (Gregory's idea): games without CPUs pay 5 tickets; a game against CPUs costs 1 ticket. You can bid gold: win (1st) and you take the pot, 3x your bid; lose and nothing happens.
 A.BIDS=[0,10,25,50,100,250];

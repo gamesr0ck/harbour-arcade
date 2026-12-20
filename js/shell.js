@@ -58,7 +58,7 @@ A.open=(id,picked)=>{
     +(def.modes&&!A.seq?`<div class="modes">${def.modes.map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===def.id}">${l}</button>`).join('')}</div>`:'')
     +(def.sizes?`<div class="sizelbl">${def.sizeLabel||'Board size'}</div><div class="modes">${def.sizes.map(([s,l],i)=>`<button data-s="${i}" aria-pressed="${i===A.boardSize(def.sizeKey||def.id)}">${l}</button>`).join('')}</div>`:'')
     +(def.opts&&!A.seq?def.opts.filter(o=>!o.showIf||o.showIf()).map(o=>`<div class="sizelbl">${o.label}</div><div class="modes">${o.items.map((l,i)=>`<button data-o="${o.key}" data-oi="${i}"${o.multi?' data-multi="1"':''} aria-pressed="${o.multi?A.optOn(o.key,i):i===A.opt(o.key)}">${o.multi?(A.optOn(o.key,i)?'✓ ':'✗ '):''}${l}</button>`).join('')}</div>`).join(''):'')
-    +(cpuNow()?(()=>{const tk=A.S.tickets,bd=A.S.bid[def.id]||0;return`<div class="sizelbl tix">&#127915; Tickets: <b>${tk}</b>. This game is against CPUs, so it costs 1 ticket.${tk<=0?' <b>You have no tickets!</b> Play a game without CPUs to win 5 tickets.':''}</div>`
+    +(cpuNow()?(()=>{const tk=A.S.tickets,bd=A.S.bid[def.id]||0;return(A.tixOn()?`<div class="sizelbl tix">&#127915; Tickets: <b>${tk}</b>. This game is against CPUs, so it costs 1 ticket.${tk<=0?' <b>You have no tickets!</b> Play a game without CPUs to win 5 tickets.':''}</div>`:'')
       +(A.seq?'':`<div class="sizelbl">&#128176; Your bid (the CPUs bid the same). Win 1st place and you win the pot: 3 times your bid! Lose and nothing happens.</div><div class="modes">${A.BIDS.map(v=>`<button data-bid="${v}" aria-pressed="${v===bd}" ${v>A.S.gold?'disabled':''}>${v?v+' gold':'No bid'}</button>`).join('')}</div>`)})():'')
     +(cpuG&&!two&&(!def.cpuIf||def.cpuIf())?(()=>{const au=A.diffAuto(def.id),sk=A.skillOf(def.id),g=au?A.cpuAt(sk).g:A.CPU_LV[A.cpuLvOf(def.id)][1].g;return `<div class="sizelbl">How good are the CPUs?</div><div class="modes"><button data-auto="1" aria-pressed="${au}">Match my level</button><button data-auto="0" aria-pressed="${!au}">Play for fun</button></div>`
       +(au?`<div class="sizelbl">CPUs now: ${A.skillName(sk)}. They get harder when you win and easier when you lose.</div>`:`<div class="sizelbl">Stays the same:</div><div class="modes">${A.CPU_LV.map(([l],i)=>`<button data-c="${i}" aria-pressed="${i===A.cpuLvOf(def.id)}">${l}</button>`).join('')}</div>`)
@@ -67,7 +67,7 @@ A.open=(id,picked)=>{
       +(A.S.mathOn?`<div class="modes">${A.QUIZ_LEVELS.slice(0,3).map((l,i)=>`<button data-mlv="${i}" aria-pressed="${i===(A.S.mathLv||0)}">${l}</button>`).join('')}</div>`:''):'')
     +(def.cardBtns&&!A.seq?`<div class="modes">${def.cardBtns.map((b,i)=>b.showIf&&!b.showIf()?'':`<button data-cb="${i}">${b.label}</button>`).join('')}</div>`:'')
     +(A.needsGoldTix(def.id)?`<div class="sizelbl tix">&#127903; This is a big adventure game, so it costs <b>1 gold ticket</b>. You have <b>${A.S.goldTix}</b>.${A.S.goldTix<=0?' <b>Buy gold tickets in the Shop</b> (Tickets tab).':''}</div>`:'')
-    +(()=>{const gt=A.needsGoldTix(def.id),noG=gt&&A.S.goldTix<=0,noT=cpuNow()&&A.S.tickets<=0;return`<button class="go" id="go" ${noG||noT?'disabled':''}>${noG?'No gold tickets':noT?'No tickets left':gt?'Play (1 &#127903;)':cpuNow()?'Play (1 &#127915;)':'Play'}</button>`})()+`<div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard (Space or M jumps). Tap ‹ Arcade to pause.':'P or Esc pauses'}</div>`
+    +(()=>{const gt=A.needsGoldTix(def.id),noG=gt&&A.S.goldTix<=0,noT=tixNow()&&A.S.tickets<=0;return`<button class="go" id="go" ${noG||noT?'disabled':''}>${noG?'No gold tickets':noT?'No tickets left':gt?'Play (1 &#127903;)':tixNow()?'Play (1 &#127915;)':'Play'}</button>`})()+`<div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard (Space or M jumps). Tap ‹ Arcade to pause.':'P or Esc pauses'}</div>`
     +`<div class="cardopts"><button class="padsw" id="padsw">${A.S.pad?'Hide on-screen buttons':'Show on-screen buttons (play without a keyboard)'}</button><button class="padsw" id="introsw">${A.S.intro?'Turn off how-to-play pictures':'Turn on how-to-play pictures'}</button>${A.seq?'<button class="padsw" id="quitseq">Quit the tournament</button>':''}</div>`;
   ov.hidden=false;$('go').onclick=start;$('go').focus();$('padsw').onclick=()=>{A.S.pad=!A.S.pad;A.save();A.applyPad();A.open(def.id,true)};
   $('introsw').onclick=()=>{A.S.intro=!A.S.intro;A.save();A.open(def.id,true)};
@@ -96,10 +96,11 @@ function intro(){
   clearTimeout(introT);introT=setTimeout(begin,3000)}
 function begin(){if(state!=='intro')return;clearTimeout(introT);state='menu';A.sfx('go');run()}
 const cpuNow=()=>def&&A.CPU_GAMES.includes(def.id)&&!isTwo()&&(!def.cpuIf||def.cpuIf());
+const tixNow=()=>cpuNow()&&A.tixOn();
 let curBid=0,paid=false;
-function start(){if(cpuNow()&&A.S.tickets<=0)return;if(A.needsGoldTix(def.id)&&A.S.goldTix<=0)return;if(A.S.intro&&state==='menu'){intro();return}run()}
+function start(){if(tixNow()&&A.S.tickets<=0)return;if(A.needsGoldTix(def.id)&&A.S.goldTix<=0)return;if(A.S.intro&&state==='menu'){intro();return}run()}
 function run(){if(A.needsGoldTix(def.id)){if(A.S.goldTix<=0){A.open(def.id,true);return}A.S.goldTix--;A.save();A.renderAll&&A.renderAll()}
-  if(cpuNow()){if(A.S.tickets<=0){A.open(def.id,true);return}A.S.tickets--;curBid=A.seq?0:Math.min(A.S.bid[def.id]||0,A.S.gold);paid=true;A.save();A.renderAll&&A.renderAll()}else{curBid=0;paid=false}
+  if(cpuNow()){if(A.tixOn()){if(A.S.tickets<=0){A.open(def.id,true);return}A.S.tickets--}curBid=A.seq?0:Math.min(A.S.bid[def.id]||0,A.S.gold);paid=true;A.save();A.renderAll&&A.renderAll()}else{curBid=0;paid=false}
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();resize();clearKeys();A.curId=def.id;inst=def.create(env);ov.hidden=true;state='play';acc=0;mathReset();last=performance.now();renderHud(true);cv.focus&&cv.focus();A.music('play')}
 function close(){clearTimeout(introT);state='idle';inst=null;def=null;A.seq=null;clearKeys();play.hidden=true;hub.hidden=false;A.music('hub');A.refreshHub&&A.refreshHub()}
 $('back').onclick=()=>{if(state==='play'){pause();return}close()};
@@ -140,8 +141,8 @@ function finish(r){
     nb=!r.noBest&&r.score>prev;if(nb)A.S.best[def.id]=r.score;
     lvl=A.gainXP(20+([0,30,15,5][r.place]||0)+Math.min(60,Math.round(gold/2))+(nb?10:0));
     if(paid&&curBid>0){if(r.place===1){const pot=curBid*3;A.S.gold+=pot;gold+=pot;r.lines=[...(r.lines||[]),`&#128176; You won the pot: +${pot} gold!`]}else r.lines=[...(r.lines||[]),`&#128176; No pot this time, but you keep your ${curBid} gold.`]}
-    if(!paid&&!two){A.S.tickets+=5;r.lines=[...(r.lines||[]),`&#127915; +5 tickets (you have ${A.S.tickets}) for games against CPUs`]}
-    if(paid)r.lines=[...(r.lines||[]),`&#127915; Tickets left: ${A.S.tickets}`];
+    if(A.tixOn()){if(!paid){A.S.tickets+=5;r.lines=[...(r.lines||[]),`&#127915; +5 tickets (you have ${A.S.tickets}) for games against CPUs`]}else r.lines=[...(r.lines||[]),`&#127915; Tickets left: ${A.S.tickets}`];
+      A.S.gold+=50;gold+=50;r.lines=[...(r.lines||[]),'&#127915; Tickets are on: +50 bonus gold!']}
     extra=A.afterGame({game:def.id,place:r.place,score:r.score,gold,nb,cpu:cpuG});
     troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared,cup:r.cup});
     if(cpuG&&!A.seq){const adj=A.adjustSkill(def.id,r.place);if(adj&&adj.to!==adj.from)r.lines=[...(r.lines||[]),adj.to>adj.from?`&#9650; The CPUs will be a bit harder next time (${A.skillName(adj.to)})`:`&#9660; The CPUs will be a bit easier next time (${A.skillName(adj.to)})`]}
