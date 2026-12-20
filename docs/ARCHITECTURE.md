@@ -8,14 +8,14 @@ This document describes how the Harbour Arcade code is put together: the files, 
 - Everything hangs off one global, `window.Arcade` (called `A` inside every file). Each file is an IIFE that reads from and adds to `A`.
 - All drawing is done on `<canvas>` with the 2D context. All sound is generated with Web Audio at run time (no audio files).
 - Progress is a single JSON object kept in `localStorage` under `harbour-arcade-v1`.
-- 79 games live in `js/games/*.js`, one per file, each calling `Arcade.register({...})`. The original Tide Climb runs unchanged in an iframe from `classic/index.html`.
+- 81 games live in `js/games/*.js`, one per file, each calling `Arcade.register({...})`. The original Tide Climb runs unchanged in an iframe from `classic/index.html`.
 
 ```
 index.html ─┬─ css/arcade.css
             ├─ js/core.js       state, save, catalogue data, drawing helpers, CPU tuning, powers, trophies, levels
             ├─ js/quiz.js       question banks and quiz UI helpers
             ├─ js/theme.js      arcade themes (names, colours, per-game recolour)
-            ├─ js/games/*.js    79 games, each Arcade.register({...})
+            ├─ js/games/*.js    81 games, each Arcade.register({...})
             ├─ js/extras.js     sound/music, daily challenge, quests, chests, pet levels, home data, after-game rewards
             ├─ js/shell.js      the game runner
             ├─ js/hub.js        the arcade screen, shop, trophies screen
@@ -47,6 +47,7 @@ Scripts load in the order listed in `index.html`, and the order matters:
 | `#home` | `home.js` | The player's room and house picker |
 | `#play` | `shell.js` | The game canvas `#cv`, overlay card `#ov/#card`, HUD `#stats`, on-screen pads `#pad` / `#pad2` |
 | `#classic` | `hub.js` | The iframe for Tide Climb classic |
+| `#bgonline` | `hub.js` | The iframe for Blast Grid online (the live standalone Blast Grid site, which has the online lobby) |
 | `#modal` | `hub.js`, `theme.js` | Shared modal (theme picker, chest opening) |
 
 ## Save data (`A.S`)
@@ -181,7 +182,7 @@ One shared module in `core.js` handles every upgrade that affects opponents or h
 
 ## Other systems
 
-- **Hub (`hub.js`)**: builds the game list from `A.games` (skipping `hidden`), adds Tide Climb classic last, handles search, filters (All, Favourites, Vs CPUs, On my own, 2 players), groups of 12, the shop panes, the trophies screen and the gold purse animation.
+- **Hub (`hub.js`)**: builds the game list from `A.games` (skipping `hidden`), adds Tide Climb classic and Blast Grid online last (both open in a frame instead of the game runner), handles search, filters (All, Favourites, Vs CPUs, On my own, 2 players), groups of 12, the shop panes, the trophies screen and the gold purse animation.
 - **Harbour (`explore.js`)**: a small hand-written 3D renderer (perspective camera behind the climber, flat-shaded boxes drawn in painter's order) for the arcade screen. Walk the dock, board any sailboat, sail to four islands, fight optional enemies, and find three secret chests a day. Gold from exploring is capped per day.
 - **Home (`home.js`)**: a tap-to-place room editor. Furniture, walls and floors come from `A.HOME` in `extras.js`; each house keeps its own room layout.
 - **Themes (`theme.js`)**: `A.THEMES` changes the arcade name, page colours (`data-skin` on `:root`), harbour sky and sea, swaps words in game names, and applies a CSS filter to games that are not `themed`.

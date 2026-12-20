@@ -74,15 +74,15 @@ let gf='all',NG=1;const GS=12;
 function renderGames(){
   const daily=A.dailyInfo().game.id,fav=S.fav;
   const list=A.games.filter(g=>!g.hidden).map(g=>({id:g.id,name:g.name,tag:g.tag,best:S.best[g.id]?'\u{1F3C5} Best: '+g.fmt(S.best[g.id]):'Not played yet',thumb:g.thumb,cpu:A.CPU_GAMES.includes(g.id),two:!!g.twoP}));
-  list.push({id:'blastgrid',name:'Blast Grid',tag:'Bomb battle in a grid maze for up to 4 players: vs CPUs, a friend on one keyboard, or online. No gold, just for fun.',best:'Party game',thumb:blastThumb,cpu:true,two:true});
   list.push({id:'classic',name:'Tide Climb classic',tag:'The original: falling containers and a rising tide. No gold, just bragging rights.',best:'Original game',thumb:classicThumb});
+  list.push({id:'blastonline',name:'Blast Grid online',tag:'Blast Grid with friends on other devices: host a room and share the link. Needs the internet; no gold.',best:'Online play',thumb:blastOnlineThumb});
   list.forEach((g,i)=>g.grp=Math.floor(i/GS)+1);NG=Math.ceil(list.length/GS);if(!(S.grp>=1&&S.grp<=NG))S.grp=1;
   $('ggrp').innerHTML=Array.from({length:NG},(_,i)=>`<button data-grp="${i+1}">Group ${i+1}</button>`).join('');for(const b of $('ggrp').children)b.onclick=()=>{S.grp=+b.dataset.grp;A.save();A.sfx('click');$('gsearch').value='';gf='all';filterGames()};
   list.sort((a,b)=>(fav.includes(b.id)-fav.includes(a.id)));
   $('glist').innerHTML=list.map(g=>`<div class="gwrap" data-g="${g.id}" data-n="${A.esc((g.name+' '+g.tag).toLowerCase())}" data-grp="${g.grp}" data-cpu="${g.cpu?1:0}" data-two="${g.two?1:0}"><button class="gcard" data-g="${g.id}"><canvas></canvas><div><b>${g.name}</b><span>${g.tag}</span><small>${A.esc(g.best)}</small>${g.id===daily?'<small class="dbadge">☀ Today’s challenge</small>':''}${g.two?'<small class="dbadge two">2 players</small>':''}<small class="dbadge grp">Group ${g.grp}</small></div></button><button class="star" data-fav="${g.id}" aria-pressed="${fav.includes(g.id)}" aria-label="${fav.includes(g.id)?'Remove from':'Add to'} favourites">${fav.includes(g.id)?'★':'☆'}</button></div>`).join('');
   [...$('glist').children].forEach((w,i)=>{const b=w.querySelector('.gcard'),cv=b.querySelector('canvas'),r=cv.getBoundingClientRect(),cw=r.width||120,ch=r.height||86,d=fitCanvas(cv,cw,ch),c=cv.getContext('2d');
     c.setTransform(d*cw/120,0,0,d*ch/86,0,0);try{list[i].thumb(c,120,86);A.gloss(c,120,86)}catch(e){}
-    b.onclick=()=>b.dataset.g==='classic'?openClassic():b.dataset.g==='blastgrid'?openFrame('blastgrid/index.html','Blast Grid'):A.open(b.dataset.g)});
+    b.onclick=()=>b.dataset.g==='classic'?openClassic():b.dataset.g==='blastonline'?openBlastOnline():A.open(b.dataset.g)});
   for(const st of $('glist').querySelectorAll('.star'))st.onclick=()=>{const id=st.dataset.fav,i=S.fav.indexOf(id);if(i>=0)S.fav.splice(i,1);else S.fav.push(id);A.save();A.sfx('click');renderGames()};
   filterGames()}
 function filterGames(){const q=$('gsearch').value.trim().toLowerCase();let n=0;const byGrp=!q&&gf==='all',found=new Set();
@@ -95,9 +95,6 @@ function filterGames(){const q=$('gsearch').value.trim().toLowerCase();let n=0;c
   const none=$('gnone');none.hidden=n>0;none.textContent=gf==='fav'&&!q?'No favourites yet. Tap the ☆ star on a game to add it here.':'No games match. Try another word.'}
 $('gsearch').addEventListener('input',filterGames);
 for(const b of $('gfilt').children)b.onclick=()=>{gf=b.dataset.f;filterGames()};
-function blastThumb(c,w,h){c.fillStyle='#3f8f3a';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=14)for(let x=0;x<w;x+=14){const wall=(x/14%2===1)&&(y/14%2===1);c.fillStyle=wall?'#5c6874':((x+y)/14%2?'#4c9a45':'#55a64d');c.fillRect(x,y,14,14);if(wall){c.fillStyle='#ffffff33';c.fillRect(x,y,14,3)}}
-  c.fillStyle='#a8703a';for(const [x,y] of[[28,0],[84,28],[0,56],[98,70]]){c.fillRect(x+1,y+1,12,12)}c.fillStyle='#ffc93c';c.fillRect(56,28,14,4);c.fillRect(60,14,6,32);c.fillStyle='#ff7a2c';c.fillRect(58,30,10,2);
-  c.fillStyle='#14303a';c.beginPath();c.arc(35,49,7,0,7);c.fill();c.fillStyle='#ff5a6e';c.fillRect(36,39,3,4);c.save();c.translate(92,52);A.drawAvatar(c,{body:'#4f8fe8',hat:'cap'},1,0,false);c.restore()}
 function classicThumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffb07a');g.addColorStop(1,'#ffe2b0');c.fillStyle=g;c.fillRect(0,0,w,h);
   A.drawCrate(c,{x:20,y:40,w:40,h:22,c:'#33415c'});A.drawCrate(c,{x:66,y:8,w:34,h:20,c:'#c8553d'});c.fillStyle='#00000018';c.fillRect(66,28,34,60);
   c.fillStyle='#1f6f80d9';c.fillRect(0,64,w,30);c.strokeStyle='#d9f4f2';c.lineWidth=2;c.beginPath();for(let x=0;x<=w;x+=6)c.lineTo(x,64+Math.sin(x*.15)*2);c.stroke();
@@ -167,6 +164,13 @@ $('trogo').onclick=$('trophd').onclick=openTrophies;
 $('tback').onclick=()=>{$('troph').hidden=true;$('hub').hidden=false;renderAll()};
 function openFrame(src,title){$('hub').hidden=true;$('classic').hidden=false;$('ctitle').textContent=title;$('cframe').title=title;$('cframe').src=src;A.music&&A.music('play');setTimeout(()=>$('cframe').focus(),300)}
 function openClassic(){openFrame('classic/index.html?pad='+(S.pad?1:0),'Tide Climb classic')}
+// Blast Grid online is the standalone Blast Grid site (it has the online lobby), shown in a frame like Tide Climb classic.
+const BLAST_ONLINE='https://gamesr0ck.github.io/blast-grid/';
+function blastOnlineThumb(c,w,h){const g=A.games&&A.games.find(x=>x.id==='blastgrid');if(g)g.thumb(c,w,h);
+  c.fillStyle='#0e2f3ad9';c.beginPath();c.roundRect(w-40,6,34,30,8);c.fill();c.strokeStyle='#ffc93c';c.lineWidth=2.5;c.lineCap='round';
+  for(const r of[6,11,16]){c.beginPath();c.arc(w-23,30,r,-Math.PI*.8,-Math.PI*.2);c.stroke()}c.fillStyle='#ffc93c';c.beginPath();c.arc(w-23,30,2.5,0,7);c.fill()}
+function openBlastOnline(){$('hub').hidden=true;$('bgonline').hidden=false;$('bgframe').src=BLAST_ONLINE;setTimeout(()=>$('bgframe').focus(),300)}
+$('bgback').onclick=()=>{$('bgframe').src='about:blank';$('bgonline').hidden=true;$('hub').hidden=false;renderAll()};
 $('homego').onclick=$('homehd').onclick=()=>A.openHome&&A.openHome();
 $('cback').onclick=()=>{$('cframe').src='about:blank';A.music&&A.music('hub');$('classic').hidden=true;$('hub').hidden=false;renderAll()};
 
