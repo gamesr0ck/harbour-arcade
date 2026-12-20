@@ -26,6 +26,11 @@ const WL={
   caves:{name:'Deep Dark Caves',sky:['#0e0e1a','#2a2a3a'],far:'#1a1a2a',near:'#121220',ground:'#1a1a22',edge:'#3a3a4a',pil:'rock',pc:['#3a3a4a','#26263a','#5a5a6a'],c:'#9a8aff'},
   light:{name:'Temple of Light',sky:['#fff3c0','#ffffff'],far:'#f2e2a0',near:'#e4cf80',ground:'#f0e0a0',edge:'#d9b960',pil:'tower',pc:['#fff6dc','#e4d6a8','#ffffff'],c:'#ffe14a'},
   ruins:{name:'Restless Ruins',sky:['#9a8a6a','#e4d9b9'],far:'#8a7a5a',near:'#6a5a40',ground:'#7a6a4a',edge:'#5a4a30',pil:'rock',pc:['#a89a7a','#86785a','#c9bb9a'],c:'#ffb21f'},
+  flatfrost:{name:'Flatfrost',sky:['#bfe0f6','#ffffff'],far:'#dbeaf6',near:'#b9d6ea',ground:'#f4f9ff',edge:'#a9cfe8',pil:'ice',pc:['#d9f2ff','#9ad0f0','#ffffff'],c:'#ff5ad8'},
+  penumbra:{name:'The Penumbra',sky:['#0a0614','#2a1a3a'],far:'#1a1028',near:'#120a1e',ground:'#160c22',edge:'#5a3a8a',pil:'rock',pc:['#2a1a3a','#1a1028','#4a3a6a'],c:'#fff3b0'},
+  trellis:{name:'Forest of Trellis',sky:['#9ad0a9','#eaf6dc'],far:'#3f7a4a',near:'#2c5e3a',ground:'#3e6a2e',edge:'#2e5422',pil:'tree',pc:['#6a4a2a','#4a321c','#3f8a3e'],c:'#c58bff'},
+  tower:{name:'Fallen Wizard\'s Tower',sky:['#5a4a6a','#c9b9d9'],far:'#4a3e5a',near:'#352c44',ground:'#4a4250',edge:'#2e2836',pil:'tower',pc:['#6a5e7a','#4a4058','#8a7e9a'],c:'#c58bff'},
+  camp:{name:'Camp Elsewhere',sky:['#f2b97a','#ffe9c0'],far:'#5a8a5a',near:'#3e6a42',ground:'#5a8a3a',edge:'#46702e',pil:'tree',pc:['#7a5532','#5c3f24','#4f9a4a'],c:'#ffd34a'},
   portal:{name:'Elsewhere',sky:['#3a1a5a','#ff9ad8'],far:'#5a2a7a',near:'#3a1a5a',ground:'#2a1a40',edge:'#c58bff',pil:'ice',pc:['#c58bff','#9a5ad9','#ffd9ff'],c:'#c58bff'}};
 const RUSKIN={a:'#b8252e',b:'#8a1a22',c:'#e8414a',d:'#ffd0b0',e:'#9a1f27',f:'#d9343a',g:'#ff6a5a',s:'#ffd34a'};
 const CINDER={a:'#c8601f',b:'#9a4515',c:'#ff8a3a',d:'#ffe0b0',e:'#a84f18',f:'#ef7a2a',g:'#ffb06a',s:'#ffe14a'};
@@ -43,7 +48,18 @@ const GHOSTP={a:'#7a9a8a',b:'#5a7a6a',c:'#b9d9c9',d:'#e4fff0',e:'#6a8a7a',f:'#9a
 const STONE={a:'#6a5a40',b:'#4a3e2a',c:'#9a8a6a',d:'#ffd34a',e:'#5a4a30',f:'#86785a',g:'#a89a7a',s:'#ffb21f'};
 const NIGHTP={a:'#1a1a3a',b:'#10102a',c:'#3a3a6a',d:'#d9e8ff',e:'#16163a',f:'#2a2a5a',g:'#4a4a8a',s:'#d9e8ff'};
 // boss kinds: fire (fireball spreads + meteors), shadow (fans, homing orbs, walls), ice (same as shadow in ice colours)
-const B=(name,pal,hp,kind,line)=>({name,pal,hp,kind,line});
+// Valos is an evil wizard (not a dragon): hooded robe on a floating lava rock, fire staff
+function drawWizard(c,x,y,k,t,hurt,cast){c.save();c.translate(x,y+Math.sin(t*2)*4*k/1.9);c.scale(k,k);
+  c.fillStyle='#3a2020';c.beginPath();c.moveTo(-22,14);c.lineTo(22,14);c.lineTo(12,26);c.lineTo(-10,28);c.closePath();c.fill();
+  c.fillStyle='#ff5a1f';for(let i=-2;i<=2;i++){c.beginPath();c.arc(i*8,22+Math.sin(t*6+i)*2,2.2,0,7);c.fill()}
+  c.fillStyle=hurt?'#ff8a5a':'#2a1424';c.beginPath();c.moveTo(-14,14);c.quadraticCurveTo(-12,-10,0,-22);c.quadraticCurveTo(12,-10,14,14);c.closePath();c.fill();
+  c.strokeStyle='#ff7a3a';c.lineWidth=1.5;c.beginPath();c.moveTo(-14,14);c.lineTo(14,14);c.stroke();c.beginPath();c.moveTo(0,-6);c.lineTo(0,14);c.stroke();
+  c.fillStyle='#1a0c16';c.beginPath();c.arc(0,-16,8,0,7);c.fill();
+  c.fillStyle='#ffb21f';c.beginPath();c.arc(-3,-16,1.6,0,7);c.arc(3,-16,1.6,0,7);c.fill();
+  c.strokeStyle='#5a3a2a';c.lineWidth=2.2;c.beginPath();c.moveTo(-16,16);c.lineTo(-20,-24);c.stroke();
+  const r=cast?7:5;c.fillStyle='#ff5a1f';c.beginPath();c.arc(-20,-27,r,0,7);c.fill();c.fillStyle='#ffe07a';c.beginPath();c.arc(-20,-27,r*.5,0,7);c.fill();
+  c.restore()}
+const B=(name,pal,hp,kind,line,wiz)=>({name,pal,hp,kind,line,wiz});
 const BOOKS=[
  {t:'1 The Coldfire Curse',lands:['castle','woods','crestwood','coldfire','coldfire'],stones:['Royal map','Healing herb','Crestwood fire stone','Coldfire key','Coldfire cure'],
   talk:[['Cinder','Ruskin! My father has the coldfire curse. Will you help me find the cure?'],['Prince Lucas','The old map says the cure is past the woods. Let\'s go!'],['Groth','I\'m Cinder\'s cousin, Groth. I\'m coming too!'],['Cinder','It\'s so cold up here. Stay close, the curse is strong.'],['Prince Lucas','There it is, the Coldfire Wyrm guards the cure!']],
@@ -51,39 +67,39 @@ const BOOKS=[
  {t:'2 Shadow Hills',lands:['castle','crestwood','shadow','shadow','shadow'],stones:['Firestorm warning','Crestwood lava rock','Enchanted lava rock','Enchanted lava rock','Enchanted lava rock'],
   talk:[['Prince Lucas','A firestorm is coming to Wrenly! Only enchanted lava rocks can stop it.'],['Cinder','The lava rocks come from Crestwood, my island home.'],['Villinelle','The Shadow Hills dragons keep the enchanted rocks. Be careful.'],['Groth','Someone stole the rocks! Look, a thief!'],['Cinder','Get them back before the firestorm hits!']],
   bosses:[B('Shadow Hills Thief',NIGHTP,26,'shadow','These rocks are mine now!')],end:['Prince Lucas','The firestorm is over! The Shadow Hills dragons say thank you.']},
- {t:'3 Night Hunt',lands:['castle','woods','night','night','night'],stones:['Lantern','Moon feather','Night berry','Star stone','Moon pearl'],
-  talk:[['Prince Lucas','Something is hunting in the woods at night. Let\'s find out what!'],['Groth','I can\'t see a thing. Light the way with your fire!'],['Cinder','Shh! Did you hear that?'],['Carron','The Night Stalker only comes out under the full moon.'],['Prince Lucas','There it is! Watch its glowing eyes!']],
-  bosses:[B('Night Stalker',NIGHTP,28,'shadow','You cannot hunt the hunter!')],end:['Carron','The woods are safe at night again. Well flown!']},
- {t:'4 Ghost Island',lands:['castle','frozen','ghost','ghost','ghost'],stones:['Ship\'s bell','Ghost lantern','Old compass','Spirit shell','Ghost crown'],
-  talk:[['Prince Lucas','Sailors say a ghost island appears in the fog. Let\'s explore it!'],['Cinder','The sea is getting cold and misty.'],['Groth','I don\'t believe in ghosts... do you?'],['Villinelle','The island\'s spirits are restless. Free them!'],['Cinder','The Ghost Dragon! Fire will light it up!']],
-  bosses:[B('Ghost Dragon',GHOSTP,28,'shadow','Leave my island... forever!')],end:['Villinelle','The spirits are free and the fog is lifting. Brave work!']},
- {t:'5 Inferno New Year',lands:['castle','woods','fireworks','fireworks','lava'],stones:['Party invite','Firework rocket','Golden spark','New Year bell','Inferno heart'],
-  talk:[['Prince Lucas','It\'s New Year in Wrenly! Let\'s get the fireworks ready.'],['Groth','Whoa, those fireworks are flying the wrong way!'],['Cinder','Someone is turning the party into an inferno!'],['Carron','The sparks are coming from the volcano!'],['Prince Lucas','The Inferno Dragon! Stop it before midnight!']],
-  bosses:[B('Inferno Dragon',VALOS,30,'fire','No party for Wrenly this year!')],end:['Prince Lucas','Happy New Year, Ruskin! Best fireworks ever!']},
- {t:'6 Ice Dragon',lands:['castle','coldfire','frozen','frozen','coldfire'],stones:['Snow globe','Ice feather','Frozen tear','Icicle crown','Heart of ice'],
-  talk:[['Prince Lucas','Snow in summer? Something is freezing Wrenly!'],['Cinder','My fire is getting weak. It\'s so cold!'],['Groth','The whole sea is frozen solid!'],['Carron','An ice dragon lives in the north. Maybe it\'s lonely, not mean.'],['Cinder','Here it comes, the Ice Dragon!']],
-  bosses:[B('Ice Dragon',FROST,32,'ice','Everything will be ice!')],end:['Carron','The Ice Dragon calmed down, and summer is back!']},
- {t:'7 Cinder\'s Flame',lands:['crestwood','woods','shadow','crestwood','lava'],stones:['Cinder\'s ember','Spark of hope','Flame seed','Crestwood torch','Cinder\'s flame'],
-  talk:[['Cinder','Ruskin... my flame is gone! I can\'t breathe fire!'],['Groth','We\'ll get it back, cousin. I promise!'],['Villinelle','A Flame Thief took it. Follow the trail of sparks.'],['Prince Lucas','The sparks lead back to Crestwood!'],['Groth','There\'s the Flame Thief! Get Cinder\'s flame back!']],
-  bosses:[B('Flame Thief',VALOS,30,'fire','This flame is mine!')],end:['Cinder','My flame is back! Thank you, Ruskin!']},
- {t:'8 The Shattered Shore',lands:['castle','shore','shore','frozen','shore'],stones:['Broken shell','Sea glass','Tide stone','Coral key','Ocean pearl'],
-  talk:[['Prince Lucas','The shore cracked into pieces after a giant wave!'],['Cinder','Look at all the broken cliffs!'],['Groth','Something big is moving under the water.'],['Carron','The sea serpent wakes up when the tide stone is lost.'],['Prince Lucas','The Sea Serpent! Put the pearl back and calm the sea!']],
-  bosses:[B('Sea Serpent',FROST,32,'ice','The shore belongs to the sea!')],end:['Carron','The waves are calm and the shore is safe again.']},
- {t:'9 Legion of Lava',lands:['castle','crestwood','shadow','lava','lava'],stones:['Spy report','Lava map','Legion badge','Fortress key','Scarlet flame'],
-  talk:[['Prince Lucas','The Legion of Lava is scaring everyone in Wrenly.'],['Cinder','People are blaming the Crestwood dragons. It isn\'t us!'],['Groth','The Legion has a hideout in the hills.'],['Carron','Their leader is Valos. He is very strong.'],['Villinelle','Only the scarlet dragon can stop Valos!']],
-  bosses:[B('Valos',VALOS,34,'fire','Scarlet dragon! The Legion of Lava will rule Wrenly!')],end:['Prince Lucas','Valos is running away! The Legion is beaten for now.']},
+ {t:'3 Night Hunt',lands:['castle','crestwood','night','night','night'],stones:['Hunt list','Silver acorn','Owl feather','Glow mushroom','Night Hunt prize'],
+  talk:[['Prince Lucas','The Night Hunt is starting! Find everything on the list to prove you\'re brave.'],['Cinder','The hunt is in Crestwood, my home. I know the way!'],['Groth','I\'m going to win this hunt. Race you, Ruskin!'],['Cinder','Wait... did someone just open something old and dark?'],['Prince Lucas','A ghost dragon got loose! The hunt just got scary!']],
+  bosses:[B('Ghost Dragon',GHOSTP,28,'shadow','Who woke me from the dark?')],end:['Prince Lucas','You found every prize AND stopped the ghost dragon. Bravest dragon of the Night Hunt!']},
+ {t:'4 Ghost Island',lands:['castle','crestwood','ghost','ghost','ghost'],stones:['Camping tent','Camp lantern','Basilisk baby','Basilisk baby','Spirit bell'],
+  talk:[['Prince Lucas','Camping trip! Four dragons on Ghost Island. What could go wrong?'],['Groth','Ghost Island? I\'m not scared... much.'],['Cinder','Look, a basilisk! She lost her babies. Let\'s help her find them!'],['Roke','Strange lights in the fog. This island is haunted!'],['Cinder','The haunting is here! Light it up with fire!']],
+  bosses:[B('Island Haunting',GHOSTP,28,'shadow','Leave my island... forever!')],end:['Cinder','The basilisk has her babies back and the ghosts are gone. Best camping trip ever!']},
+ {t:'5 Inferno New Year',lands:['castle','woods','fireworks','fireworks','lava'],stones:['Pie for the king','Pie crumb clue','Curse clue','Cure spice','New Year bell'],
+  talk:[['Prince Lucas','Happy New Year! Please fly this pie to the king, Ruskin.'],['Groth','That pie smells funny... and it\'s glowing!'],['Cinder','The pie is cursed! We have to break the curse before midnight.'],['Carron','Each challenge brings you closer to breaking the curse.'],['Prince Lucas','The curse is turning into a fire beast! Stop it!']],
+  bosses:[B('Pie Curse Inferno',VALOS,30,'fire','No New Year for Wrenly!')],end:['Prince Lucas','The curse is broken and the king is safe. Happy New Year, Ruskin!']},
+ {t:'6 Ice Dragon',lands:['castle','coldfire','flatfrost','flatfrost','coldfire'],stones:['Festival ticket','Ice flower','Healing frost','Puzzle piece','Ice dragon cure'],
+  talk:[['Prince Lucas','The Winter Festival in Flatfrost! Let\'s go have fun!'],['Cinder','Oh no, the ancient ice dragon is sick! We have to help her.'],['Groth','Somebody made her sick on purpose. That\'s a sinister plot!'],['Carron','She gave us a piece of the puzzle. Dark forces are plotting against dragons.'],['Prince Lucas','There\'s the spy who made her sick! Stop him!']],
+  bosses:[B('Dark Forces Spy',NIGHTP,30,'shadow','You will never stop the dark forces!')],end:['Cinder','The ice dragon is well again, and we found a clue about the dark forces!']},
+ {t:'7 Cinder\'s Flame',lands:['crestwood','woods','shadow','crestwood','lava'],stones:['Cinder\'s ember','Old family tale','Secret letter','Crestwood torch','Cinder\'s true flame'],
+  talk:[['Cinder','Ruskin, I want to know the truth about my past. Will you come?'],['Groth','A powerful curse is on Cinder. We have to free her!'],['Villinelle','Your destiny is bigger than you know, little Cinder.'],['Roke','Friends stick together, no matter what.'],['Groth','The curse is taking shape! Fight it!']],
+  bosses:[B('Cinder\'s Curse',SHADOWROT,30,'shadow','Cinder belongs to the shadows!')],end:['Cinder','The curse is gone and I know who I am now. Thank you, friends!']},
+ {t:'8 The Shattered Shore',lands:['castle','crestwood','shore','shore','shore'],stones:['Villinelle\'s feather','Sea glass','Witch-Dragon map','Spirit key','Villinelle found'],
+  talk:[['Prince Lucas','Villinelle is missing! We have to find her.'],['Roke','Ruskin, Cinder, Groth, and me. Four dragons, one search.'],['Cinder','The Shattered Shore! It\'s the door to the dragon After Realm.'],['Groth','Is Villinelle a friend... or an enemy? Nobody knows!'],['Roke','Something guards the way to the After Realm!']],
+  bosses:[B('After Realm Guardian',GHOSTP,32,'ice','No living dragon may pass!')],end:['Villinelle','You found me, young dragons. Friend or foe? Today, a friend.']},
+ {t:'9 Legion of Lava',lands:['castle','crestwood','crestwood','lava','lava'],stones:['Spy report','Lava map','Legion badge','Fortress key','Scarlet flame'],
+  talk:[['Prince Lucas','The Legion of Lava is scaring Wrenly. We have to split up!'],['Groth','Cinder went to find the truth about Villinelle. It\'s up to us now!'],['Roke','Valos is an evil wizard. He wants to destroy all dragons!'],['Carron','He makes lava beasts from the fiery depths of Crestwood.'],['Prince Lucas','A lava beast! And Valos is right behind it!']],
+  bosses:[B('Lava Beast',VALOS,22,'fire','ROOOAR!'),B('Valos',VALOS,34,'fire','Scarlet dragon! My Legion of Lava will scorch Wrenly!',1)],end:['Prince Lucas','Valos is running away! The Legion is beaten for now.']},
  {t:'10 Out of Darkness',lands:['castle','crestwood','shadow','coldfire','lava'],stones:['Royal shield stone','Crestwood lava rock','Enchanted lava rock','Coldfire cure crystal','Scarlet dragon flame'],
-  talk:[['Prince Lucas','War is coming! Wrenly needs us, Ruskin.'],['Cinder','This is my home, Crestwood. We have to protect it!'],['Groth','The Shadow Hills dragons will fight with us!'],['Carron','Valos is turning neighbours against each other.'],['Villinelle','Valos and the Legion of Lava wait ahead. Only the scarlet dragon can stop him!']],
-  bosses:[B('Valos',VALOS,30,'fire','Scarlet dragon! The Legion of Lava will rule Wrenly!'),B('Shadowrot',SHADOWROT,44,'shadow','Valos was only my servant. Now face the shadow, little scarlet dragon!')],end:['Prince Lucas','You did it, Ruskin! The shadow is gone and Wrenly is safe!']},
- {t:'11 The Dead of Light',lands:['castle','caves','light','light','light'],stones:['Last candle','Glow crystal','Sun mirror','Light key','Heart of light'],
-  talk:[['Prince Lucas','All the lights in Wrenly are going out!'],['Groth','It\'s so dark in these caves!'],['Cinder','The Temple of Light! This is where light comes from.'],['Villinelle','The Light Eater is gobbling up the light.'],['Prince Lucas','Shine your fire, Ruskin, and stop the Light Eater!']],
-  bosses:[B('Light Eater',SHADOWROT,34,'shadow','Darkness forever!')],end:['Villinelle','The light is back in every window of Wrenly!']},
- {t:'12 Restless Ruins',lands:['castle','woods','ruins','ruins','ruins'],stones:['Old scroll','Ruin key','Ancient rune','Stone dragon eye','Ruin heart'],
-  talk:[['Prince Lucas','The old ruins are shaking. Something is waking up!'],['Groth','I found an ancient scroll in the woods!'],['Carron','These ruins are older than Wrenly itself.'],['Cinder','The stones are moving by themselves!'],['Prince Lucas','A Stone Dragon! Aim for the glowing eye!']],
-  bosses:[B('Stone Dragon',STONE,36,'fire','Who wakes me from my sleep?')],end:['Carron','The ruins are quiet again. The Stone Dragon is asleep.']},
- {t:'13 Exit Elsewhere',lands:['castle','caves','portal','portal','portal'],stones:['Strange key','Portal shard','Star map','Elsewhere gem','Way home'],
-  talk:[['Prince Lucas','A glowing door opened in the castle. Where does it go?'],['Cinder','It leads... elsewhere! Hold on tight!'],['Groth','Everything is upside down and purple here!'],['Villinelle','Find the way home before the portal closes!'],['Prince Lucas','Shadowrot is back, and he\'s guarding the way home!']],
-  bosses:[B('Portal Keeper',GHOSTP,28,'ice','No one leaves Elsewhere!'),B('Shadowrot',SHADOWROT,48,'shadow','I am never truly gone, scarlet dragon!')],end:['Prince Lucas','We\'re home! Ruskin, you\'re the best dragon in Wrenly!']}];
+  talk:[['Prince Lucas','War is coming! Wrenly needs us, Ruskin.'],['Cinder','This is my home, Crestwood. We have to protect it!'],['Groth','The Shadow Hills dragons will fight with us!'],['Carron','Valos is turning neighbours against each other, and blaming the Dragons of Crestwood.'],['Villinelle','Valos and the Legion of Lava wait ahead. Only the scarlet dragon can stop him!']],
+  bosses:[B('Valos',VALOS,30,'fire','Scarlet dragon! The Legion of Lava will rule Wrenly!',1),B('ShadowRot',SHADOWROT,44,'shadow','Valos was only my servant. Now face the shadow, little scarlet dragon!')],end:['Prince Lucas','You did it, Ruskin! The shadow is gone and Wrenly is safe!']},
+ {t:'11 The Dead of Light',noRoke:1,lands:['castle','caves','penumbra','penumbra','penumbra'],stones:['Roke\'s scale','Light crystal','Penumbra map','Rescue rope','Roke rescued'],
+  talk:[['Prince Lucas','The war is over, but Roke is still trapped in another realm!'],['Cinder','He\'s in the Penumbra. A monster rules that dark place.'],['Groth','It\'s so dark here! Keep your fire bright.'],['Roke','Ruskin? Is that you? Over here!'],['Cinder','The monster of the Penumbra! Save Roke!']],
+  bosses:[B('Penumbra Monster',SHADOWROT,34,'shadow','No one leaves the Penumbra!')],end:['Roke','You came for me! Thank you, my friends.']},
+ {t:'12 Restless Ruins',lands:['castle','trellis','trellis','tower','tower'],stones:['Trellis map','Tower key','Spell book','Wizard rune','Tower heart'],
+  talk:[['Prince Lucas','A fallen wizard\'s tower is hidden in the forest of Trellis.'],['Groth','The trees in Trellis are so thick!'],['Carron','That tower hides old secrets. Be careful.'],['Cinder','Something sinister is lurking in the shadows!'],['Prince Lucas','The tower\'s lurker is awake! Fight it!']],
+  bosses:[B('Tower Lurker',STONE,36,'shadow','These secrets are mine!')],end:['Carron','The tower\'s secrets are safe, and the ruins are quiet again.']},
+ {t:'13 Exit Elsewhere',lands:['castle','camp','camp','caves','caves'],stones:['Camp badge','Friendship bracelet','Cavern torch','Cave map','Way out'],
+  talk:[['Prince Lucas','Welcome to Camp Elsewhere! Have fun, Ruskin.'],['Groth','Old friends, new friends... camp is a lot!'],['Cinder','Don\'t get lost in the deep, dark cavern.'],['Roke','I hear something in the dark. Creatures from all over Wrenly!'],['Prince Lucas','ShadowRot is back! Find the way out!']],
+  bosses:[B('Cavern Creeper',NIGHTP,28,'shadow','Lost in the dark forever!'),B('ShadowRot',SHADOWROT,48,'shadow','I am never truly gone, scarlet dragon!')],end:['Prince Lucas','We made it out! Ruskin, you\'re the best dragon in Wrenly!']}];
 const JOURNEYS=[['Full journey (5 lands)',5],['Short journey (3 lands)',3]];
 const PACES=[['Gentle',112,150],['Brave',148,128]]; // [label, scroll speed, gap size]
 const LAND_LEN=2300;
@@ -141,7 +157,7 @@ A.register({
   create(env){
     const vh=env.viewH,G=vh-38,st=env.stats;
     const lands=(JOURNEYS[A.opt('srJourney')]||JOURNEYS[0])[1],[,SPEED,GAP]=PACES[A.opt('srPace')]||PACES[0];
-    const manual=A.opt('srMove')!==1,wr=A.opt('srStory')>=1,BK=BOOKS[Math.max(0,A.opt('srStory')-1)]||BOOKS[0],RD=wr?RIDES[A.opt('srDragon')]||RIDES[0]:null,PAL=wr?{RUSKIN,ROKE,GROTH,CINDER}[RD[1]]:EMBER,LUCAS={body:'#3a5ad9',hat:'crown',face:'smile'},total=lands*LAND_LEN,v3=A.opt('srView')===1,AHEAD=v3?380:0;
+    const manual=A.opt('srMove')!==1,wr=A.opt('srStory')>=1,BK=BOOKS[Math.max(0,A.opt('srStory')-1)]||BOOKS[0],RD=wr?(BK.noRoke&&A.opt('srDragon')===1?RIDES[0]:RIDES[A.opt('srDragon')]||RIDES[0]):null,PAL=wr?{RUSKIN,ROKE,GROTH,CINDER}[RD[1]]:EMBER,LUCAS={body:'#3a5ad9',hat:'crown',face:'smile'},total=lands*LAND_LEN,v3=A.opt('srView')===1,AHEAD=v3?380:0;
     const dr={x:84,y:G*.45,vx:0,vy:0,r:15,inv:0,fire:0,cool:0};
     const steer=200*Math.min(1.25,st.speed||1)*(RD?RD[3]:1);
     let d=0,pre=1.3,done=false,endT=-1,cleared=false,hearts=3+(st.hearts||0)+(RD?RD[2]:0),gems=0,crows=0,brambles=0,jewels=0,t=0,shake=0;
@@ -213,7 +229,7 @@ A.register({
       for(const it of items){
         if(it.me){if(!(dr.inv>0&&Math.floor(t*12)%2)){const q=P(dr.x,dr.y);if(q){c.fillStyle='#0003';const sh=P(dr.x,G);if(sh){c.beginPath();c.ellipse(sh.x,sh.y,26*sh.k,7*sh.k,0,0,7);c.fill()}dragonBack(c,q.x,q.y,q.k*.95,dr.vy<-20||pre<=0,dr.fire,PAL)}}continue}
         if(it.pal){const q2=it.pal,q=P(q2.x,q2.y,q2.off*1.4);if(q){dragonBack(c,q.x,q.y,q.k*.65,true,q2.fire,q2.pal,false);c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(q2.name,q.x,q.y-40*q.k)}continue}
-        if(it.boss){const q=P(boss.x,boss.y);if(q){c.save();c.shadowColor=boss.glow;c.shadowBlur=20;dragonBack(c,q.x,q.y,q.k*(boss.big?2.2:1.8),true,boss.cd<.3?1:0,boss.hurt>0?CINDER:boss.pal,false);c.restore();c.fillStyle=boss.glow;c.beginPath();c.arc(q.x-5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.arc(q.x+5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.fill()}continue}
+        if(it.boss){const q=P(boss.x,boss.y);if(q&&boss.wiz){c.save();c.shadowColor=boss.glow;c.shadowBlur=20;drawWizard(c,q.x,q.y-10*q.k,q.k*1.9,t,boss.hurt>0,boss.cd<.3);c.restore()}else if(q){c.save();c.shadowColor=boss.glow;c.shadowBlur=20;dragonBack(c,q.x,q.y,q.k*(boss.big?2.2:1.8),true,boss.cd<.3?1:0,boss.hurt>0?CINDER:boss.pal,false);c.restore();c.fillStyle=boss.glow;c.beginPath();c.arc(q.x-5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.arc(q.x+5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.fill()}continue}
         if(it.es){const q=P(it.es.x,it.es.y);if(q){c.fillStyle=it.es.ice?'#5a9ad8':it.es.shadow?'#3a1f5a':'#ff3a1f';c.beginPath();c.arc(q.x,q.y,9*q.k,0,7);c.fill();c.fillStyle=it.es.ice?'#e4f6ff':it.es.shadow?'#7aff6a':'#ffd27a';c.beginPath();c.arc(q.x,q.y,4.5*q.k,0,7);c.fill()}continue}
         if(it.s){const q=P(it.s.x,it.s.y);if(q){c.fillStyle='#ff6a1f';c.beginPath();c.arc(q.x,q.y,9*q.k,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(q.x,q.y,4.5*q.k,0,7);c.fill()}continue}
         const o=it.o,fade=Math.max(0,Math.min(1,(FAR-(o.x-camX))/180));c.globalAlpha=fade;
@@ -280,7 +296,7 @@ A.register({
           if(q.cd<=0&&(!manual||firedNow)&&obs.some(o=>(o.k==='crow'&&o.x>q.x&&o.x<q.x+260&&Math.abs(o.y-q.y)<40)||(o.k==='bram'&&!o.burn&&o.x>q.x&&o.x<q.x+240&&q.y>o.top&&q.y<o.bot))){shots.push({x:q.x+30,y:q.y-6,t:0,pal:1});q.cd=2.2;q.fire=1}}
         // Valos, leader of the Legion of Lava, waits at the end
         if(wr&&!bossDone&&d>=total-260){d=total-260;
-          if(!boss&&(nextBoss-=dt)<=0){const D=BK.bosses[bossN],sr=D.kind!=='fire';boss={sr,kind:D.kind,name:D.name,x:W-70,y:G*.4,hp:D.hp,max:D.hp,t:0,cd:1.6,hurt:0,pal:D.pal,glow:D.kind==='ice'?'#9ad8ff':D.kind==='fire'?'#ff5a1f':'#7aff6a',big:bossN===BK.bosses.length-1&&BK.bosses.length>1};banner={txt:boss.name+'!',t:2.4};
+          if(!boss&&(nextBoss-=dt)<=0){const D=BK.bosses[bossN],sr=D.kind!=='fire';boss={sr,kind:D.kind,name:D.name,x:W-70,y:G*.4,hp:D.hp,max:D.hp,t:0,cd:1.6,hurt:0,pal:D.pal,glow:D.kind==='ice'?'#9ad8ff':D.kind==='fire'?'#ff5a1f':'#7aff6a',big:bossN===BK.bosses.length-1&&BK.bosses.length>1,wiz:D.wiz};banner={txt:boss.name+'!',t:2.4};
             talk={who:D.name,txt:D.line,t:4.5};A.sfx('boom')}
           if(boss){boss.t+=dt;boss.hurt=Math.max(0,boss.hurt-dt);const mad=boss.hp<boss.max/2;
             boss.y=G*.45+Math.sin(boss.t*(mad?1.8:1.2))*G*.32;if(boss.sr)boss.x=W-70+Math.sin(boss.t*.7)*30;boss.cd-=dt;
@@ -354,7 +370,7 @@ A.register({
         for(const s of shots){c.fillStyle='#ff6a1f';c.beginPath();c.arc(s.x,s.y,8,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(s.x+1,s.y,4,0,7);c.fill()}
         // the dragon
         for(const q of pals){c.save();c.translate(q.x,q.y);c.scale(.68,.68);drawDragon(c,0,0,t+q.off,null,true,q.fire,q.pal);c.restore();c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.lineWidth=3;c.strokeStyle='#0e2f3a';c.strokeText(q.name,q.x,q.y-26);c.fillText(q.name,q.x,q.y-26)}
-        if(boss){const sc=boss.big?2.1:1.8;c.save();c.translate(boss.x,boss.y);c.shadowColor=boss.glow;c.shadowBlur=boss.sr?28:18;c.scale(-sc,sc);drawDragon(c,0,0,t,null,true,boss.cd<.3?1:0,boss.hurt>0?CINDER:boss.pal);c.restore();
+        if(boss&&boss.wiz){c.save();c.shadowColor=boss.glow;c.shadowBlur=24;drawWizard(c,boss.x,boss.y,1.9,t,boss.hurt>0,boss.cd<.3);c.restore()}else if(boss){const sc=boss.big?2.1:1.8;c.save();c.translate(boss.x,boss.y);c.shadowColor=boss.glow;c.shadowBlur=boss.sr?28:18;c.scale(-sc,sc);drawDragon(c,0,0,t,null,true,boss.cd<.3?1:0,boss.hurt>0?CINDER:boss.pal);c.restore();
           c.fillStyle=boss.glow;c.beginPath();c.arc(boss.x-25*sc,boss.y-13*sc,3,0,7);c.fill();if(boss.kind==='shadow'){c.globalAlpha=.25;c.fillStyle='#2a1645';for(let i=0;i<5;i++){c.beginPath();c.arc(boss.x+Math.sin(t*2+i)*40,boss.y+Math.cos(t*1.7+i)*30,20,0,7);c.fill()}c.globalAlpha=1}}
         for(const e of eshots){c.fillStyle=e.ice?'#5a9ad8':e.shadow?'#3a1f5a':'#ff3a1f';c.beginPath();c.arc(e.x,e.y,e.home?10:8,0,7);c.fill();c.fillStyle=e.ice?'#e4f6ff':e.shadow?'#7aff6a':'#ffd27a';c.beginPath();c.arc(e.x,e.y,4,0,7);c.fill()}
         if(!(dr.inv>0&&Math.floor(t*12)%2)){if(wr){c.save();c.translate(dr.x-10,dr.y-4);c.scale(.5,.5);A.drawAvatar(c,LUCAS,1,0,false);c.restore()}drawDragon(c,dr.x,dr.y,t,env.look,dr.vy<-20||pre<=0,dr.fire,PAL)}
