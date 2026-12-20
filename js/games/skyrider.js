@@ -71,10 +71,10 @@ function drawGem(c,x,y,r,col,t){c.save();c.translate(x,y);c.rotate(Math.sin(t*3+
 A.register({
   id:'skyrider',name:'Skyrider Quest',tag:'Fly a little dragon across five lands to find the Queen\'s lost crown jewels.',
   blurb:'A storm has scattered the Queen of Brightvale\'s five crown jewels across the kingdom. Climb onto Ember, the smallest dragon in the royal roost, and fly through meadows, woods, snowy peaks and the sunset sea to the castle. Steer through rock gates, breathe fire on thorny brambles and grumpy storm crows, and grab every gem you can.',
-  how:['Fly up and down with the arrow keys or WASD; left and right to speed up or hang back','Breathe fire with Space (or the Fire button)','Fire clears thorny brambles and storm crows','One crown jewel hides in each land','Bumping into something costs a heart; you have three','Pick the Dragon Kingdom of Wrenly story to ride Ruskin with Prince Lucas. Cinder and Groth fly with you, and Valos and Shadowrot wait at the end'],
+  how:['Hold ▶ to fly forward and ◀ to fly back; ▲ ▼ to fly up and down. You only move when you press (pick "Ember flies by herself" for the old way)','Breathe fire with Space (or the Fire button)','Fire clears thorny brambles and storm crows','One crown jewel hides in each land','Bumping into something costs a heart; you have three','Pick the Dragon Kingdom of Wrenly story to ride Ruskin with Prince Lucas. Cinder and Groth fly with you, and Valos and Shadowrot wait at the end'],
   pad:['left','up','down','right','jump'],jumpLabel:'Fire',topdown:true,
   fmt:s=>s+' pts',
-  opts:[{key:'srJourney',label:'Journey',items:JOURNEYS.map(j=>j[0])},{key:'srPace',label:'Flying speed',items:PACES.map(p=>p[0])},{key:'srView',label:'View',items:['2D (side)','3D (behind your dragon)']},{key:'srStory',label:'Story',items:['Brightvale (ride Ember)','Dragon Kingdom of Wrenly (ride Ruskin)']}],
+  opts:[{key:'srJourney',label:'Journey',items:JOURNEYS.map(j=>j[0])},{key:'srPace',label:'Flying speed',items:PACES.map(p=>p[0])},{key:'srView',label:'View',items:['2D (side)','3D (behind your dragon)']},{key:'srMove',label:'Flying',items:['Only when I press ▶','Ember flies by herself']},{key:'srStory',label:'Story',items:['Brightvale (ride Ember)','Dragon Kingdom of Wrenly (ride Ruskin)']}],
   thumb(c,w,h){const L=LANDS[0],g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,L.sky[0]);g.addColorStop(1,L.sky[1]);c.fillStyle=g;c.fillRect(0,0,w,h);
     c.fillStyle=L.near;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=8)c.lineTo(x,h-14-Math.sin(x*.06)*6);c.lineTo(w,h);c.fill();
     c.fillStyle=L.pc[0];c.fillRect(w-34,0,22,h*.28);c.fillRect(w-34,h*.72,22,h);c.fillStyle=L.pc[2];c.fillRect(w-36,h*.28-6,26,6);c.fillRect(w-36,h*.72,26,6);
@@ -84,7 +84,7 @@ A.register({
   create(env){
     const vh=env.viewH,G=vh-38,st=env.stats;
     const lands=(JOURNEYS[A.opt('srJourney')]||JOURNEYS[0])[1],[,SPEED,GAP]=PACES[A.opt('srPace')]||PACES[0];
-    const wr=A.opt('srStory')===1,PAL=wr?RUSKIN:EMBER,LUCAS={body:'#3a5ad9',hat:'crown',face:'smile'},total=lands*LAND_LEN,v3=A.opt('srView')===1,AHEAD=v3?380:0;
+    const manual=A.opt('srMove')!==1,wr=A.opt('srStory')===1,PAL=wr?RUSKIN:EMBER,LUCAS={body:'#3a5ad9',hat:'crown',face:'smile'},total=lands*LAND_LEN,v3=A.opt('srView')===1,AHEAD=v3?380:0;
     const dr={x:84,y:G*.45,vx:0,vy:0,r:15,inv:0,fire:0,cool:0};
     const steer=200*Math.min(1.25,st.speed||1);
     let d=0,pre=1.3,done=false,endT=-1,cleared=false,hearts=3+(st.hearts||0),gems=0,crows=0,brambles=0,jewels=0,t=0,shake=0;
@@ -194,15 +194,15 @@ A.register({
         if(done){env.pressed();if((endT-=dt)<=0&&endT>-1){endT=-9;finish()}if(cleared){dr.x+=120*dt;dr.y+=(G*.45-dr.y)*dt*2}return}
         const k=env.keys;
         const ty=(k.down?1:0)-(k.up?1:0),tx=(k.right?1:0)-(k.left?1:0);
-        dr.vy+=(ty*steer-dr.vy)*Math.min(1,dt*9);dr.vx+=(tx*150-dr.vx)*Math.min(1,dt*9);
+        dr.vy+=(ty*steer-dr.vy)*Math.min(1,dt*9);if(manual)dr.vx=0;else dr.vx+=(tx*150-dr.vx)*Math.min(1,dt*9);
         dr.y=A.clamp(dr.y+dr.vy*dt,22,G-18);dr.x=A.clamp(dr.x+dr.vx*dt,34,210);
         dr.inv=Math.max(0,dr.inv-dt);dr.cool-=dt;dr.fire=Math.max(0,dr.fire-dt*4);
-        if(env.pressed()&&dr.cool<=0&&shots.filter(q=>!q.pal).length<3){shots.push({x:dr.x+40,y:dr.y-9,t:0});dr.cool=.28;dr.fire=1;A.sfx('zap')}
-        const before=landAt(d);d+=SPEED*dt;const now=landAt(d);
+        let firedNow=false;if(env.pressed()&&dr.cool<=0&&shots.filter(q=>!q.pal).length<3){shots.push({x:dr.x+40,y:dr.y-9,t:0});dr.cool=.28;dr.fire=1;firedNow=true;A.sfx('zap')}
+        const before=landAt(d),d0=d;d=manual?Math.max(0,d+SPEED*dt*(tx>0?1.25:tx<0?-.7:0)):d+SPEED*dt;const now=landAt(d);
         if(now!==before){banner={txt:L(now).name,t:2.4};A.sfx('level');if(wr)talk={who:T(now)[0],txt:T(now)[1],t:5}}
         if(talk&&(talk.t-=dt)<=0)talk=null;
         if(d>=nextSpawn)spawn();
-        const mv=SPEED*dt;
+        const mv=d-d0;
         for(const o of obs){o.x-=mv;if(o.k==='crow'){o.x-=55*dt;o.ph+=dt*3;o.y=o.y0+Math.sin(o.ph)*o.amp}if(o.burn>0)o.burn-=dt}
         for(const s of shots){s.x+=(SPEED+320)*dt;s.t+=dt;if(Math.random()<.5)parts.push({x:s.x-6,y:s.y+A.rnd(-3,3),vx:-40,vy:A.rnd(-20,20),life:.3,max:.3,c:'#ffb347',r:3})}
         for(const s of shots){if(s.dead)continue;
@@ -219,7 +219,7 @@ A.register({
         obs=obs.filter(o=>!o.dead&&!(o.k==='bram'&&o.burn<0)&&o.x>-80);
         // Cinder and Groth fly beside you and breathe fire at crows and brambles
         for(const q of pals){q.x+=(dr.x-46-q.x)*Math.min(1,dt*3);q.y+=(A.clamp(dr.y+q.off,30,G-30)-q.y)*Math.min(1,dt*2.5);q.cd-=dt;q.fire=Math.max(0,q.fire-dt*4);
-          if(q.cd<=0&&obs.some(o=>(o.k==='crow'&&o.x>q.x&&o.x<q.x+260&&Math.abs(o.y-q.y)<40)||(o.k==='bram'&&!o.burn&&o.x>q.x&&o.x<q.x+240&&q.y>o.top&&q.y<o.bot))){shots.push({x:q.x+30,y:q.y-6,t:0,pal:1});q.cd=2.2;q.fire=1}}
+          if(q.cd<=0&&(!manual||firedNow)&&obs.some(o=>(o.k==='crow'&&o.x>q.x&&o.x<q.x+260&&Math.abs(o.y-q.y)<40)||(o.k==='bram'&&!o.burn&&o.x>q.x&&o.x<q.x+240&&q.y>o.top&&q.y<o.bot))){shots.push({x:q.x+30,y:q.y-6,t:0,pal:1});q.cd=2.2;q.fire=1}}
         // Valos, leader of the Legion of Lava, waits at the end
         if(wr&&!bossDone&&d>=total-260){d=total-260;
           if(!boss&&(nextBoss-=dt)<=0){const sr=bossN===1;boss={sr,name:sr?'Shadowrot':'Valos',x:W-70,y:G*.4,hp:sr?44:30,max:sr?44:30,t:0,cd:1.6,hurt:0,pal:sr?SHADOWROT:VALOS,glow:sr?'#7aff6a':'#ff5a1f'};banner={txt:boss.name+'!',t:2.4};
