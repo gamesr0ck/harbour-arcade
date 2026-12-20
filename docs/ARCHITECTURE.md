@@ -8,14 +8,14 @@ This document describes how the Harbour Arcade code is put together: the files, 
 - Everything hangs off one global, `window.Arcade` (called `A` inside every file). Each file is an IIFE that reads from and adds to `A`.
 - All drawing is done on `<canvas>` with the 2D context. All sound is generated with Web Audio at run time (no audio files).
 - Progress is a single JSON object kept in `localStorage` under `harbour-arcade-v1`.
-- 80 games live in `js/games/*.js`, one per file, each calling `Arcade.register({...})`. The original Tide Climb runs unchanged in an iframe from `classic/index.html`.
+- 81 games live in `js/games/*.js`, one per file, each calling `Arcade.register({...})`. The original Tide Climb runs unchanged in an iframe from `classic/index.html`.
 
 ```
 index.html ─┬─ css/arcade.css
             ├─ js/core.js       state, save, catalogue data, drawing helpers, CPU tuning, powers, trophies, levels
             ├─ js/quiz.js       question banks and quiz UI helpers
             ├─ js/theme.js      arcade themes (names, colours, per-game recolour)
-            ├─ js/games/*.js    80 games, each Arcade.register({...})
+            ├─ js/games/*.js    81 games, each Arcade.register({...})
             ├─ js/extras.js     sound/music, daily challenge, quests, chests, pet levels, home data, after-game rewards
             ├─ js/shell.js      the game runner
             ├─ js/hub.js        the arcade screen, shop, trophies screen
