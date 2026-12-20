@@ -293,6 +293,7 @@ A.TROPHIES=[
   {id:'bolt4',name:'Bolt Runner 4 hero'.replace(' 1 hero',' hero'),desc:'Beat the fortress boss in Bolt Runner 4',gold:120,test:e=>e.game==='bolt4'&&e.cleared},
   {id:'bolt5',name:'Bolt Runner 5 hero'.replace(' 1 hero',' hero'),desc:'Beat the fortress boss in Bolt Runner 5',gold:120,test:e=>e.game==='bolt5'&&e.cleared},
   {id:'maker',name:'Game designer',desc:'Beat a game you made in Game Maker',gold:80,test:()=>(A.S.makerWins||0)>=1},
+  {id:'petduel',name:'Wild Champion',desc:'Beat the Grumblewood King in Spellpaw Duels',gold:100,test:e=>e.game==='petduel'&&e.cleared},
   {id:'stack20',name:'Sandwich Master',desc:'Stack 20 layers in Snack Stack',gold:60,test:e=>e.game==='stack'&&e.score>=20},
   {id:'sinkdock',name:'Dry Feet',desc:'Be the last one standing in Sinking Docks',gold:60,test:e=>e.game==='sinkdock'&&e.place===1},
   {id:'defend',name:'Harbour Defender',desc:'Survive all 12 waves in Harbour Defenders',gold:100,test:e=>e.game==='defend'&&e.cleared},

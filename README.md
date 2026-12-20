@@ -113,6 +113,7 @@ For how the code is organised and why, see [docs/ARCHITECTURE.md](docs/ARCHITECT
 | Snack Stack | Stacker (`stack.js`): drop sliding sandwich layers, overhang falls off, perfect drops grow it back; opt stackMode classic/wobbly/tiny plate; trophy stack20 |
 | Sinking Docks | Last one standing vs 3 CPUs (`sinkdock.js`, CPU game, powers, topdown): 5x6 planks shake then sink (rise again until 60 s; after 75 s all can sink), Hop over water; opt sinkSpeed; trophy sinkdock |
 | Harbour Defenders | Tower defense (`defend.js`, grid taps + pad): 8 build spots, cannon/ice/catapult with 3 levels, 12 waves with Crab Emperor bosses; opt defHard; trophy defend |
+| Spellpaw Duels | Turn-based pet battles (`petduel.js`, quiz): pick Fire/Water/Leaf/Heal, answer a question to cast; 3-right streak = SUPER spell hitting all; 1-3 owned pets attack each turn and earn pet XP; 5 battles + Grumblewood King (changes element); opts quiz + duelPets + duelHard; trophy petduel |
 | Tide Climb classic | The original game, unchanged, in `classic/index.html`. | none |
 | Blast Grid online | The standalone Blast Grid site (`https://gamesr0ck.github.io/blast-grid/`) in a frame, for online play with friends on other devices (host a room, share the link). Needs the internet. | none |
 
