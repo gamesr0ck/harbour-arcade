@@ -44,6 +44,7 @@ A.drawHat=(ctx,hat,dk,face)=>{if(!hat||!/^(pk_|gk_|tk_)/.test(hat))return _dh(ct
   else if(hat==='pk_king'){crown('#fdf8ff',8,'#c58bff');ctx.fillStyle='#fff';ctx.shadowColor='#e4d6f0';ctx.shadowBlur=6;for(const [x,y] of [[-10,-38],[0,-45],[10,-38]]){ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill()}}
   else if(hat==='gk_legend'){const h=(t*60)%360;crown(`hsl(${h},85%,62%)`,7,`hsl(${(h+180)%360},90%,60%)`);ctx.fillStyle='#fff';for(let i=0;i<4;i++){const a=t*3+i*1.6;ctx.globalAlpha=.5+.5*Math.sin(a);star(ctx,Math.cos(a)*14,-36+Math.sin(a)*5,1.8)}}
   else if(hat==='tk_captain'){ctx.fillStyle='#1c1c22';ctx.beginPath();ctx.moveTo(-15,-27);ctx.quadraticCurveTo(0,-46,15,-27);ctx.quadraticCurveTo(0,-32,-15,-27);ctx.fill();ctx.strokeStyle='#ffd34a';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-14,-27.5);ctx.quadraticCurveTo(0,-32,14,-27.5);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-35,3,0,7);ctx.fill();ctx.fillStyle='#1c1c22';ctx.fillRect(-1.5,-35.5,1,1);ctx.fillRect(.6,-35.5,1,1);ctx.fillStyle='#ff4d6d';ctx.beginPath();ctx.moveTo(10,-34);ctx.quadraticCurveTo(18,-44,20,-36);ctx.quadraticCurveTo(16,-38,11,-31);ctx.fill()}
+  else if(m=hat.match(/^tk_t(\d+)/)){const th=A.TRACK_THEMES.find(x=>x.hat===hat);crown(th.col,6,'#fff');ctx.font='9px sans-serif';ctx.textAlign='center';if(!th.emoji){const em=document.createElement('textarea');em.innerHTML=th.icon;th.emoji=em.value}ctx.fillText(th.emoji,0,-30)}
   else if(hat==='tk_astro'){ctx.strokeStyle='#dfe6ff';ctx.lineWidth=2.4;ctx.fillStyle='#7fd3ff30';ctx.beginPath();ctx.arc(0,-16,15,Math.PI*1.05,Math.PI*1.95);ctx.fill();ctx.stroke();ctx.strokeStyle='#bfc8e0';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(6,-29);ctx.lineTo(9,-37);ctx.stroke();ctx.fillStyle=Math.sin(t*6)>0?'#ff4d6d':'#ffd34a';ctx.beginPath();ctx.arc(9,-38,1.8,0,7);ctx.fill()}
   else if(hat==='tk_horns'){for(const sx of [-1,1]){ctx.fillStyle='#f4eadc';ctx.beginPath();ctx.moveTo(sx*4,-26);ctx.quadraticCurveTo(sx*12,-32,sx*9,-41);ctx.quadraticCurveTo(sx*9,-32,sx*9,-26);ctx.closePath();ctx.fill()}ctx.fillStyle='#e8602c';for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*3-1.5,-26);ctx.lineTo(i*3,-30-(2-Math.abs(i)));ctx.lineTo(i*3+1.5,-26);ctx.fill()}}
   else if(hat==='tk_coral'){ctx.strokeStyle='#ff7a8a';ctx.lineWidth=2.2;ctx.lineCap='round';for(const [x,h] of [[-7,8],[-2,12],[3,10],[8,7]]){ctx.beginPath();ctx.moveTo(x,-26);ctx.lineTo(x,-26-h);ctx.moveTo(x,-29-h*.4);ctx.lineTo(x+(x<0?-3:3),-32-h*.5);ctx.stroke()}ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-2,-27,2,0,7);ctx.fill()}
@@ -95,7 +96,31 @@ A.TRACK_THEMES=[
  {name:'Dragon',icon:'&#128009;',col:'#ff7a5a',gold:'dragon gold',hat:'tk_horns',hatName:'Dragon horns',intro:'Raid the dragon hoard (before the dragon wakes up)!'},
  {name:'Ocean',icon:'&#128011;',col:'#3ab0c8',gold:'sunken gold',hat:'tk_coral',hatName:'Coral crown',intro:'Dive deep for sunken treasure!'},
  {name:'Candy',icon:'&#127853;',col:'#ff8fc8',gold:'candy coins',hat:'tk_candy',hatName:'Lollipop crown',intro:'Collect sweet treats in Candy Land!'},
- {name:'Volcano',icon:'&#127755;',col:'#ff5a2a',gold:'lava gold',hat:'tk_volcano',hatName:'Volcano crown',intro:'Grab the treasure before the volcano blows!'}];
+ {name:'Volcano',icon:'&#127755;',col:'#ff5a2a',gold:'lava gold',hat:'tk_volcano',hatName:'Volcano crown',intro:'Grab the treasure before the volcano blows!'},
+ {name:'Jungle',icon:'&#127796;',col:'#3aa85a',gold:'jungle gems',hat:'tk_t0',hatName:'Jungle crown',intro:'Swing through the vines to find lost jungle gems!',gen:1},
+ {name:'Arctic',icon:'&#128039;',col:'#9ad8f0',gold:'frozen coins',hat:'tk_t1',hatName:'Arctic crown',intro:'Slide across the ice with the penguins!',gen:1},
+ {name:'Desert',icon:'&#127964;',col:'#e8b860',gold:'desert gold',hat:'tk_t2',hatName:'Desert crown',intro:'Dig up treasure hidden under the sand dunes!',gen:1},
+ {name:'Robot',icon:'&#129302;',col:'#8aa0b8',gold:'robo bolts',hat:'tk_t3',hatName:'Robot crown',intro:'Build robots and collect shiny bolts!',gen:1},
+ {name:'Dinosaur',icon:'&#129430;',col:'#6aa04a',gold:'dino coins',hat:'tk_t4',hatName:'Dinosaur crown',intro:'Stomp back in time to the land of dinosaurs!',gen:1},
+ {name:'Ninja',icon:'&#129399;',col:'#4a4a6a',gold:'ninja coins',hat:'tk_t5',hatName:'Ninja crown',intro:'Sneak through the shadows like a ninja!',gen:1},
+ {name:'Knight',icon:'&#9876;&#65039;',col:'#a0a8c0',gold:'castle gold',hat:'tk_t6',hatName:'Knight crown',intro:'Defend the castle and earn your knighthood!',gen:1},
+ {name:'Fairy',icon:'&#129498;',col:'#f0a0e0',gold:'fairy dust',hat:'tk_t7',hatName:'Fairy crown',intro:'Follow the fairies through a sparkly forest!',gen:1},
+ {name:'Monster',icon:'&#128126;',col:'#80d040',gold:'monster coins',hat:'tk_t8',hatName:'Monster crown',intro:'Make friends with silly monsters!',gen:1},
+ {name:'Pizza',icon:'&#127829;',col:'#f08a3a',gold:'pizza coins',hat:'tk_t9',hatName:'Pizza crown',intro:'Bake the biggest pizza in the world!',gen:1},
+ {name:'Music',icon:'&#127928;',col:'#c070ff',gold:'music notes',hat:'tk_t10',hatName:'Music crown',intro:'Rock out and collect musical treasure!',gen:1},
+ {name:'Sports',icon:'&#9917;',col:'#40b0f0',gold:'trophy coins',hat:'tk_t11',hatName:'Sports crown',intro:'Win every game in the Sports track!',gen:1},
+ {name:'Farm',icon:'&#128004;',col:'#c0a060',gold:'farm coins',hat:'tk_t12',hatName:'Farm crown',intro:'Help out on the farm and grow golden crops!',gen:1},
+ {name:'Rainbow',icon:'&#127752;',col:'#ff80a0',gold:'rainbow coins',hat:'tk_t13',hatName:'Rainbow crown',intro:'Find the pot of gold at the end of the rainbow!',gen:1},
+ {name:'Haunted',icon:'&#128123;',col:'#7a6aa0',gold:'ghost coins',hat:'tk_t14',hatName:'Haunted crown',intro:'Explore the spooky (but friendly) haunted house!',gen:1},
+ {name:'Circus',icon:'&#127914;',col:'#ff5a5a',gold:'circus coins',hat:'tk_t15',hatName:'Circus crown',intro:'Juggle, tumble and fly in the big top!',gen:1},
+ {name:'Wild West',icon:'&#129312;',col:'#c08040',gold:'sheriff gold',hat:'tk_t16',hatName:'Wild West crown',intro:'Ride into town and become the sheriff!',gen:1},
+ {name:'Sky Castle',icon:'&#127984;',col:'#a0c8ff',gold:'cloud coins',hat:'tk_t17',hatName:'Sky Castle crown',intro:'Climb the beanstalk to the castle in the clouds!',gen:1},
+ {name:'Crystal Cave',icon:'&#128142;',col:'#80e0e0',gold:'crystal coins',hat:'tk_t18',hatName:'Crystal Cave crown',intro:'Mine glowing crystals deep underground!',gen:1},
+ {name:'Toy Box',icon:'&#129528;',col:'#ffa040',gold:'toy coins',hat:'tk_t19',hatName:'Toy Box crown',intro:'Shrink down and adventure inside the toy box!',gen:1},
+ {name:'Ice Cream',icon:'&#127846;',col:'#ffc0d0',gold:'sprinkle coins',hat:'tk_t20',hatName:'Ice Cream crown',intro:'Scoop the tallest ice cream ever!',gen:1},
+ {name:'Galaxy',icon:'&#127756;',col:'#5040a0',gold:'star coins',hat:'tk_t21',hatName:'Galaxy crown',intro:'Travel past planets to the edge of the galaxy!',gen:1},
+ {name:'Bug World',icon:'&#128030;',col:'#a0d040',gold:'bug bucks',hat:'tk_t22',hatName:'Bug World crown',intro:'Tiny adventures with ladybugs and beetles!',gen:1},
+ {name:'Snow Day',icon:'&#9731;&#65039;',col:'#d0e8ff',gold:'snowflake coins',hat:'tk_t23',hatName:'Snow Day crown',intro:'Build snow forts and win the snowball fight!',gen:1}];
 A.trackTheme=(season)=>A.TRACK_THEMES[((season||A.track().season||1)-1)%A.TRACK_THEMES.length];
 for(const th of A.TRACK_THEMES)if(th.hat!=='tk_captain')A.HATS.push({id:th.hat,name:th.hatName,cost:0,earn:'Finish the '+th.name+' treasure track'});
 A.trackReward=i=>{// i = 1..40
