@@ -10,23 +10,74 @@ const LANDS=[
   {name:'Sunset Sea',sky:['#f39a6b','#ffe0a6'],far:'#c9786a',near:'#a55f55',ground:'#2f86b8',edge:'#226a95',pil:'stack',pc:['#a8775a','#80573f','#c99a78'],jewel:['Topaz','#ffb21f']},
   {name:'Castle Brightvale',sky:['#5d4c9c','#f3a9c4'],far:'#6b5aa6',near:'#4d3f80',ground:'#6c6a8a',edge:'#55536f',pil:'tower',pc:['#c4bdd6','#9a92b3','#e3def0'],jewel:['Amethyst','#9a4fe0']}];
 // Dragon Kingdom of Wrenly story (Gregory's favourite books): ride Ruskin the scarlet dragon with Prince Lucas.
-const WLANDS=[
-  {name:'Wrenly Castle',sky:['#86c4ee','#e4f5ff'],far:'#9fd39a',near:'#6fb35f',ground:'#5c9e4a',edge:'#4a843b',pil:'tower',pc:['#c4bdd6','#9a92b3','#e3def0'],jewel:['Royal shield stone','#e0344c']},
-  {name:'Crestwood Island',sky:['#f2a46b','#ffe3b0'],far:'#9a6a5a',near:'#7a4f42',ground:'#2f86b8',edge:'#226a95',pil:'stack',pc:['#5a4a44','#3e322e','#8a6a5a'],jewel:['Crestwood lava rock','#ff6a1f']},
-  {name:'Shadow Hills',sky:['#5a5a8a','#b9a9d9'],far:'#4a4470',near:'#353058',ground:'#4a4a62',edge:'#36364a',pil:'rock',pc:['#5d5a70','#46435a','#7a768e'],jewel:['Enchanted lava rock','#ff3a2a']},
-  {name:'Coldfire Mountains',sky:['#9cc2ea','#f2f8ff'],far:'#dbe8f6',near:'#bcd3ea',ground:'#eef5fc',edge:'#c4d6e8',pil:'ice',pc:['#a9d7f2','#7ab6dc','#e4f6ff'],jewel:['Coldfire cure crystal','#3fd4ff']},
-  {name:'Legion of Lava fortress',sky:['#4a2030','#ff7a4a'],far:'#5a2a2a',near:'#3e1c1c',ground:'#3a2020',edge:'#ff5a1f',pil:'tower',pc:['#4a3a3a','#2e2222','#7a5a4a'],jewel:['Scarlet dragon flame','#ffd34a']}];
+// One storyline per book. The plots are our own little adventures based on each book's title.
+const WL={
+  castle:{name:'Wrenly Castle',sky:['#86c4ee','#e4f5ff'],far:'#9fd39a',near:'#6fb35f',ground:'#5c9e4a',edge:'#4a843b',pil:'tower',pc:['#c4bdd6','#9a92b3','#e3def0'],c:'#e0344c'},
+  crestwood:{name:'Crestwood Island',sky:['#f2a46b','#ffe3b0'],far:'#9a6a5a',near:'#7a4f42',ground:'#2f86b8',edge:'#226a95',pil:'stack',pc:['#5a4a44','#3e322e','#8a6a5a'],c:'#ff6a1f'},
+  shadow:{name:'Shadow Hills',sky:['#5a5a8a','#b9a9d9'],far:'#4a4470',near:'#353058',ground:'#4a4a62',edge:'#36364a',pil:'rock',pc:['#5d5a70','#46435a','#7a768e'],c:'#ff3a2a'},
+  coldfire:{name:'Coldfire Mountains',sky:['#9cc2ea','#f2f8ff'],far:'#dbe8f6',near:'#bcd3ea',ground:'#eef5fc',edge:'#c4d6e8',pil:'ice',pc:['#a9d7f2','#7ab6dc','#e4f6ff'],c:'#3fd4ff'},
+  lava:{name:'Legion of Lava fortress',sky:['#4a2030','#ff7a4a'],far:'#5a2a2a',near:'#3e1c1c',ground:'#3a2020',edge:'#ff5a1f',pil:'tower',pc:['#4a3a3a','#2e2222','#7a5a4a'],c:'#ffd34a'},
+  woods:{name:'Wrenly Woods',sky:['#8cc9b4','#e6f4dc'],far:'#4f8a5a',near:'#36694a',ground:'#4d7a3a',edge:'#3c6230',pil:'tree',pc:['#7a5532','#5c3f24','#58a04e'],c:'#1fb36a'},
+  night:{name:'Moonlit Forest',sky:['#141a3a','#3a4a7a'],far:'#1e2a4a',near:'#152038',ground:'#1a2a2a',edge:'#2a3a3a',pil:'tree',pc:['#3a2a20','#2a1e18','#2a5a3a'],c:'#d9e8ff'},
+  ghost:{name:'Ghost Island',sky:['#6a7a7a','#c9d9d0'],far:'#7a8a84',near:'#5a6a64',ground:'#3a5a6a',edge:'#2a4a5a',pil:'stack',pc:['#7a8a84','#5a6a64','#a9b9b0'],c:'#b9ffd9'},
+  fireworks:{name:'New Year sky',sky:['#1a1040','#5a2a7a'],far:'#2a1a50',near:'#1e1440',ground:'#2a2050',edge:'#ffd34a',pil:'tower',pc:['#5a4a7a','#3e3260','#8a7aaa'],c:'#ff5ad8'},
+  frozen:{name:'Frozen Sea',sky:['#a9d4f0','#ffffff'],far:'#cfe6f6',near:'#a9cfe8',ground:'#7ab6dc',edge:'#e4f6ff',pil:'ice',pc:['#bfe9ff','#8ac4e6','#ffffff'],c:'#7fd3ff'},
+  shore:{name:'Shattered Shore',sky:['#7a9aba','#d9e4ee'],far:'#6a7a8a',near:'#4a5a6a',ground:'#2f6a98',edge:'#d9e4ee',pil:'rock',pc:['#7a7a80','#5a5a60','#a9a9b0'],c:'#5ff0ff'},
+  caves:{name:'Deep Dark Caves',sky:['#0e0e1a','#2a2a3a'],far:'#1a1a2a',near:'#121220',ground:'#1a1a22',edge:'#3a3a4a',pil:'rock',pc:['#3a3a4a','#26263a','#5a5a6a'],c:'#9a8aff'},
+  light:{name:'Temple of Light',sky:['#fff3c0','#ffffff'],far:'#f2e2a0',near:'#e4cf80',ground:'#f0e0a0',edge:'#d9b960',pil:'tower',pc:['#fff6dc','#e4d6a8','#ffffff'],c:'#ffe14a'},
+  ruins:{name:'Restless Ruins',sky:['#9a8a6a','#e4d9b9'],far:'#8a7a5a',near:'#6a5a40',ground:'#7a6a4a',edge:'#5a4a30',pil:'rock',pc:['#a89a7a','#86785a','#c9bb9a'],c:'#ffb21f'},
+  portal:{name:'Elsewhere',sky:['#3a1a5a','#ff9ad8'],far:'#5a2a7a',near:'#3a1a5a',ground:'#2a1a40',edge:'#c58bff',pil:'ice',pc:['#c58bff','#9a5ad9','#ffd9ff'],c:'#c58bff'}};
 const RUSKIN={a:'#b8252e',b:'#8a1a22',c:'#e8414a',d:'#ffd0b0',e:'#9a1f27',f:'#d9343a',g:'#ff6a5a',s:'#ffd34a'};
 const CINDER={a:'#c8601f',b:'#9a4515',c:'#ff8a3a',d:'#ffe0b0',e:'#a84f18',f:'#ef7a2a',g:'#ffb06a',s:'#ffe14a'};
 const GROTH={a:'#4a7a2a',b:'#36591e',c:'#6aa83a',d:'#d9f0b0',e:'#3e6624',f:'#5e9632',g:'#8ad05a',s:'#ffb347'};
 const SHADOWROT={a:'#1a0f2a',b:'#0e0818',c:'#3a1f5a',d:'#7aff6a',e:'#140b20',f:'#2a1645',g:'#4a2a7a',s:'#7aff6a'};
 const VALOS={a:'#2a1a24',b:'#1a1018',c:'#4a2a3a',d:'#ff7a3a',e:'#22141c',f:'#3a2230',g:'#5a2a3a',s:'#ff5a1f'};
-const WTALK=[
-  ['Prince Lucas','Come on, Ruskin! Wrenly needs us. Find the five magic stones!'],
-  ['Cinder','This is my home, Crestwood. The lava rocks here are hot, so be careful!'],
-  ['Groth','The Shadow Hills dragons are hiding the enchanted lava rocks. Stay close, cousin!'],
-  ['Carron','The coldfire curse is up here. The cure crystal will help Cinder\'s father!'],
-  ['Villinelle','Valos and the Legion of Lava wait ahead. Only the scarlet dragon can stop him!']];
+const FROST={a:'#5a8ab8',b:'#3a6a98',c:'#9ad0f0',d:'#e4f6ff',e:'#4a7aa8',f:'#7ab6dc',g:'#bfe9ff',s:'#ffffff'};
+const GHOSTP={a:'#7a9a8a',b:'#5a7a6a',c:'#b9d9c9',d:'#e4fff0',e:'#6a8a7a',f:'#9ab9a9',g:'#d9fff0',s:'#b9ffd9'};
+const STONE={a:'#6a5a40',b:'#4a3e2a',c:'#9a8a6a',d:'#ffd34a',e:'#5a4a30',f:'#86785a',g:'#a89a7a',s:'#ffb21f'};
+const NIGHTP={a:'#1a1a3a',b:'#10102a',c:'#3a3a6a',d:'#d9e8ff',e:'#16163a',f:'#2a2a5a',g:'#4a4a8a',s:'#d9e8ff'};
+// boss kinds: fire (fireball spreads + meteors), shadow (fans, homing orbs, walls), ice (same as shadow in ice colours)
+const B=(name,pal,hp,kind,line)=>({name,pal,hp,kind,line});
+const BOOKS=[
+ {t:'1 The Coldfire Curse',lands:['castle','woods','crestwood','coldfire','coldfire'],stones:['Royal map','Healing herb','Crestwood fire stone','Coldfire key','Coldfire cure'],
+  talk:[['Cinder','Ruskin! My father has the coldfire curse. Will you help me find the cure?'],['Prince Lucas','The old map says the cure is past the woods. Let\'s go!'],['Groth','I\'m Cinder\'s cousin, Groth. I\'m coming too!'],['Cinder','It\'s so cold up here. Stay close, the curse is strong.'],['Prince Lucas','There it is, the Coldfire Wyrm guards the cure!']],
+  bosses:[B('Coldfire Wyrm',FROST,26,'ice','Nobody takes my cure! Freeze, little dragon!')],end:['Cinder','You did it, Ruskin! My father will be well again!']},
+ {t:'2 Shadow Hills',lands:['castle','crestwood','shadow','shadow','shadow'],stones:['Firestorm warning','Crestwood lava rock','Enchanted lava rock','Enchanted lava rock','Enchanted lava rock'],
+  talk:[['Prince Lucas','A firestorm is coming to Wrenly! Only enchanted lava rocks can stop it.'],['Cinder','The lava rocks come from Crestwood, my island home.'],['Villinelle','The Shadow Hills dragons keep the enchanted rocks. Be careful.'],['Groth','Someone stole the rocks! Look, a thief!'],['Cinder','Get them back before the firestorm hits!']],
+  bosses:[B('Shadow Hills Thief',NIGHTP,26,'shadow','These rocks are mine now!')],end:['Prince Lucas','The firestorm is over! The Shadow Hills dragons say thank you.']},
+ {t:'3 Night Hunt',lands:['castle','woods','night','night','night'],stones:['Lantern','Moon feather','Night berry','Star stone','Moon pearl'],
+  talk:[['Prince Lucas','Something is hunting in the woods at night. Let\'s find out what!'],['Groth','I can\'t see a thing. Light the way with your fire!'],['Cinder','Shh! Did you hear that?'],['Carron','The Night Stalker only comes out under the full moon.'],['Prince Lucas','There it is! Watch its glowing eyes!']],
+  bosses:[B('Night Stalker',NIGHTP,28,'shadow','You cannot hunt the hunter!')],end:['Carron','The woods are safe at night again. Well flown!']},
+ {t:'4 Ghost Island',lands:['castle','frozen','ghost','ghost','ghost'],stones:['Ship\'s bell','Ghost lantern','Old compass','Spirit shell','Ghost crown'],
+  talk:[['Prince Lucas','Sailors say a ghost island appears in the fog. Let\'s explore it!'],['Cinder','The sea is getting cold and misty.'],['Groth','I don\'t believe in ghosts... do you?'],['Villinelle','The island\'s spirits are restless. Free them!'],['Cinder','The Ghost Dragon! Fire will light it up!']],
+  bosses:[B('Ghost Dragon',GHOSTP,28,'shadow','Leave my island... forever!')],end:['Villinelle','The spirits are free and the fog is lifting. Brave work!']},
+ {t:'5 Inferno New Year',lands:['castle','woods','fireworks','fireworks','lava'],stones:['Party invite','Firework rocket','Golden spark','New Year bell','Inferno heart'],
+  talk:[['Prince Lucas','It\'s New Year in Wrenly! Let\'s get the fireworks ready.'],['Groth','Whoa, those fireworks are flying the wrong way!'],['Cinder','Someone is turning the party into an inferno!'],['Carron','The sparks are coming from the volcano!'],['Prince Lucas','The Inferno Dragon! Stop it before midnight!']],
+  bosses:[B('Inferno Dragon',VALOS,30,'fire','No party for Wrenly this year!')],end:['Prince Lucas','Happy New Year, Ruskin! Best fireworks ever!']},
+ {t:'6 Ice Dragon',lands:['castle','coldfire','frozen','frozen','coldfire'],stones:['Snow globe','Ice feather','Frozen tear','Icicle crown','Heart of ice'],
+  talk:[['Prince Lucas','Snow in summer? Something is freezing Wrenly!'],['Cinder','My fire is getting weak. It\'s so cold!'],['Groth','The whole sea is frozen solid!'],['Carron','An ice dragon lives in the north. Maybe it\'s lonely, not mean.'],['Cinder','Here it comes, the Ice Dragon!']],
+  bosses:[B('Ice Dragon',FROST,32,'ice','Everything will be ice!')],end:['Carron','The Ice Dragon calmed down, and summer is back!']},
+ {t:'7 Cinder\'s Flame',lands:['crestwood','woods','shadow','crestwood','lava'],stones:['Cinder\'s ember','Spark of hope','Flame seed','Crestwood torch','Cinder\'s flame'],
+  talk:[['Cinder','Ruskin... my flame is gone! I can\'t breathe fire!'],['Groth','We\'ll get it back, cousin. I promise!'],['Villinelle','A Flame Thief took it. Follow the trail of sparks.'],['Prince Lucas','The sparks lead back to Crestwood!'],['Groth','There\'s the Flame Thief! Get Cinder\'s flame back!']],
+  bosses:[B('Flame Thief',VALOS,30,'fire','This flame is mine!')],end:['Cinder','My flame is back! Thank you, Ruskin!']},
+ {t:'8 The Shattered Shore',lands:['castle','shore','shore','frozen','shore'],stones:['Broken shell','Sea glass','Tide stone','Coral key','Ocean pearl'],
+  talk:[['Prince Lucas','The shore cracked into pieces after a giant wave!'],['Cinder','Look at all the broken cliffs!'],['Groth','Something big is moving under the water.'],['Carron','The sea serpent wakes up when the tide stone is lost.'],['Prince Lucas','The Sea Serpent! Put the pearl back and calm the sea!']],
+  bosses:[B('Sea Serpent',FROST,32,'ice','The shore belongs to the sea!')],end:['Carron','The waves are calm and the shore is safe again.']},
+ {t:'9 Legion of Lava',lands:['castle','crestwood','shadow','lava','lava'],stones:['Spy report','Lava map','Legion badge','Fortress key','Scarlet flame'],
+  talk:[['Prince Lucas','The Legion of Lava is scaring everyone in Wrenly.'],['Cinder','People are blaming the Crestwood dragons. It isn\'t us!'],['Groth','The Legion has a hideout in the hills.'],['Carron','Their leader is Valos. He is very strong.'],['Villinelle','Only the scarlet dragon can stop Valos!']],
+  bosses:[B('Valos',VALOS,34,'fire','Scarlet dragon! The Legion of Lava will rule Wrenly!')],end:['Prince Lucas','Valos is running away! The Legion is beaten for now.']},
+ {t:'10 Out of Darkness',lands:['castle','crestwood','shadow','coldfire','lava'],stones:['Royal shield stone','Crestwood lava rock','Enchanted lava rock','Coldfire cure crystal','Scarlet dragon flame'],
+  talk:[['Prince Lucas','War is coming! Wrenly needs us, Ruskin.'],['Cinder','This is my home, Crestwood. We have to protect it!'],['Groth','The Shadow Hills dragons will fight with us!'],['Carron','Valos is turning neighbours against each other.'],['Villinelle','Valos and the Legion of Lava wait ahead. Only the scarlet dragon can stop him!']],
+  bosses:[B('Valos',VALOS,30,'fire','Scarlet dragon! The Legion of Lava will rule Wrenly!'),B('Shadowrot',SHADOWROT,44,'shadow','Valos was only my servant. Now face the shadow, little scarlet dragon!')],end:['Prince Lucas','You did it, Ruskin! The shadow is gone and Wrenly is safe!']},
+ {t:'11 The Dead of Light',lands:['castle','caves','light','light','light'],stones:['Last candle','Glow crystal','Sun mirror','Light key','Heart of light'],
+  talk:[['Prince Lucas','All the lights in Wrenly are going out!'],['Groth','It\'s so dark in these caves!'],['Cinder','The Temple of Light! This is where light comes from.'],['Villinelle','The Light Eater is gobbling up the light.'],['Prince Lucas','Shine your fire, Ruskin, and stop the Light Eater!']],
+  bosses:[B('Light Eater',SHADOWROT,34,'shadow','Darkness forever!')],end:['Villinelle','The light is back in every window of Wrenly!']},
+ {t:'12 Restless Ruins',lands:['castle','woods','ruins','ruins','ruins'],stones:['Old scroll','Ruin key','Ancient rune','Stone dragon eye','Ruin heart'],
+  talk:[['Prince Lucas','The old ruins are shaking. Something is waking up!'],['Groth','I found an ancient scroll in the woods!'],['Carron','These ruins are older than Wrenly itself.'],['Cinder','The stones are moving by themselves!'],['Prince Lucas','A Stone Dragon! Aim for the glowing eye!']],
+  bosses:[B('Stone Dragon',STONE,36,'fire','Who wakes me from my sleep?')],end:['Carron','The ruins are quiet again. The Stone Dragon is asleep.']},
+ {t:'13 Exit Elsewhere',lands:['castle','caves','portal','portal','portal'],stones:['Strange key','Portal shard','Star map','Elsewhere gem','Way home'],
+  talk:[['Prince Lucas','A glowing door opened in the castle. Where does it go?'],['Cinder','It leads... elsewhere! Hold on tight!'],['Groth','Everything is upside down and purple here!'],['Villinelle','Find the way home before the portal closes!'],['Prince Lucas','Shadowrot is back, and he\'s guarding the way home!']],
+  bosses:[B('Portal Keeper',GHOSTP,28,'ice','No one leaves Elsewhere!'),B('Shadowrot',SHADOWROT,48,'shadow','I am never truly gone, scarlet dragon!')],end:['Prince Lucas','We\'re home! Ruskin, you\'re the best dragon in Wrenly!']}];
 const JOURNEYS=[['Full journey (5 lands)',5],['Short journey (3 lands)',3]];
 const PACES=[['Gentle',112,150],['Brave',148,128]]; // [label, scroll speed, gap size]
 const LAND_LEN=2300;
@@ -71,10 +122,10 @@ function drawGem(c,x,y,r,col,t){c.save();c.translate(x,y);c.rotate(Math.sin(t*3+
 A.register({
   id:'skyrider',name:'Skyrider Quest',tag:'Fly a little dragon across five lands to find the Queen\'s lost crown jewels.',
   blurb:'A storm has scattered the Queen of Brightvale\'s five crown jewels across the kingdom. Climb onto Ember, the smallest dragon in the royal roost, and fly through meadows, woods, snowy peaks and the sunset sea to the castle. Steer through rock gates, breathe fire on thorny brambles and grumpy storm crows, and grab every gem you can.',
-  how:['Hold ▶ to fly forward and ◀ to fly back; ▲ ▼ to fly up and down. You only move when you press (pick "Ember flies by herself" for the old way)','Breathe fire with Space (or the Fire button)','Fire clears thorny brambles and storm crows','One crown jewel hides in each land','Bumping into something costs a heart; you have three','Pick the Dragon Kingdom of Wrenly story to ride Ruskin with Prince Lucas. Cinder and Groth fly with you, and Valos and Shadowrot wait at the end'],
+  how:['Hold ▶ to fly forward and ◀ to fly back; ▲ ▼ to fly up and down. You only move when you press (pick "Ember flies by herself" for the old way)','Breathe fire with Space (or the Fire button)','Fire clears thorny brambles and storm crows','One crown jewel hides in each land','Bumping into something costs a heart; you have three','Pick a Dragon Kingdom of Wrenly book to ride Ruskin with Prince Lucas. Every book has its own story, lands, magic stones and boss. Cinder and Groth fly with you'],
   pad:['left','up','down','right','jump'],jumpLabel:'Fire',topdown:true,
   fmt:s=>s+' pts',
-  opts:[{key:'srJourney',label:'Journey',items:JOURNEYS.map(j=>j[0])},{key:'srPace',label:'Flying speed',items:PACES.map(p=>p[0])},{key:'srView',label:'View',items:['2D (side)','3D (behind your dragon)']},{key:'srMove',label:'Flying',items:['Only when I press ▶','Ember flies by herself']},{key:'srStory',label:'Story',items:['Brightvale (ride Ember)','Dragon Kingdom of Wrenly (ride Ruskin)']}],
+  opts:[{key:'srJourney',label:'Journey',items:JOURNEYS.map(j=>j[0])},{key:'srPace',label:'Flying speed',items:PACES.map(p=>p[0])},{key:'srView',label:'View',items:['2D (side)','3D (behind your dragon)']},{key:'srMove',label:'Flying',items:['Only when I press ▶','Ember flies by herself']},{key:'srStory',label:'Story',items:['Brightvale (ride Ember)',...BOOKS.map(b=>'Wrenly book '+b.t)]}],
   thumb(c,w,h){const L=LANDS[0],g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,L.sky[0]);g.addColorStop(1,L.sky[1]);c.fillStyle=g;c.fillRect(0,0,w,h);
     c.fillStyle=L.near;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=8)c.lineTo(x,h-14-Math.sin(x*.06)*6);c.lineTo(w,h);c.fill();
     c.fillStyle=L.pc[0];c.fillRect(w-34,0,22,h*.28);c.fillRect(w-34,h*.72,22,h);c.fillStyle=L.pc[2];c.fillRect(w-36,h*.28-6,26,6);c.fillRect(w-36,h*.72,26,6);
@@ -84,14 +135,14 @@ A.register({
   create(env){
     const vh=env.viewH,G=vh-38,st=env.stats;
     const lands=(JOURNEYS[A.opt('srJourney')]||JOURNEYS[0])[1],[,SPEED,GAP]=PACES[A.opt('srPace')]||PACES[0];
-    const manual=A.opt('srMove')!==1,wr=A.opt('srStory')===1,PAL=wr?RUSKIN:EMBER,LUCAS={body:'#3a5ad9',hat:'crown',face:'smile'},total=lands*LAND_LEN,v3=A.opt('srView')===1,AHEAD=v3?380:0;
+    const manual=A.opt('srMove')!==1,wr=A.opt('srStory')>=1,BK=BOOKS[Math.max(0,A.opt('srStory')-1)]||BOOKS[0],PAL=wr?RUSKIN:EMBER,LUCAS={body:'#3a5ad9',hat:'crown',face:'smile'},total=lands*LAND_LEN,v3=A.opt('srView')===1,AHEAD=v3?380:0;
     const dr={x:84,y:G*.45,vx:0,vy:0,r:15,inv:0,fire:0,cool:0};
     const steer=200*Math.min(1.25,st.speed||1);
     let d=0,pre=1.3,done=false,endT=-1,cleared=false,hearts=3+(st.hearts||0),gems=0,crows=0,brambles=0,jewels=0,t=0,shake=0;
-    let lastGc=-1,obs=[],shots=[],parts=[],pops=[],nextSpawn=420,banner={txt:(wr?WLANDS:LANDS)[0].name,t:2.4},jewelPlaced=new Array(lands).fill(false);
+    let lastGc=-1,obs=[],shots=[],parts=[],pops=[],nextSpawn=420,banner={txt:wr?BK.t.replace(/^\d+ /,''):LANDS[0].name,t:2.6},jewelPlaced=new Array(lands).fill(false);
     const landAt=dd=>Math.min(lands-1,Math.floor(dd/LAND_LEN));
-    const L=i=>(wr?WLANDS:LANDS)[lands===5?i:[0,2,4][i]];const T=i=>WTALK[lands===5?i:[0,2,4][i]];
-    let bossN=0,nextBoss=0,shadow=0;let talk=wr?{who:T(0)[0],txt:T(0)[1],t:5}:null,boss=null,bossDone=!wr,eshots=[],valos=0;
+    const ix=i=>lands===5?i:[0,2,4][i];const L=i=>{if(!wr)return LANDS[ix(i)];const l=WL[BK.lands[ix(i)]];return{...l,jewel:[BK.stones[ix(i)],l.c]}};const T=i=>BK.talk[ix(i)];
+    let bossN=0,nextBoss=0,beaten=[];let talk=wr?{who:T(0)[0],txt:T(0)[1],t:5}:null,boss=null,bossDone=!wr,eshots=[];
     const pals=wr?[{name:'Cinder',pal:CINDER,x:40,y:G*.3,cd:1.5,fire:0,off:-50},{name:'Groth',pal:GROTH,x:40,y:G*.6,cd:2.4,fire:0,off:50}]:[];
     function pop(x,y,txt,col='#ffe48a'){pops.push({x,y,txt,col,t:0})}
     function spawn(){
@@ -114,10 +165,10 @@ A.register({
       if(hearts<=0)end(false)}
     function end(ok){if(done)return;done=true;cleared=ok;endT=ok?1.6:1.1;
       if(ok){A.sfx('win');pop(W/2,G*.4,'Home to the castle!')}else A.sfx('lose')}
-    function finish(){const bonus=cleared?hearts*5:0,score=gems+crows*3+brambles*2+jewels*10+bonus+valos*25+shadow*40;
+    function finish(){const bonus=cleared?hearts*5:0,score=gems+crows*3+brambles*2+jewels*10+bonus+beaten.length*30;
       env.finish({score,big:score+' pts',cleared,
-        title:wr?(cleared?'Wrenly is saved!':'Ruskin needs a rest'):cleared?(jewels===lands?'All the crown jewels!':'You reached the castle!'):'Ember needs a rest',
-        lines:[(wr?(shadow?'You beat Valos and Shadowrot!  ·  ':valos?'You beat Valos!  ·  ':'')+`Magic stones ${jewels}/${lands}`:`Crown jewels ${jewels}/${lands}`)+`  ·  gems ${gems}`,`Storm crows ${crows}  ·  brambles burned ${brambles}`+(cleared?`  ·  hearts bonus ${bonus}`:'')],
+        title:wr?(cleared?'Book '+BK.t+': done!':'Ruskin needs a rest'):cleared?(jewels===lands?'All the crown jewels!':'You reached the castle!'):'Ember needs a rest',
+        lines:[(wr?(beaten.length?'You beat '+beaten.join(' and ')+'!  ·  ':'')+`Magic stones ${jewels}/${lands}`:`Crown jewels ${jewels}/${lands}`)+`  ·  gems ${gems}`,`Storm crows ${crows}  ·  brambles burned ${brambles}`+(cleared?`  ·  hearts bonus ${bonus}`:'')],
         gold:Math.round(score*.5)+(cleared?15:0)+(cleared&&jewels===lands?10:0),delay:600})}
     // 3D view: the camera rides behind Ember looking ahead. Distance ahead = the side view's x; height = its y.
     function dragonBack(c,x,y,s,flap,fire,pal,rider=true){const Q=pal||EMBER;c.save();c.translate(x,y);c.scale(s,s);const w=Math.sin(t*(flap?13:8));
@@ -131,7 +182,7 @@ A.register({
     function storyUI(c,vh){
       if(boss){const bw=W-80;c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(40,26,bw,12,6);c.fill();c.fillStyle='#ff5a1f';c.beginPath();c.roundRect(40,26,Math.max(6,bw*boss.hp/boss.max),12,6);c.fill();c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(boss.name.toUpperCase(),W/2,36)}
       if(talk&&pre<=0){const y=vh-74;c.globalAlpha=Math.min(1,talk.t*2);c.fillStyle='#0e2f3ae0';c.beginPath();c.roundRect(12,y,W-24,58,12);c.fill();c.strokeStyle='#ffc93c';c.lineWidth=2;c.stroke();
-        c.textAlign='left';c.font='400 14px "Lilita One",sans-serif';c.fillStyle=talk.who==='Valos'?'#ff8a5a':talk.who==='Shadowrot'?'#7aff6a':'#ffc93c';c.fillText(talk.who,24,y+20);c.font='700 12px Nunito,sans-serif';c.fillStyle='#fff';
+        c.textAlign='left';c.font='400 14px "Lilita One",sans-serif';c.fillStyle=BK.bosses.some(b=>b.name===talk.who)?'#ff8a5a':'#ffc93c';c.fillText(talk.who,24,y+20);c.font='700 12px Nunito,sans-serif';c.fillStyle='#fff';
         const words=talk.txt.split(' ');let line='',ly=y+37;for(const w2 of words){if(c.measureText(line+w2).width>W-52){c.fillText(line,24,ly);line='';ly+=15}line+=w2+' '}c.fillText(line,24,ly);c.globalAlpha=1;c.textAlign='center'}}
     function draw3d(c,vh){
       const li=landAt(d),Lc=L(li),local=d-li*LAND_LEN,prev=li>0?L(li-1):Lc,f=Math.min(1,local/350),col=(k,i)=>i===undefined?mix(prev[k],Lc[k],f):mix(prev[k][i],Lc[k][i],f);
@@ -155,8 +206,8 @@ A.register({
       for(const it of items){
         if(it.me){if(!(dr.inv>0&&Math.floor(t*12)%2)){const q=P(dr.x,dr.y);if(q){c.fillStyle='#0003';const sh=P(dr.x,G);if(sh){c.beginPath();c.ellipse(sh.x,sh.y,26*sh.k,7*sh.k,0,0,7);c.fill()}dragonBack(c,q.x,q.y,q.k*.95,dr.vy<-20||pre<=0,dr.fire,PAL)}}continue}
         if(it.pal){const q2=it.pal,q=P(q2.x,q2.y,q2.off*1.4);if(q){dragonBack(c,q.x,q.y,q.k*.65,true,q2.fire,q2.pal,false);c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(q2.name,q.x,q.y-40*q.k)}continue}
-        if(it.boss){const q=P(boss.x,boss.y);if(q){c.save();c.shadowColor=boss.glow;c.shadowBlur=20;dragonBack(c,q.x,q.y,q.k*(boss.sr?2.2:1.8),true,boss.cd<.3?1:0,boss.hurt>0?CINDER:boss.pal,false);c.restore();c.fillStyle=boss.sr?'#7aff6a':'#ff3a2a';c.beginPath();c.arc(q.x-5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.arc(q.x+5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.fill()}continue}
-        if(it.es){const q=P(it.es.x,it.es.y);if(q){c.fillStyle=it.es.shadow?'#3a1f5a':'#ff3a1f';c.beginPath();c.arc(q.x,q.y,9*q.k,0,7);c.fill();c.fillStyle=it.es.shadow?'#7aff6a':'#ffd27a';c.beginPath();c.arc(q.x,q.y,4.5*q.k,0,7);c.fill()}continue}
+        if(it.boss){const q=P(boss.x,boss.y);if(q){c.save();c.shadowColor=boss.glow;c.shadowBlur=20;dragonBack(c,q.x,q.y,q.k*(boss.big?2.2:1.8),true,boss.cd<.3?1:0,boss.hurt>0?CINDER:boss.pal,false);c.restore();c.fillStyle=boss.glow;c.beginPath();c.arc(q.x-5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.arc(q.x+5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.fill()}continue}
+        if(it.es){const q=P(it.es.x,it.es.y);if(q){c.fillStyle=it.es.ice?'#5a9ad8':it.es.shadow?'#3a1f5a':'#ff3a1f';c.beginPath();c.arc(q.x,q.y,9*q.k,0,7);c.fill();c.fillStyle=it.es.ice?'#e4f6ff':it.es.shadow?'#7aff6a':'#ffd27a';c.beginPath();c.arc(q.x,q.y,4.5*q.k,0,7);c.fill()}continue}
         if(it.s){const q=P(it.s.x,it.s.y);if(q){c.fillStyle='#ff6a1f';c.beginPath();c.arc(q.x,q.y,9*q.k,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(q.x,q.y,4.5*q.k,0,7);c.fill()}continue}
         const o=it.o,fade=Math.max(0,Math.min(1,(FAR-(o.x-camX))/180));c.globalAlpha=fade;
         if(o.k==='pil'){const P2=L(o.li),pc=P2.pc,a=P(o.x,0);if(a){const k=a.k,x0=W/2-HW*k,x1=W/2+HW*k,yt=hz+(o.top-camY)*k,yb=hz+(o.bot-camY)*k,yg=hz+(G-camY)*k,ytop=hz+(-400-camY)*k;
@@ -222,29 +273,30 @@ A.register({
           if(q.cd<=0&&(!manual||firedNow)&&obs.some(o=>(o.k==='crow'&&o.x>q.x&&o.x<q.x+260&&Math.abs(o.y-q.y)<40)||(o.k==='bram'&&!o.burn&&o.x>q.x&&o.x<q.x+240&&q.y>o.top&&q.y<o.bot))){shots.push({x:q.x+30,y:q.y-6,t:0,pal:1});q.cd=2.2;q.fire=1}}
         // Valos, leader of the Legion of Lava, waits at the end
         if(wr&&!bossDone&&d>=total-260){d=total-260;
-          if(!boss&&(nextBoss-=dt)<=0){const sr=bossN===1;boss={sr,name:sr?'Shadowrot':'Valos',x:W-70,y:G*.4,hp:sr?44:30,max:sr?44:30,t:0,cd:1.6,hurt:0,pal:sr?SHADOWROT:VALOS,glow:sr?'#7aff6a':'#ff5a1f'};banner={txt:boss.name+'!',t:2.4};
-            talk=sr?{who:'Shadowrot',txt:'Valos was only my servant. Now face the shadow, little scarlet dragon!',t:4.5}:{who:'Valos',txt:'Scarlet dragon! The Legion of Lava will rule Wrenly!',t:4};A.sfx('boom')}
+          if(!boss&&(nextBoss-=dt)<=0){const D=BK.bosses[bossN],sr=D.kind!=='fire';boss={sr,kind:D.kind,name:D.name,x:W-70,y:G*.4,hp:D.hp,max:D.hp,t:0,cd:1.6,hurt:0,pal:D.pal,glow:D.kind==='ice'?'#9ad8ff':D.kind==='fire'?'#ff5a1f':'#7aff6a',big:bossN===BK.bosses.length-1&&BK.bosses.length>1};banner={txt:boss.name+'!',t:2.4};
+            talk={who:D.name,txt:D.line,t:4.5};A.sfx('boom')}
           if(boss){boss.t+=dt;boss.hurt=Math.max(0,boss.hurt-dt);const mad=boss.hp<boss.max/2;
             boss.y=G*.45+Math.sin(boss.t*(mad?1.8:1.2))*G*.32;if(boss.sr)boss.x=W-70+Math.sin(boss.t*.7)*30;boss.cd-=dt;
             if(boss.cd<=0){const a=Math.atan2(dr.y-boss.y,dr.x-boss.x);
               if(!boss.sr){boss.cd=mad?.75:1.05;const n=mad?[-.3,-.1,.1,.3]:[-.18,0,.18];for(const da of n)eshots.push({x:boss.x-30,y:boss.y-8,vx:Math.cos(a+da)*210,vy:Math.sin(a+da)*210});
                 if(mad&&Math.random()<.4)for(let i=0;i<5;i++)eshots.push({x:boss.x-20,y:boss.y,vx:-160,vy:-260+i*130,meteor:1})}
               else{boss.cd=mad?.7:1;const pick=Math.floor(boss.t*1.3)%3;
-                if(pick===0){for(let i=0;i<7;i++){const da=-.6+i*.2;eshots.push({x:boss.x-30,y:boss.y-8,vx:Math.cos(a+da)*190,vy:Math.sin(a+da)*190,shadow:1})}}
-                else if(pick===1){for(let i=0;i<(mad?3:2);i++)eshots.push({x:boss.x-30,y:boss.y-8+i*20,vx:-90,vy:0,home:1,shadow:1,life:4})}
-                else{const gap=A.rnd(80,G-80);for(let y=20;y<G;y+=34)if(Math.abs(y-gap)>60)eshots.push({x:boss.x-10,y,vx:-200,vy:0,shadow:1,wall:1})}}
+                if(pick===0){for(let i=0;i<7;i++){const da=-.6+i*.2;eshots.push({x:boss.x-30,y:boss.y-8,vx:Math.cos(a+da)*190,vy:Math.sin(a+da)*190,shadow:1,ice:boss.kind==='ice'})}}
+                else if(pick===1){for(let i=0;i<(mad?3:2);i++)eshots.push({x:boss.x-30,y:boss.y-8+i*20,vx:-90,vy:0,home:1,shadow:1,life:4,ice:boss.kind==='ice'})}
+                else{const gap=A.rnd(80,G-80);for(let y=20;y<G;y+=34)if(Math.abs(y-gap)>60)eshots.push({x:boss.x-10,y,vx:-200,vy:0,shadow:1,wall:1,ice:boss.kind==='ice'})}}
               A.sfx('zap')}
             for(const sh of shots){if(!sh.dead&&(sh.x-boss.x)**2+(sh.y-boss.y)**2<38*38){sh.dead=true;boss.hp--;boss.hurt=.15;A.puff(parts,sh.x,sh.y,6,boss.glow,120);
-              if(boss.hp<=0){A.puff(parts,boss.x,boss.y,30,boss.sr?'#7aff6a':'#ffd34a',260);eshots=[];
-                if(!boss.sr){valos=1;A.sfx('level');pop(W/2,G*.35,'Valos is beaten!','#fff3b0');hearts=Math.min(hearts+1,4+(st.hearts||0));talk={who:'Cinder',txt:'Valos is down! But wait... something dark is coming. Here, take a heart!',t:4};bossN=1;nextBoss=3;boss=null}
-                else{bossDone=true;shadow=1;A.sfx('record');pop(W/2,G*.35,'Shadowrot is beaten!','#d9ffd0');talk={who:'Prince Lucas',txt:'You did it, Ruskin! The shadow is gone and Wrenly is safe!',t:4};boss=null}
+              if(boss.hp<=0){A.puff(parts,boss.x,boss.y,30,boss.glow,260);eshots=[];
+                beaten.push(boss.name);
+                if(bossN<BK.bosses.length-1){A.sfx('level');pop(W/2,G*.35,boss.name+' is beaten!','#fff3b0');hearts=Math.min(hearts+1,4+(st.hearts||0));talk={who:'Cinder',txt:boss.name+' is down! But wait... something else is coming. Here, take a heart!',t:4};bossN++;nextBoss=3;boss=null}
+                else{bossDone=true;A.sfx('record');pop(W/2,G*.35,boss.name+' is beaten!','#d9ffd0');talk={who:BK.end[0],txt:BK.end[1],t:4};boss=null;const S=A.S;S.wrenly=S.wrenly||[];const bn=BOOKS.indexOf(BK)+1;if(!S.wrenly.includes(bn)){S.wrenly.push(bn);A.save()}}
                 break}}}}}
         for(const e of eshots){if(e.home){const a=Math.atan2(dr.y-e.y,dr.x-e.x);e.vx+=(Math.cos(a)*140-e.vx)*dt*1.5;e.vy+=(Math.sin(a)*140-e.vy)*dt*1.5;if((e.life-=dt)<=0)e.dead=true}if(e.meteor)e.vy+=300*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if((e.x-dr.x)**2+(e.y-dr.y)**2<(dr.r+7)**2){e.dead=true;hurt()}}
         eshots=eshots.filter(e=>!e.dead&&e.x>-20&&e.y>-200&&e.y<G+20);
         for(const sh of shots)for(const e of eshots)if(e.home&&!sh.dead&&(sh.x-e.x)**2+(sh.y-e.y)**2<16*16){e.dead=sh.dead=true;A.puff(parts,e.x,e.y,6,'#7aff6a',90)}
         if(d>=total)end(true)},
       canMath(){return !done&&!obs.some(o=>o.k!=='gem'&&o.k!=='jewel'&&o.x>dr.x-40&&o.x<dr.x+190)},
-      hud(){return[['hearts',String(Math.max(0,hearts))],['gems',String(gems)],['jewels',`${jewels}/${lands}`]]},
+      hud(){return[['hearts',String(Math.max(0,hearts))],['gems',String(gems)],[wr?'stones':'jewels',`${jewels}/${lands}`]]},
       get dbg(){return{get boss(){return boss},pals,dr,obs,shots,get d(){return d},total,get hearts(){return hearts},get jewels(){return jewels},get gems(){return gems},get done(){return done},get cleared(){return cleared},lands,speed:SPEED,gap:GAP,G}},
       draw(c,vh){if(v3){draw3d(c,vh);return}
         const li=landAt(d),Lc=L(li),local=d-li*LAND_LEN,prev=li>0?L(li-1):Lc,f=Math.min(1,local/350),col=(k,i)=>i===undefined?mix(prev[k],Lc[k],f):mix(prev[k][i],Lc[k][i],f);
@@ -295,9 +347,9 @@ A.register({
         for(const s of shots){c.fillStyle='#ff6a1f';c.beginPath();c.arc(s.x,s.y,8,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(s.x+1,s.y,4,0,7);c.fill()}
         // the dragon
         for(const q of pals){c.save();c.translate(q.x,q.y);c.scale(.68,.68);drawDragon(c,0,0,t+q.off,null,true,q.fire,q.pal);c.restore();c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.lineWidth=3;c.strokeStyle='#0e2f3a';c.strokeText(q.name,q.x,q.y-26);c.fillText(q.name,q.x,q.y-26)}
-        if(boss){const sc=boss.sr?2.1:1.8;c.save();c.translate(boss.x,boss.y);c.shadowColor=boss.glow;c.shadowBlur=boss.sr?28:18;c.scale(-sc,sc);drawDragon(c,0,0,t,null,true,boss.cd<.3?1:0,boss.hurt>0?CINDER:boss.pal);c.restore();
-          c.fillStyle=boss.sr?'#7aff6a':'#ff3a2a';c.beginPath();c.arc(boss.x-25*sc,boss.y-13*sc,3,0,7);c.fill();if(boss.sr){c.globalAlpha=.25;c.fillStyle='#2a1645';for(let i=0;i<5;i++){c.beginPath();c.arc(boss.x+Math.sin(t*2+i)*40,boss.y+Math.cos(t*1.7+i)*30,20,0,7);c.fill()}c.globalAlpha=1}}
-        for(const e of eshots){c.fillStyle=e.shadow?'#3a1f5a':'#ff3a1f';c.beginPath();c.arc(e.x,e.y,e.home?10:8,0,7);c.fill();c.fillStyle=e.shadow?'#7aff6a':'#ffd27a';c.beginPath();c.arc(e.x,e.y,4,0,7);c.fill()}
+        if(boss){const sc=boss.big?2.1:1.8;c.save();c.translate(boss.x,boss.y);c.shadowColor=boss.glow;c.shadowBlur=boss.sr?28:18;c.scale(-sc,sc);drawDragon(c,0,0,t,null,true,boss.cd<.3?1:0,boss.hurt>0?CINDER:boss.pal);c.restore();
+          c.fillStyle=boss.glow;c.beginPath();c.arc(boss.x-25*sc,boss.y-13*sc,3,0,7);c.fill();if(boss.kind==='shadow'){c.globalAlpha=.25;c.fillStyle='#2a1645';for(let i=0;i<5;i++){c.beginPath();c.arc(boss.x+Math.sin(t*2+i)*40,boss.y+Math.cos(t*1.7+i)*30,20,0,7);c.fill()}c.globalAlpha=1}}
+        for(const e of eshots){c.fillStyle=e.ice?'#5a9ad8':e.shadow?'#3a1f5a':'#ff3a1f';c.beginPath();c.arc(e.x,e.y,e.home?10:8,0,7);c.fill();c.fillStyle=e.ice?'#e4f6ff':e.shadow?'#7aff6a':'#ffd27a';c.beginPath();c.arc(e.x,e.y,4,0,7);c.fill()}
         if(!(dr.inv>0&&Math.floor(t*12)%2)){if(wr){c.save();c.translate(dr.x-10,dr.y-4);c.scale(.5,.5);A.drawAvatar(c,LUCAS,1,0,false);c.restore()}drawDragon(c,dr.x,dr.y,t,env.look,dr.vy<-20||pre<=0,dr.fire,PAL)}
         A.drawParts(c,parts);
         c.textAlign='center';c.font='400 20px "Lilita One",sans-serif';
