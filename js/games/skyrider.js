@@ -19,6 +19,7 @@ const WLANDS=[
 const RUSKIN={a:'#b8252e',b:'#8a1a22',c:'#e8414a',d:'#ffd0b0',e:'#9a1f27',f:'#d9343a',g:'#ff6a5a',s:'#ffd34a'};
 const CINDER={a:'#c8601f',b:'#9a4515',c:'#ff8a3a',d:'#ffe0b0',e:'#a84f18',f:'#ef7a2a',g:'#ffb06a',s:'#ffe14a'};
 const GROTH={a:'#4a7a2a',b:'#36591e',c:'#6aa83a',d:'#d9f0b0',e:'#3e6624',f:'#5e9632',g:'#8ad05a',s:'#ffb347'};
+const SHADOWROT={a:'#1a0f2a',b:'#0e0818',c:'#3a1f5a',d:'#7aff6a',e:'#140b20',f:'#2a1645',g:'#4a2a7a',s:'#7aff6a'};
 const VALOS={a:'#2a1a24',b:'#1a1018',c:'#4a2a3a',d:'#ff7a3a',e:'#22141c',f:'#3a2230',g:'#5a2a3a',s:'#ff5a1f'};
 const WTALK=[
   ['Prince Lucas','Come on, Ruskin! Wrenly needs us. Find the five magic stones!'],
@@ -70,7 +71,7 @@ function drawGem(c,x,y,r,col,t){c.save();c.translate(x,y);c.rotate(Math.sin(t*3+
 A.register({
   id:'skyrider',name:'Skyrider Quest',tag:'Fly a little dragon across five lands to find the Queen\'s lost crown jewels.',
   blurb:'A storm has scattered the Queen of Brightvale\'s five crown jewels across the kingdom. Climb onto Ember, the smallest dragon in the royal roost, and fly through meadows, woods, snowy peaks and the sunset sea to the castle. Steer through rock gates, breathe fire on thorny brambles and grumpy storm crows, and grab every gem you can.',
-  how:['Fly up and down with the arrow keys or WASD; left and right to speed up or hang back','Breathe fire with Space (or the Fire button)','Fire clears thorny brambles and storm crows','One crown jewel hides in each land','Bumping into something costs a heart; you have three','Pick the Dragon Kingdom of Wrenly story to ride Ruskin with Prince Lucas. Cinder and Groth fly with you, and Valos waits at the end'],
+  how:['Fly up and down with the arrow keys or WASD; left and right to speed up or hang back','Breathe fire with Space (or the Fire button)','Fire clears thorny brambles and storm crows','One crown jewel hides in each land','Bumping into something costs a heart; you have three','Pick the Dragon Kingdom of Wrenly story to ride Ruskin with Prince Lucas. Cinder and Groth fly with you, and Valos and Shadowrot wait at the end'],
   pad:['left','up','down','right','jump'],jumpLabel:'Fire',topdown:true,
   fmt:s=>s+' pts',
   opts:[{key:'srJourney',label:'Journey',items:JOURNEYS.map(j=>j[0])},{key:'srPace',label:'Flying speed',items:PACES.map(p=>p[0])},{key:'srView',label:'View',items:['2D (side)','3D (behind your dragon)']},{key:'srStory',label:'Story',items:['Brightvale (ride Ember)','Dragon Kingdom of Wrenly (ride Ruskin)']}],
@@ -90,7 +91,7 @@ A.register({
     let lastGc=-1,obs=[],shots=[],parts=[],pops=[],nextSpawn=420,banner={txt:(wr?WLANDS:LANDS)[0].name,t:2.4},jewelPlaced=new Array(lands).fill(false);
     const landAt=dd=>Math.min(lands-1,Math.floor(dd/LAND_LEN));
     const L=i=>(wr?WLANDS:LANDS)[lands===5?i:[0,2,4][i]];const T=i=>WTALK[lands===5?i:[0,2,4][i]];
-    let talk=wr?{who:T(0)[0],txt:T(0)[1],t:5}:null,boss=null,bossDone=!wr,eshots=[],valos=0;
+    let bossN=0,nextBoss=0,shadow=0;let talk=wr?{who:T(0)[0],txt:T(0)[1],t:5}:null,boss=null,bossDone=!wr,eshots=[],valos=0;
     const pals=wr?[{name:'Cinder',pal:CINDER,x:40,y:G*.3,cd:1.5,fire:0,off:-50},{name:'Groth',pal:GROTH,x:40,y:G*.6,cd:2.4,fire:0,off:50}]:[];
     function pop(x,y,txt,col='#ffe48a'){pops.push({x,y,txt,col,t:0})}
     function spawn(){
@@ -113,10 +114,10 @@ A.register({
       if(hearts<=0)end(false)}
     function end(ok){if(done)return;done=true;cleared=ok;endT=ok?1.6:1.1;
       if(ok){A.sfx('win');pop(W/2,G*.4,'Home to the castle!')}else A.sfx('lose')}
-    function finish(){const bonus=cleared?hearts*5:0,score=gems+crows*3+brambles*2+jewels*10+bonus+valos*25;
+    function finish(){const bonus=cleared?hearts*5:0,score=gems+crows*3+brambles*2+jewels*10+bonus+valos*25+shadow*40;
       env.finish({score,big:score+' pts',cleared,
         title:wr?(cleared?'Wrenly is saved!':'Ruskin needs a rest'):cleared?(jewels===lands?'All the crown jewels!':'You reached the castle!'):'Ember needs a rest',
-        lines:[(wr?(valos?'You beat Valos!  ·  ':'')+`Magic stones ${jewels}/${lands}`:`Crown jewels ${jewels}/${lands}`)+`  ·  gems ${gems}`,`Storm crows ${crows}  ·  brambles burned ${brambles}`+(cleared?`  ·  hearts bonus ${bonus}`:'')],
+        lines:[(wr?(shadow?'You beat Valos and Shadowrot!  ·  ':valos?'You beat Valos!  ·  ':'')+`Magic stones ${jewels}/${lands}`:`Crown jewels ${jewels}/${lands}`)+`  ·  gems ${gems}`,`Storm crows ${crows}  ·  brambles burned ${brambles}`+(cleared?`  ·  hearts bonus ${bonus}`:'')],
         gold:Math.round(score*.5)+(cleared?15:0)+(cleared&&jewels===lands?10:0),delay:600})}
     // 3D view: the camera rides behind Ember looking ahead. Distance ahead = the side view's x; height = its y.
     function dragonBack(c,x,y,s,flap,fire,pal,rider=true){const Q=pal||EMBER;c.save();c.translate(x,y);c.scale(s,s);const w=Math.sin(t*(flap?13:8));
@@ -128,9 +129,9 @@ A.register({
       if(fire>0){c.globalAlpha=fire;c.fillStyle='#ffb347';c.beginPath();c.arc(0,-30,6,0,7);c.fill();c.globalAlpha=1}
       if(rider){if(wr){c.save();c.translate(0,4);c.scale(.55,.55);A.drawAvatar(c,LUCAS,1,0,false);c.restore()}c.save();c.translate(0,-2);c.scale(.62,.62);A.drawAvatar(c,env.look,1,0,false);c.restore()}c.restore()}
     function storyUI(c,vh){
-      if(boss){const bw=W-80;c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(40,26,bw,12,6);c.fill();c.fillStyle='#ff5a1f';c.beginPath();c.roundRect(40,26,Math.max(6,bw*boss.hp/boss.max),12,6);c.fill();c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText('VALOS',W/2,36)}
+      if(boss){const bw=W-80;c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(40,26,bw,12,6);c.fill();c.fillStyle='#ff5a1f';c.beginPath();c.roundRect(40,26,Math.max(6,bw*boss.hp/boss.max),12,6);c.fill();c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(boss.name.toUpperCase(),W/2,36)}
       if(talk&&pre<=0){const y=vh-74;c.globalAlpha=Math.min(1,talk.t*2);c.fillStyle='#0e2f3ae0';c.beginPath();c.roundRect(12,y,W-24,58,12);c.fill();c.strokeStyle='#ffc93c';c.lineWidth=2;c.stroke();
-        c.textAlign='left';c.font='400 14px "Lilita One",sans-serif';c.fillStyle=talk.who==='Valos'?'#ff8a5a':'#ffc93c';c.fillText(talk.who,24,y+20);c.font='700 12px Nunito,sans-serif';c.fillStyle='#fff';
+        c.textAlign='left';c.font='400 14px "Lilita One",sans-serif';c.fillStyle=talk.who==='Valos'?'#ff8a5a':talk.who==='Shadowrot'?'#7aff6a':'#ffc93c';c.fillText(talk.who,24,y+20);c.font='700 12px Nunito,sans-serif';c.fillStyle='#fff';
         const words=talk.txt.split(' ');let line='',ly=y+37;for(const w2 of words){if(c.measureText(line+w2).width>W-52){c.fillText(line,24,ly);line='';ly+=15}line+=w2+' '}c.fillText(line,24,ly);c.globalAlpha=1;c.textAlign='center'}}
     function draw3d(c,vh){
       const li=landAt(d),Lc=L(li),local=d-li*LAND_LEN,prev=li>0?L(li-1):Lc,f=Math.min(1,local/350),col=(k,i)=>i===undefined?mix(prev[k],Lc[k],f):mix(prev[k][i],Lc[k][i],f);
@@ -154,8 +155,8 @@ A.register({
       for(const it of items){
         if(it.me){if(!(dr.inv>0&&Math.floor(t*12)%2)){const q=P(dr.x,dr.y);if(q){c.fillStyle='#0003';const sh=P(dr.x,G);if(sh){c.beginPath();c.ellipse(sh.x,sh.y,26*sh.k,7*sh.k,0,0,7);c.fill()}dragonBack(c,q.x,q.y,q.k*.95,dr.vy<-20||pre<=0,dr.fire,PAL)}}continue}
         if(it.pal){const q2=it.pal,q=P(q2.x,q2.y,q2.off*1.4);if(q){dragonBack(c,q.x,q.y,q.k*.65,true,q2.fire,q2.pal,false);c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(q2.name,q.x,q.y-40*q.k)}continue}
-        if(it.boss){const q=P(boss.x,boss.y);if(q){c.save();c.shadowColor='#ff5a1f';c.shadowBlur=20;dragonBack(c,q.x,q.y,q.k*1.8,true,boss.cd<.3?1:0,boss.hurt>0?CINDER:VALOS,false);c.restore();c.fillStyle='#ff3a2a';c.beginPath();c.arc(q.x-5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.arc(q.x+5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.fill()}continue}
-        if(it.es){const q=P(it.es.x,it.es.y);if(q){c.fillStyle='#ff3a1f';c.beginPath();c.arc(q.x,q.y,9*q.k,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(q.x,q.y,4.5*q.k,0,7);c.fill()}continue}
+        if(it.boss){const q=P(boss.x,boss.y);if(q){c.save();c.shadowColor=boss.glow;c.shadowBlur=20;dragonBack(c,q.x,q.y,q.k*(boss.sr?2.2:1.8),true,boss.cd<.3?1:0,boss.hurt>0?CINDER:boss.pal,false);c.restore();c.fillStyle=boss.sr?'#7aff6a':'#ff3a2a';c.beginPath();c.arc(q.x-5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.arc(q.x+5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.fill()}continue}
+        if(it.es){const q=P(it.es.x,it.es.y);if(q){c.fillStyle=it.es.shadow?'#3a1f5a':'#ff3a1f';c.beginPath();c.arc(q.x,q.y,9*q.k,0,7);c.fill();c.fillStyle=it.es.shadow?'#7aff6a':'#ffd27a';c.beginPath();c.arc(q.x,q.y,4.5*q.k,0,7);c.fill()}continue}
         if(it.s){const q=P(it.s.x,it.s.y);if(q){c.fillStyle='#ff6a1f';c.beginPath();c.arc(q.x,q.y,9*q.k,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(q.x,q.y,4.5*q.k,0,7);c.fill()}continue}
         const o=it.o,fade=Math.max(0,Math.min(1,(FAR-(o.x-camX))/180));c.globalAlpha=fade;
         if(o.k==='pil'){const P2=L(o.li),pc=P2.pc,a=P(o.x,0);if(a){const k=a.k,x0=W/2-HW*k,x1=W/2+HW*k,yt=hz+(o.top-camY)*k,yb=hz+(o.bot-camY)*k,yg=hz+(G-camY)*k,ytop=hz+(-400-camY)*k;
@@ -221,13 +222,26 @@ A.register({
           if(q.cd<=0&&obs.some(o=>(o.k==='crow'&&o.x>q.x&&o.x<q.x+260&&Math.abs(o.y-q.y)<40)||(o.k==='bram'&&!o.burn&&o.x>q.x&&o.x<q.x+240&&q.y>o.top&&q.y<o.bot))){shots.push({x:q.x+30,y:q.y-6,t:0,pal:1});q.cd=2.2;q.fire=1}}
         // Valos, leader of the Legion of Lava, waits at the end
         if(wr&&!bossDone&&d>=total-260){d=total-260;
-          if(!boss){boss={x:W-70,y:G*.4,hp:16,max:16,t:0,cd:1.6,hurt:0};banner={txt:'Valos!',t:2.4};talk={who:'Valos',txt:'Scarlet dragon! The Legion of Lava will rule Wrenly!',t:4};A.sfx('boom')}
-          boss.t+=dt;boss.hurt=Math.max(0,boss.hurt-dt);boss.y=G*.45+Math.sin(boss.t*1.2)*G*.3;boss.cd-=dt;
-          if(boss.cd<=0){boss.cd=boss.hp<8?.9:1.3;const a=Math.atan2(dr.y-boss.y,dr.x-boss.x);for(const da of boss.hp<8?[-.2,0,.2]:[0])eshots.push({x:boss.x-30,y:boss.y-8,vx:Math.cos(a+da)*190,vy:Math.sin(a+da)*190});A.sfx('zap')}
-          for(const sh of shots){if(!sh.dead&&(sh.x-boss.x)**2+(sh.y-boss.y)**2<36*36){sh.dead=true;boss.hp--;boss.hurt=.15;A.puff(parts,sh.x,sh.y,6,'#ff8a1f',120);
-            if(boss.hp<=0){bossDone=true;valos=1;A.puff(parts,boss.x,boss.y,30,'#ffd34a',260);A.sfx('record');pop(W/2,G*.35,'Valos is beaten!','#fff3b0');talk={who:'Prince Lucas',txt:'You did it, Ruskin! Wrenly is safe!',t:4};boss=null;eshots=[];break}}}}
-        for(const e of eshots){e.x+=e.vx*dt;e.y+=e.vy*dt;if((e.x-dr.x)**2+(e.y-dr.y)**2<(dr.r+7)**2){e.dead=true;hurt()}}
-        eshots=eshots.filter(e=>!e.dead&&e.x>-20&&e.y>-20&&e.y<G+20);
+          if(!boss&&(nextBoss-=dt)<=0){const sr=bossN===1;boss={sr,name:sr?'Shadowrot':'Valos',x:W-70,y:G*.4,hp:sr?44:30,max:sr?44:30,t:0,cd:1.6,hurt:0,pal:sr?SHADOWROT:VALOS,glow:sr?'#7aff6a':'#ff5a1f'};banner={txt:boss.name+'!',t:2.4};
+            talk=sr?{who:'Shadowrot',txt:'Valos was only my servant. Now face the shadow, little scarlet dragon!',t:4.5}:{who:'Valos',txt:'Scarlet dragon! The Legion of Lava will rule Wrenly!',t:4};A.sfx('boom')}
+          if(boss){boss.t+=dt;boss.hurt=Math.max(0,boss.hurt-dt);const mad=boss.hp<boss.max/2;
+            boss.y=G*.45+Math.sin(boss.t*(mad?1.8:1.2))*G*.32;if(boss.sr)boss.x=W-70+Math.sin(boss.t*.7)*30;boss.cd-=dt;
+            if(boss.cd<=0){const a=Math.atan2(dr.y-boss.y,dr.x-boss.x);
+              if(!boss.sr){boss.cd=mad?.75:1.05;const n=mad?[-.3,-.1,.1,.3]:[-.18,0,.18];for(const da of n)eshots.push({x:boss.x-30,y:boss.y-8,vx:Math.cos(a+da)*210,vy:Math.sin(a+da)*210});
+                if(mad&&Math.random()<.4)for(let i=0;i<5;i++)eshots.push({x:boss.x-20,y:boss.y,vx:-160,vy:-260+i*130,meteor:1})}
+              else{boss.cd=mad?.7:1;const pick=Math.floor(boss.t*1.3)%3;
+                if(pick===0){for(let i=0;i<7;i++){const da=-.6+i*.2;eshots.push({x:boss.x-30,y:boss.y-8,vx:Math.cos(a+da)*190,vy:Math.sin(a+da)*190,shadow:1})}}
+                else if(pick===1){for(let i=0;i<(mad?3:2);i++)eshots.push({x:boss.x-30,y:boss.y-8+i*20,vx:-90,vy:0,home:1,shadow:1,life:4})}
+                else{const gap=A.rnd(80,G-80);for(let y=20;y<G;y+=34)if(Math.abs(y-gap)>60)eshots.push({x:boss.x-10,y,vx:-200,vy:0,shadow:1,wall:1})}}
+              A.sfx('zap')}
+            for(const sh of shots){if(!sh.dead&&(sh.x-boss.x)**2+(sh.y-boss.y)**2<38*38){sh.dead=true;boss.hp--;boss.hurt=.15;A.puff(parts,sh.x,sh.y,6,boss.glow,120);
+              if(boss.hp<=0){A.puff(parts,boss.x,boss.y,30,boss.sr?'#7aff6a':'#ffd34a',260);eshots=[];
+                if(!boss.sr){valos=1;A.sfx('level');pop(W/2,G*.35,'Valos is beaten!','#fff3b0');hearts=Math.min(hearts+1,4+(st.hearts||0));talk={who:'Cinder',txt:'Valos is down! But wait... something dark is coming. Here, take a heart!',t:4};bossN=1;nextBoss=3;boss=null}
+                else{bossDone=true;shadow=1;A.sfx('record');pop(W/2,G*.35,'Shadowrot is beaten!','#d9ffd0');talk={who:'Prince Lucas',txt:'You did it, Ruskin! The shadow is gone and Wrenly is safe!',t:4};boss=null}
+                break}}}}}
+        for(const e of eshots){if(e.home){const a=Math.atan2(dr.y-e.y,dr.x-e.x);e.vx+=(Math.cos(a)*140-e.vx)*dt*1.5;e.vy+=(Math.sin(a)*140-e.vy)*dt*1.5;if((e.life-=dt)<=0)e.dead=true}if(e.meteor)e.vy+=300*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if((e.x-dr.x)**2+(e.y-dr.y)**2<(dr.r+7)**2){e.dead=true;hurt()}}
+        eshots=eshots.filter(e=>!e.dead&&e.x>-20&&e.y>-200&&e.y<G+20);
+        for(const sh of shots)for(const e of eshots)if(e.home&&!sh.dead&&(sh.x-e.x)**2+(sh.y-e.y)**2<16*16){e.dead=sh.dead=true;A.puff(parts,e.x,e.y,6,'#7aff6a',90)}
         if(d>=total)end(true)},
       canMath(){return !done&&!obs.some(o=>o.k!=='gem'&&o.k!=='jewel'&&o.x>dr.x-40&&o.x<dr.x+190)},
       hud(){return[['hearts',String(Math.max(0,hearts))],['gems',String(gems)],['jewels',`${jewels}/${lands}`]]},
@@ -281,9 +295,9 @@ A.register({
         for(const s of shots){c.fillStyle='#ff6a1f';c.beginPath();c.arc(s.x,s.y,8,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(s.x+1,s.y,4,0,7);c.fill()}
         // the dragon
         for(const q of pals){c.save();c.translate(q.x,q.y);c.scale(.68,.68);drawDragon(c,0,0,t+q.off,null,true,q.fire,q.pal);c.restore();c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.lineWidth=3;c.strokeStyle='#0e2f3a';c.strokeText(q.name,q.x,q.y-26);c.fillText(q.name,q.x,q.y-26)}
-        if(boss){c.save();c.translate(boss.x,boss.y);c.shadowColor='#ff5a1f';c.shadowBlur=18;c.scale(-1.7,1.7);drawDragon(c,0,0,t,null,true,boss.cd<.3?1:0,boss.hurt>0?CINDER:VALOS);c.restore();
-          c.fillStyle='#ff3a2a';c.beginPath();c.arc(boss.x-40,boss.y-22,3,0,7);c.fill()}
-        for(const e of eshots){c.fillStyle='#ff3a1f';c.beginPath();c.arc(e.x,e.y,8,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(e.x,e.y,4,0,7);c.fill()}
+        if(boss){const sc=boss.sr?2.1:1.8;c.save();c.translate(boss.x,boss.y);c.shadowColor=boss.glow;c.shadowBlur=boss.sr?28:18;c.scale(-sc,sc);drawDragon(c,0,0,t,null,true,boss.cd<.3?1:0,boss.hurt>0?CINDER:boss.pal);c.restore();
+          c.fillStyle=boss.sr?'#7aff6a':'#ff3a2a';c.beginPath();c.arc(boss.x-25*sc,boss.y-13*sc,3,0,7);c.fill();if(boss.sr){c.globalAlpha=.25;c.fillStyle='#2a1645';for(let i=0;i<5;i++){c.beginPath();c.arc(boss.x+Math.sin(t*2+i)*40,boss.y+Math.cos(t*1.7+i)*30,20,0,7);c.fill()}c.globalAlpha=1}}
+        for(const e of eshots){c.fillStyle=e.shadow?'#3a1f5a':'#ff3a1f';c.beginPath();c.arc(e.x,e.y,e.home?10:8,0,7);c.fill();c.fillStyle=e.shadow?'#7aff6a':'#ffd27a';c.beginPath();c.arc(e.x,e.y,4,0,7);c.fill()}
         if(!(dr.inv>0&&Math.floor(t*12)%2)){if(wr){c.save();c.translate(dr.x-10,dr.y-4);c.scale(.5,.5);A.drawAvatar(c,LUCAS,1,0,false);c.restore()}drawDragon(c,dr.x,dr.y,t,env.look,dr.vy<-20||pre<=0,dr.fire,PAL)}
         A.drawParts(c,parts);
         c.textAlign='center';c.font='400 20px "Lilita One",sans-serif';
