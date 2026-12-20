@@ -22,7 +22,7 @@
     <button class="padtog" id="tixtog" aria-pressed="true">&#127915; Tickets: On</button>
     <button class="padtog snd" id="mutehd" aria-pressed="true">&#128266; Sound</button>
     <button class="padtog snd" id="musichd" aria-pressed="true">&#127925; Music</button>
-    <div class="purse" id="purse" title="Gold"><i class="coin"></i><b id="goldv">0</b><span>gold</span></div><div class="purse pearlp" title="Pearls: a rare coin for the Pearl shop">&#129450;<b id="pearlv">0</b><span>pearls</span></div><div class="purse tixp" title="Tickets for games against CPUs">&#127915;<b id="tixv">5</b><span>tickets</span></div><div class="purse tixp" title="Gold tickets for the big adventure games">&#127903;<b id="gtixv">1</b><span>gold tickets</span></div>
+    <div class="purse" id="purse" title="Gold"><i class="coin"></i><b id="goldv">0</b><span>gold</span></div><div class="purse pearlp" title="Pearls: a rare coin for the Pearl shop">&#129450;<b id="pearlv">0</b><span>pearls</span></div><div class="purse gemp" title="Gems: super rare, for the Gem vault">&#128142;<b id="gemv">0</b><span>gems</span></div><div class="purse tixp" title="Tickets for games against CPUs">&#127915;<b id="tixv">5</b><span>tickets</span></div><div class="purse tixp" title="Gold tickets for the big adventure games">&#127903;<b id="gtixv">1</b><span>gold tickets</span></div>
   </header>
   <div class="grid">
     <section class="locker panel">
@@ -65,13 +65,13 @@
     <div class="spreview panel"><div class="stage"><canvas id="svc" aria-label="Your climber"></canvas></div></div>
     <section class="panel spanel">
       <nav class="tabs" id="tabs" role="tablist">
-        <button role="tab" data-t="coats">Coats</button><button role="tab" data-t="hats">Hats</button><button role="tab" data-t="faces">Faces</button><button role="tab" data-t="pets">Pets</button><button role="tab" data-t="upgs">Upgrades</button><button role="tab" data-t="tix">Tickets</button><button role="tab" data-t="pearls">&#129450; Pearls</button>
+        <button role="tab" data-t="coats">Coats</button><button role="tab" data-t="hats">Hats</button><button role="tab" data-t="faces">Faces</button><button role="tab" data-t="pets">Pets</button><button role="tab" data-t="upgs">Upgrades</button><button role="tab" data-t="tix">Tickets</button><button role="tab" data-t="pearls">&#129450; Pearls</button><button role="tab" data-t="gems">&#128142; Gems</button>
       </nav>
       <div class="pane" data-p="coats"><p class="sub">Tap a colour to wear it. Ones with a price tag cost gold the first time.</p><div class="sw" id="bodies"></div></div>
       <div class="pane" data-p="hats"><div class="hats" id="hats"></div></div>
       <div class="pane" data-p="faces"><div class="hats" id="faces"></div></div>
       <div class="pane" data-p="pets"><div class="hats" id="pets"></div></div>
-      <div class="pane" data-p="pearls" hidden><div id="pearlshop"></div></div><div class="pane" data-p="tix" hidden><div id="gtixshop"></div></div><div class="pane" data-p="upgs"><p class="sub">Spend gold to get better in every game. Gold comes from doing well: higher climbs, more stars, better places.</p><div id="upgs"></div></div>
+      <div class="pane" data-p="gems" hidden><div id="gemshop"></div></div><div class="pane" data-p="pearls" hidden><div id="pearlshop"></div></div><div class="pane" data-p="tix" hidden><div id="gtixshop"></div></div><div class="pane" data-p="upgs"><p class="sub">Spend gold to get better in every game. Gold comes from doing well: higher climbs, more stars, better places.</p><div id="upgs"></div></div>
     </section>
   </div>
 </section>

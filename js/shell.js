@@ -136,7 +136,8 @@ function finish(r){
   if(state!=='play')return;state='over';
   const two=isTwo(),cpuG=A.CPU_GAMES.includes(def.id);let gold,lucky=false,nb=false,prev=A.S.best[def.id]||0,lvl,troph=[],extra={lines:[],gold:0,chests:0};
   if(two){gold=10;A.S.gold+=gold;A.S.stat.duo++;lvl=A.gainXP(15);troph=A.checkTrophies({game:def.id,place:0,score:0});}
-  else{const pearl0=A.S.pearls;
+  else{const pearl0=A.S.pearls,gem0=A.S.gems;
+    if(r.cleared&&A.GOLD_GAMES.includes(def.id)&&!A.S.gemDone[def.id]){A.S.gemDone[def.id]=1;A.S.gems++}
     lucky=A.stats().double>0&&Math.random()<.08*A.stats().double;gold=Math.max(0,Math.round((r.gold*(cpuG?A.cpu().g:1)+5*A.stats().map)*A.stats().luck))*(lucky?2:1)+mathGold;if(mathAsked)r.lines=[...(r.lines||[]),`&#129518; Math breaks: ${mathRight} of ${mathAsked} right (+${mathGold} gold)`];A.S.gold+=gold;
     nb=!r.noBest&&r.score>prev;if(nb)A.S.best[def.id]=r.score;
     lvl=A.gainXP(20+([0,30,15,5][r.place]||0)+Math.min(60,Math.round(gold/2))+(nb?10:0));
@@ -146,7 +147,7 @@ function finish(r){
     if(cpuG&&r.place===1&&!two)A.S.pearls++;
     extra=A.afterGame({game:def.id,place:r.place,score:r.score,gold,nb,cpu:cpuG});
     troph=A.checkTrophies({game:def.id,place:r.place,score:r.score,cleared:r.cleared,cup:r.cup});
-    {const pg=A.S.pearls-pearl0;if(pg>0)r.lines=[...(r.lines||[]),`&#129450; +${pg} pearl${pg>1?'s':''}! (you have ${A.S.pearls})`]}
+    {const pg=A.S.pearls-pearl0;if(pg>0)r.lines=[...(r.lines||[]),`&#129450; +${pg} pearl${pg>1?'s':''}! (you have ${A.S.pearls})`];const gg=A.S.gems-gem0;if(gg>0)r.lines=[...(r.lines||[]),`<b>&#128142; WOW! +${gg} GEM${gg>1?'S':''}!</b> (you have ${A.S.gems})`]}
     if(cpuG&&!A.seq){const adj=A.adjustSkill(def.id,r.place);if(adj&&adj.to!==adj.from)r.lines=[...(r.lines||[]),adj.to>adj.from?`&#9650; The CPUs will be a bit harder next time (${A.skillName(adj.to)})`:`&#9660; The CPUs will be a bit easier next time (${A.skillName(adj.to)})`]}
   }
   // tournament bookkeeping
