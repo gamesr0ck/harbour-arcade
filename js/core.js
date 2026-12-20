@@ -2,7 +2,7 @@
 (()=>{
 const A=window.Arcade={games:[],W:360};
 const KEY='harbour-arcade-v1';
-const DEF=()=>({gold:0,xp:0,upg:{jump:0,speed:0,luck:0,magnet:0,heart:0,air:0,ice:0,storm:0,shield:0,turbo:0,zap:0,net:0,mega:0,reflect:0,map:0,ink:0,deep:0},look:{body:'#ffc93c',hat:'hood',face:'plain'},owned:['none','hood'],best:{}});
+const DEF=()=>({gold:0,xp:0,tickets:5,bid:{},upg:{jump:0,speed:0,luck:0,magnet:0,heart:0,air:0,ice:0,storm:0,shield:0,turbo:0,zap:0,net:0,mega:0,reflect:0,map:0,ink:0,deep:0},look:{body:'#ffc93c',hat:'hood',face:'plain'},owned:['none','hood'],best:{}});
 let S=DEF();
 try{
   const d=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -135,6 +135,9 @@ for(const u of A.UPG)if(!(S.upg[u.id]>=0))S.upg[u.id]=0;
 // Player levels: XP from every game. Level n needs 100 + 40*(n-1) XP. Each level: +1% gold, a gold reward, and some level-locked looks.
 A.levelOf=xp=>{let lv=1,need=100;while(xp>=need){xp-=need;lv++;need=100+40*(lv-1)}return{lv,into:xp,need}};
 A.level=()=>A.levelOf(S.xp).lv;
+if(S.tickets==null)S.tickets=5;if(!S.bid)S.bid={};
+// Tickets (Gregory's idea): games without CPUs pay 5 tickets; a game against CPUs costs 1 ticket. You can bid gold: win (1st) and you take the pot, 3x your bid; lose and nothing happens.
+A.BIDS=[0,10,25,50,100,250];
 // Power-ups unlock as your climber levels up (Gregory asked). Anything already bought stays usable.
 (()=>{const L={meteor:42,dizzy:46,phoenix:30,jackpot:36,map:2,start:3,hook:3,air:4,bball:4,jet:5,double:6,pineball:7,hunter:8,puffball:10,ice:2,storm:3,shield:3,turbo:4,zap:5,mega:7,ink:9,whirl:11,deep:13,reflect:15};
   let ai=0,hi=0;for(const u of A.UPG){if(L[u.id])u.lv=L[u.id];else if(u.auto&&u.helper)u.lv=3+2*hi++;else if(u.auto)u.lv=5+ai++}})();
