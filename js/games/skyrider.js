@@ -30,7 +30,7 @@ const WL={
 const RUSKIN={a:'#b8252e',b:'#8a1a22',c:'#e8414a',d:'#ffd0b0',e:'#9a1f27',f:'#d9343a',g:'#ff6a5a',s:'#ffd34a'};
 const CINDER={a:'#c8601f',b:'#9a4515',c:'#ff8a3a',d:'#ffe0b0',e:'#a84f18',f:'#ef7a2a',g:'#ffb06a',s:'#ffe14a'};
 const GROTH={a:'#4a7a2a',b:'#36591e',c:'#6aa83a',d:'#d9f0b0',e:'#3e6624',f:'#5e9632',g:'#8ad05a',s:'#ffb347'};
-const ROKE={a:'#4a5a6a',b:'#36424e',c:'#6a7e92',d:'#c9d6e2',e:'#3e4a58',f:'#5a6e82',g:'#8aa0b6',s:'#ffd34a'};
+const ROKE={a:'#eef0f4',b:'#1c1c22',c:'#ffffff',d:'#2a2a30',e:'#16161a',f:'#2e2e36',g:'#d0d4dc',s:'#ffd34a'};
 // dragons you can ride in the Wrenly books: [name, colours, extra hearts, steering, forward speed, fire reload, fire at once, fire range, boss damage, strength, weakness]
 const RIDES=[['Ruskin','RUSKIN',0,1,1,.34,3,W+30,2,'Scarlet fire hits bosses twice as hard','Fire reloads a little slower'],
  ['Roke','ROKE',2,.75,.8,.3,3,W+30,1,'Big and tough: 2 extra hearts','Slow to turn and slow to fly forward'],
