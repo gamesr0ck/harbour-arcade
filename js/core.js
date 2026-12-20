@@ -352,6 +352,7 @@ A.drawAvatar=(ctx,look,face=1,sq=0,shadow=true)=>{
   const pat=look.coat;
   if(pat==='fade'){const g=ctx.createLinearGradient(0,-26,0,-2);g.addColorStop(0,'#c46a8a');g.addColorStop(1,'#ffc93c');ctx.fillStyle=g}else ctx.fillStyle=c;
   ctx.beginPath();ctx.roundRect(-11,-26,22,24,[11,11,5,5]);ctx.fill();
+  if(pat&&A.drawGenCoat&&/^(pp_|gk_)/.test(pat))A.drawGenCoat(ctx,pat,c);
   if(pat==='rainbow'){const g=ctx.createLinearGradient(0,-26,0,-2);['#e8602c','#ffc93c','#7b9e62','#5b7fd1','#c46a8a'].forEach((c2,i)=>g.addColorStop(i/4,c2));ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(-11,-26,22,24,[11,11,5,5]);ctx.fill()}
   if(pat==='galaxy'){ctx.fillStyle='#fff';for(const [x,y] of [[-7,-21],[6,-23],[-3,-13],[8,-10],[-9,-8],[2,-25],[4,-5]])ctx.fillRect(x,y,1.3,1.3);ctx.fillStyle='#c46a8a66';ctx.beginPath();ctx.ellipse(2,-12,7,3,.5,0,7);ctx.fill()}
   if(pat==='lava'){ctx.strokeStyle='#ffc93c';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-9,-20);ctx.lineTo(-3,-15);ctx.lineTo(-6,-8);ctx.moveTo(4,-24);ctx.lineTo(2,-17);ctx.lineTo(8,-12);ctx.lineTo(5,-5);ctx.stroke()}

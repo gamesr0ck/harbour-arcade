@@ -1,0 +1,103 @@
+// Pearl & Gem collection (50 pearl items, 10 gem items, prizes for collecting) and the Treasure track.
+(()=>{const A=window.Arcade,S=A.S;
+const PAL=[['#ffe3ef','#ff6fa8','Pink'],['#e3f6ff','#3a8fd8','Sky'],['#eafff0','#2aa86a','Mint'],['#fff4d6','#e8a020','Sunny'],['#efe3ff','#8a5ad8','Lilac'],['#ffe9df','#e8602c','Coral']];
+const STY=[['stripe','stripes'],['dot','polka dots'],['check','checkers'],['zig','zigzag'],['star','stars'],['heart','hearts'],['wave','waves'],['diag','diagonals']];
+const COATS={};
+STY.forEach(([s,sn],si)=>[0,1].forEach(k=>{const p=PAL[(si+k*3)%6],id='pp_'+s+'_'+k;COATS[id]={s,base:p[0],acc:p[1]};A.BODIES.push([p[0],p[2]+' '+sn,1,id,3+(si%4)+k])}));
+const GCOAT={gk_aurora:'Aurora',gk_lava:'Lava flow',gk_starfield:'Starfield'};
+A.BODIES.push(['#1a3a5a','Aurora',1,'gk_aurora',2,1],['#3a1208','Lava flow',1,'gk_lava',3,1],['#0c1030','Starfield',1,'gk_starfield',4,1]);
+const clipBody=ctx=>{ctx.save();ctx.beginPath();ctx.roundRect(-11,-26,22,24,[11,11,5,5]);ctx.clip()};
+const star=(ctx,x,y,r)=>{ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.45:r;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.fill()};
+const heart=(ctx,x,y,r)=>{ctx.beginPath();ctx.moveTo(x,y+r);ctx.bezierCurveTo(x-r*1.6,y-r*.2,x-r*.6,y-r*1.4,x,y-r*.4);ctx.bezierCurveTo(x+r*.6,y-r*1.4,x+r*1.6,y-r*.2,x,y+r);ctx.fill()};
+A.drawGenCoat=(ctx,pat,c)=>{const C=COATS[pat],t=performance.now()/1000;
+  if(C){clipBody(ctx);ctx.fillStyle=C.base;ctx.fillRect(-12,-27,24,26);ctx.fillStyle=ctx.strokeStyle=C.acc;ctx.lineWidth=2.2;
+    if(C.s==='stripe')for(let x=-11;x<12;x+=6)ctx.fillRect(x,-27,3,26);
+    else if(C.s==='dot')for(let y=-23;y<0;y+=6)for(let x=-10+(y/6%2?3:0);x<12;x+=6){ctx.beginPath();ctx.arc(x,y,1.6,0,7);ctx.fill()}
+    else if(C.s==='check')for(let y=-26;y<0;y+=5)for(let x=-11;x<12;x+=5)if(((x+11)/5+(y+26)/5)%2===0)ctx.fillRect(x,y,5,5);
+    else if(C.s==='zig')for(let y=-22;y<0;y+=7){ctx.beginPath();for(let x=-12;x<13;x+=4)ctx.lineTo(x,y+((x+12)/4%2?-2.5:2.5));ctx.stroke()}
+    else if(C.s==='star')for(const [x,y] of [[-5,-20],[5,-14],[-4,-7],[6,-23],[0,-11]])star(ctx,x,y,2.6);
+    else if(C.s==='heart')for(const [x,y] of [[-5,-20],[5,-14],[-4,-7],[6,-23]])heart(ctx,x,y,2.4);
+    else if(C.s==='wave')for(let y=-22;y<0;y+=6){ctx.beginPath();for(let x=-12;x<13;x+=1)ctx.lineTo(x,y+Math.sin(x*.6+t*2)*1.6);ctx.stroke()}
+    else if(C.s==='diag')for(let x=-30;x<14;x+=6){ctx.beginPath();ctx.moveTo(x,-1);ctx.lineTo(x+26,-27);ctx.stroke()}
+    ctx.restore();return}
+  if(pat==='gk_aurora'){clipBody(ctx);const g=ctx.createLinearGradient(-11,-26,11,-2);const h=t*40;g.addColorStop(0,`hsl(${h%360},80%,60%)`);g.addColorStop(.5,`hsl(${(h+120)%360},80%,55%)`);g.addColorStop(1,`hsl(${(h+240)%360},80%,60%)`);ctx.fillStyle=g;ctx.fillRect(-12,-27,24,26);ctx.globalAlpha=.4;ctx.fillStyle='#fff';for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(-4+i*4,-20+i*6+Math.sin(t*2+i)*2,8,1.5,-.4,0,7);ctx.fill()}ctx.restore();return}
+  if(pat==='gk_lava'){clipBody(ctx);ctx.fillStyle='#3a1208';ctx.fillRect(-12,-27,24,26);ctx.strokeStyle='#ff7a1a';ctx.shadowColor='#ffb020';ctx.shadowBlur=6;ctx.lineWidth=1.8;for(let i=0;i<4;i++){ctx.beginPath();for(let y=-27;y<0;y+=2)ctx.lineTo(-8+i*5.5+Math.sin(y*.4+t*3+i)*2,y);ctx.stroke()}ctx.restore();return}
+  if(pat==='gk_starfield'){clipBody(ctx);ctx.fillStyle='#0c1030';ctx.fillRect(-12,-27,24,26);for(let i=0;i<14;i++){const x=((i*37)%22)-11,y=-26+((i*53)%24);ctx.globalAlpha=.5+.5*Math.sin(t*3+i);ctx.fillStyle=i%3?'#fff':'#ffe48a';ctx.fillRect(x,y,1.4,1.4)}ctx.globalAlpha=1;ctx.fillStyle='#c58bff';ctx.beginPath();ctx.arc(4,-12,3,0,7);ctx.fill();ctx.restore();return}};
+A.GEN_SWBG={};
+for(const [id,C] of Object.entries(COATS)){const b=C.base,a=C.acc;A.GEN_SWBG[id]=()=>({stripe:`repeating-linear-gradient(90deg,${b} 0 5px,${a} 5px 9px)`,dot:`radial-gradient(${a} 30%,transparent 34%) 0 0/9px 9px,${b}`,check:`conic-gradient(${a} 25%,${b} 0 50%,${a} 0 75%,${b} 0) 0 0/12px 12px`,zig:`linear-gradient(135deg,${a} 25%,transparent 25%) -6px 0/12px 12px,linear-gradient(225deg,${a} 25%,${b} 25%) -6px 0/12px 12px`,star:`radial-gradient(circle,${a} 22%,transparent 26%) 0 0/11px 11px,${b}`,heart:`radial-gradient(circle,${a} 28%,transparent 32%) 3px 3px/12px 12px,${b}`,wave:`repeating-radial-gradient(circle at 50% 120%,${b} 0 4px,${a} 4px 6px)`,diag:`repeating-linear-gradient(45deg,${b} 0 5px,${a} 5px 8px)`})[C.s]}
+A.GEN_SWBG.gk_aurora=()=>'linear-gradient(135deg,#3aff9a,#3a8fd8,#c58bff)';A.GEN_SWBG.gk_lava=()=>'repeating-linear-gradient(80deg,#3a1208 0 5px,#ff7a1a 5px 7px)';A.GEN_SWBG.gk_starfield=()=>'radial-gradient(#fff 15%,transparent 20%) 0 0/7px 7px,#0c1030';
+// hats
+const GEMC=[['#ff4d6d','Ruby'],['#3a8fd8','Sapphire'],['#2aa86a','Emerald'],['#ffd34a','Topaz'],['#c58bff','Amethyst'],['#ff9a3c','Amber']];
+GEMC.forEach(([c,n],i)=>A.HATS.push({id:'pk_crown_'+i,name:n+' pearl crown',cost:0,earn:'Pearl shop',pearl:5+(i%3)}));
+const PARTY=[['#ff6fa8','#fff'],['#3a8fd8','#ffe48a'],['#2aa86a','#fff'],['#e8a020','#e8602c'],['#8a5ad8','#7fd3ff'],['#14303a','#ffd34a']];
+PARTY.forEach(([c],i)=>A.HATS.push({id:'pk_party_'+i,name:['Pink','Blue','Green','Gold','Purple','Midnight'][i]+' party hat',cost:0,earn:'Pearl shop',pearl:3+(i%2)}));
+A.HATS.push({id:'gk_halo',name:'Starlight halo',cost:0,earn:'Gem vault',gem:3},{id:'gk_flame',name:'Flame crown',cost:0,earn:'Gem vault',gem:4},
+  {id:'pk_king',name:'Pearl king crown',cost:0,earn:'Collect all 50 pearl items'},{id:'gk_legend',name:'Legend crown',cost:0,earn:'Collect all 10 gem items'},{id:'tk_captain',name:'Treasure captain hat',cost:0,earn:'Finish the Treasure track'});
+const _dh=A.drawHat;
+A.drawHat=(ctx,hat,dk,face)=>{if(!hat||!/^(pk_|gk_|tk_)/.test(hat))return _dh(ctx,hat,dk,face);const t=performance.now()/1000;ctx.save();
+  const crown=(c,h,gemc)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-10,-27);ctx.lineTo(-10,-34-h*.5);ctx.lineTo(-5,-30);ctx.lineTo(0,-36-h);ctx.lineTo(5,-30);ctx.lineTo(10,-34-h*.5);ctx.lineTo(10,-27);ctx.closePath();ctx.fill();ctx.fillStyle='#f4eef8';ctx.beginPath();ctx.roundRect(-11,-29,22,4,2);ctx.fill();for(const x of [-7,-2.3,2.3,7]){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,-27,1.3,0,7);ctx.fill()}ctx.fillStyle=gemc;ctx.shadowColor=gemc;ctx.shadowBlur=5;ctx.beginPath();ctx.arc(0,-31,2.2,0,7);ctx.fill();ctx.shadowBlur=0};
+  let m;
+  if(m=hat.match(/^pk_crown_(\d)/)){const [c]=GEMC[+m[1]];crown('#e8dcf2',4,c)}
+  else if(m=hat.match(/^pk_party_(\d)/)){const [c,s]=PARTY[+m[1]];ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-8,-26);ctx.lineTo(0,-44);ctx.lineTo(8,-26);ctx.closePath();ctx.fill();ctx.save();ctx.clip();ctx.strokeStyle=s;ctx.lineWidth=2;for(let y=-40;y<-24;y+=5){ctx.beginPath();ctx.moveTo(-10,y+3);ctx.lineTo(10,y-3);ctx.stroke()}ctx.restore();ctx.fillStyle=s;ctx.beginPath();ctx.arc(0,-44,2.6,0,7);ctx.fill()}
+  else if(hat==='gk_halo'){ctx.strokeStyle='#ffe48a';ctx.shadowColor='#fff3a0';ctx.shadowBlur=10;ctx.lineWidth=2.4;ctx.beginPath();ctx.ellipse(0,-36+Math.sin(t*2)*1.2,10,3,0,0,7);ctx.stroke();ctx.fillStyle='#fff';for(let i=0;i<3;i++){const a=t*2+i*2.1;ctx.fillRect(Math.cos(a)*10-1,-36+Math.sin(a)*3-1,2,2)}}
+  else if(hat==='gk_flame'){crown('#ffb020',3,'#ff4d6d');for(let i=-1;i<=1;i++){const fl=Math.sin(t*9+i*2)*2;ctx.fillStyle='#ff7a1a';ctx.shadowColor='#ffb020';ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(i*6-3,-33);ctx.quadraticCurveTo(i*6,-44-fl-(i?0:4),i*6+3,-33);ctx.fill();ctx.fillStyle='#ffe48a';ctx.beginPath();ctx.moveTo(i*6-1.5,-33);ctx.quadraticCurveTo(i*6,-39-fl,i*6+1.5,-33);ctx.fill()}}
+  else if(hat==='pk_king'){crown('#fdf8ff',8,'#c58bff');ctx.fillStyle='#fff';ctx.shadowColor='#e4d6f0';ctx.shadowBlur=6;for(const [x,y] of [[-10,-38],[0,-45],[10,-38]]){ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill()}}
+  else if(hat==='gk_legend'){const h=(t*60)%360;crown(`hsl(${h},85%,62%)`,7,`hsl(${(h+180)%360},90%,60%)`);ctx.fillStyle='#fff';for(let i=0;i<4;i++){const a=t*3+i*1.6;ctx.globalAlpha=.5+.5*Math.sin(a);star(ctx,Math.cos(a)*14,-36+Math.sin(a)*5,1.8)}}
+  else if(hat==='tk_captain'){ctx.fillStyle='#1c1c22';ctx.beginPath();ctx.moveTo(-15,-27);ctx.quadraticCurveTo(0,-46,15,-27);ctx.quadraticCurveTo(0,-32,-15,-27);ctx.fill();ctx.strokeStyle='#ffd34a';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-14,-27.5);ctx.quadraticCurveTo(0,-32,14,-27.5);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-35,3,0,7);ctx.fill();ctx.fillStyle='#1c1c22';ctx.fillRect(-1.5,-35.5,1,1);ctx.fillRect(.6,-35.5,1,1);ctx.fillStyle='#ff4d6d';ctx.beginPath();ctx.moveTo(10,-34);ctx.quadraticCurveTo(18,-44,20,-36);ctx.quadraticCurveTo(16,-38,11,-31);ctx.fill()}
+  ctx.restore()};
+// faces (cheek stickers)
+const STK=[['heart','#ff6fa8','Pink heart'],['heart','#ff4d6d','Red heart'],['star','#ffd34a','Gold star'],['star','#7fd3ff','Ice star'],['bolt','#ffe48a','Lightning'],['bolt','#c58bff','Purple bolt'],['flower','#ff8fb1','Pink flower'],['flower','#fff','White flower']];
+STK.forEach(([s,c,n],i)=>A.FACES.push({id:'fs_'+i,name:n+' sticker',cost:1,pearl:3+(i%3)}));
+const _df=A.drawFace;
+A.drawFace=(ctx,f,face)=>{const m=f&&f.match&&f.match(/^fs_(\d)/);if(!m)return _df(ctx,f,face);_df(ctx,'plain',face);const [s,c]=STK[+m[1]],x=face*4+(face>=0?7:-7),y=-12.5;ctx.save();ctx.fillStyle=c;ctx.strokeStyle='#14303a55';ctx.lineWidth=.6;
+  if(s==='heart')heart(ctx,x,y,2);else if(s==='star')star(ctx,x,y,2.6);else if(s==='bolt'){ctx.beginPath();ctx.moveTo(x+1,y-3);ctx.lineTo(x-1.6,y+.3);ctx.lineTo(x,y+.3);ctx.lineTo(x-1,y+3);ctx.lineTo(x+1.8,y-.6);ctx.lineTo(x+.2,y-.6);ctx.closePath();ctx.fill()}
+  else{for(let i=0;i<5;i++){const a=i*1.257;ctx.beginPath();ctx.arc(x+Math.cos(a)*1.5,y+Math.sin(a)*1.5,1.1,0,7);ctx.fill()}ctx.fillStyle='#ffd34a';ctx.beginPath();ctx.arc(x,y,.9,0,7);ctx.fill()}ctx.restore()};
+// pets
+const SLIME=[['#7ee08a','Lime'],['#7fd3ff','Sky'],['#ff8fb1','Bubblegum'],['#c58bff','Grape'],['#ffd34a','Lemon'],['#ff9a3c','Orange']];
+SLIME.forEach(([c,n],i)=>A.PETS.push({id:'pg_slime_'+i,name:n+' slime',cost:1,pearl:4+(i%3)}));
+const DRAKE=[['#e8602c','Fire'],['#3a8fd8','Water'],['#2aa86a','Forest'],['#f4f1e8','Cloud'],['#4a4f73','Shadow']];
+DRAKE.forEach(([c,n],i)=>A.PETS.push({id:'pg_drake_'+i,name:n+' baby dragon',cost:1,pearl:7+(i%4)}));
+A.PETS.push({id:'pg_gemdrake_r',name:'Ruby gem dragon',cost:1,gem:5},{id:'pg_gemdrake_g',name:'Emerald gem dragon',cost:1,gem:6});
+const _dp=A.drawPet;
+A.drawPet=(ctx,id,face)=>{if(!id||!id.startsWith('pg_'))return _dp(ctx,id,face);const t=performance.now()/1000,b=Math.abs(Math.sin(t*5))*1.5;ctx.save();ctx.scale(face,1);
+  const eye=(x,y)=>{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,1.5,0,7);ctx.fill();ctx.fillStyle='#14303a';ctx.fillRect(x-.2,y-.6,1.2,1.4)};let m;
+  if(m=id.match(/^pg_slime_(\d)/)){const c=SLIME[+m[1]][0],w=Math.sin(t*6)*.12;ctx.fillStyle=c;ctx.globalAlpha=.92;ctx.beginPath();ctx.ellipse(0,-5,7*(1+w),5.5*(1-w),0,Math.PI,0);ctx.lineTo(7*(1+w),0);ctx.lineTo(-7*(1+w),0);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#ffffff80';ctx.beginPath();ctx.ellipse(-3,-7,2,1.2,-.5,0,7);ctx.fill();eye(-1.5,-5);eye(2.5,-5)}
+  else{const gem=id.startsWith('pg_gemdrake'),c=gem?(id.endsWith('_r')?'#ff4d6d':'#2aa86a'):DRAKE[+id.slice(-1)][0],fl=Math.sin(t*8)*4;if(gem){ctx.shadowColor=c;ctx.shadowBlur=9}
+    ctx.fillStyle=A.shade?A.shade(c,-.2):c;ctx.beginPath();ctx.moveTo(-2,-15-b);ctx.lineTo(-9,-22-b-fl);ctx.lineTo(-6,-14-b);ctx.fill();
+    ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(0,-13-b,6.5,4.5,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(6,-17-b,3.8,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(-6,-13-b);ctx.quadraticCurveTo(-12,-12-b,-11,-8-b);ctx.lineTo(-6,-11-b);ctx.fill();
+    ctx.fillStyle='#ffe48a';ctx.beginPath();ctx.moveTo(5,-20-b);ctx.lineTo(4,-24-b);ctx.lineTo(7,-20.5-b);ctx.fill();ctx.shadowBlur=0;eye(7,-17.5-b);
+    if(gem){ctx.fillStyle='#ffffffb0';ctx.beginPath();ctx.moveTo(-2,-15-b);ctx.lineTo(1,-11-b);ctx.lineTo(-3,-11-b);ctx.fill()}}
+  ctx.restore()};
+// collection
+const ownK=k=>S.owned.includes(k);
+A.pearlItems=()=>[...A.HATS.filter(h=>h.pearl).map(h=>h.id),...A.BODIES.filter(b=>b[4]&&!b[5]).map(b=>'c:'+b[3]),...A.FACES.filter(f=>f.pearl).map(f=>'f:'+f.id),...A.PETS.filter(f=>f.pearl).map(f=>'p:'+f.id)];
+A.gemItems=()=>[...A.HATS.filter(h=>h.gem).map(h=>h.id),...A.BODIES.filter(b=>b[5]).map(b=>'c:'+b[3]),...A.FACES.filter(f=>f.gem).map(f=>'f:'+f.id),...A.PETS.filter(f=>f.gem).map(f=>'p:'+f.id)];
+A.collectCount=()=>({p:A.pearlItems().filter(ownK).length,pt:A.pearlItems().length,g:A.gemItems().filter(ownK).length,gt:A.gemItems().length});
+const give=k=>{if(!ownK(k))S.owned.push(k)};
+A.PEARL_MS=[[10,'+5 pearls',()=>{S.pearls+=5}],[25,'+1 gem',()=>{S.gems++}],[40,'+3 gold tickets and 2 mystery chests',()=>{S.goldTix+=3;S.chests+=2}],[50,'+3 gems and the Pearl king crown',()=>{S.gems+=3;give('pk_king')}]];
+A.GEM_MS=[[5,'+1000 gold and 10 pearls',()=>{S.gold+=1000;S.pearls+=10}],[10,'+5 gold tickets and the Legend crown',()=>{S.goldTix+=5;give('gk_legend')}]];
+A.checkCollect=()=>{S.collect=S.collect||{p:0,g:0};const c=A.collectCount(),out=[];
+  while(S.collect.p<A.PEARL_MS.length&&c.p>=A.PEARL_MS[S.collect.p][0]){const [n,txt,f]=A.PEARL_MS[S.collect.p++];f();out.push(`<b>${n} pearl items collected!</b> Prize: ${txt}`)}
+  while(S.collect.g<A.GEM_MS.length&&c.g>=A.GEM_MS[S.collect.g][0]){const [n,txt,f]=A.GEM_MS[S.collect.g++];f();out.push(`<b>${n} gem items collected!</b> Prize: ${txt}`)}
+  return out};
+A.afterBuy=()=>{for(const m of A.checkCollect()){A.toast&&A.toast(m);A.sfx&&A.sfx('record')}A.save();A.metaTrophies&&A.metaTrophies()};
+A.TROPHIES.push({id:'pearlall',name:'Pearl collector',desc:'Own all 50 pearl items',gold:500,test:()=>A.collectCount().p>=50},{id:'gemall',name:'Gem master',desc:'Own all 10 gem items',gold:800,test:()=>A.collectCount().g>=10},{id:'track',name:'Treasure captain',desc:'Finish the Treasure track',gold:400,test:()=>(S.track&&S.track.season||1)>1});
+// treasure track
+A.TRACK_STEP=60;A.TRACK_LEN=40;
+A.trackReward=i=>{// i = 1..40
+  if(i===A.TRACK_LEN)return['&#127913;','Treasure captain hat + 1 gem',()=>{give('tk_captain');S.gems++}];
+  if(i%10===0)return['&#128142;','1 gem',()=>{S.gems++}];
+  if(i%5===0)return['&#127873;','Mystery chest + 2 pearls',()=>{S.chests++;S.pearls+=2}];
+  if(i%4===0)return['&#127903;','1 gold ticket',()=>{S.goldTix++}];
+  if(i%3===0)return['&#129450;','1 pearl',()=>{S.pearls++}];
+  if(i%2===0)return['&#127915;','10 tickets',()=>{S.tickets+=10}];
+  const g=40+i*10;return['&#129689;',g+' gold',()=>{S.gold+=g}]};
+A.track=()=>{S.track=S.track||{pts:0,claimed:0,season:1};return S.track};
+A.trackReady=()=>{const T=A.track();return Math.min(A.TRACK_LEN,Math.floor(T.pts/A.TRACK_STEP))-T.claimed};
+A.claimTrack=()=>{const T=A.track();if(A.trackReady()<=0)return null;const i=++T.claimed,r=A.trackReward(i);r[2]();let lap=false;
+  if(T.claimed>=A.TRACK_LEN){T.pts-=A.TRACK_LEN*A.TRACK_STEP;T.claimed=0;T.season=(T.season||1)+1;lap=true}A.save();return{i,r,lap}};
+const _ag=A.afterGame;
+A.afterGame=ev=>{const res=_ag(ev),T=A.track(),pts=8+Math.min(30,Math.round((ev.gold||0)/6))+(ev.place===1?5:0)+(ev.nb?3:0);const before=A.trackReady();T.pts+=pts;const now=A.trackReady();
+  const left=(T.claimed+now+1)*A.TRACK_STEP-T.pts;
+  res.lines.push(`<p class="trackline">&#128506; Treasure track: <b>+${pts} stars</b>. ${now>0?`<b>${now} prize${now>1?'s':''} ready to claim</b> in the Shop!`:`${left} more stars to the next prize.`}</p>`);return res};
+})();
