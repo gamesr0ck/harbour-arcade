@@ -16,6 +16,7 @@ const drawChoose=(ctx,title,items,x,y,w,h)=>{ctx.fillStyle='#fff3e6';ctx.font='4
 const pickIn=(env,prev,rects)=>A.quizInput(env,prev,rects);
 const popDraw=(ctx,pops,y)=>{ctx.textAlign='center';for(const p of pops){ctx.globalAlpha=Math.max(0,1-p.t);ctx.font='400 22px "Lilita One",sans-serif';ctx.lineWidth=5;ctx.strokeStyle='#0e2f3a';ctx.strokeText(p.txt,W/2,y-p.t*30);ctx.fillStyle=p.c||'#ffe48a';ctx.fillText(p.txt,W/2,y-p.t*30)}ctx.globalAlpha=1};
 const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+A.QM={QB,drawChoose,pickIn,popDraw,fmtT};
 
 // =============== QUIZ TAG ===============
 const TAGR=[{name:'Pip',look:{body:'#e8602c',hat:'beanie'},pace:1,think:4.2,err:.25},{name:'Marlo',look:{body:'#5b7fd1',hat:'cap'},pace:1.04,think:3.8,err:.2},{name:'Juno',look:{body:'#7b9e62',hat:'antenna'},pace:1.08,think:3.4,err:.17}];
@@ -304,85 +305,6 @@ A.register({
     };
   }
 });
-// =============== SKY STEPS (Don't Look Down style) ===============
-const SKR=[{name:'Pip',look:{body:'#e8602c',hat:'beanie'},pace:.8,err:.3},{name:'Marlo',look:{body:'#5b7fd1',hat:'cap'},pace:.9,err:.25},{name:'Juno',look:{body:'#7b9e62',hat:'antenna'},pace:1,err:.2}];
-const SKB=[{id:'dbl',name:'Double jump',desc:'jump again in the air'},{id:'spring',name:'Spring shoes',desc:'+15% jump height'},{id:'feather',name:'Feather',desc:'fall slower'},{id:'energy',name:'+8 energy',desc:'for checkpoints'}];
-const SKZ=[['Grassy Hills','#bfe6ff','#8ad07a','#6a4a2a'],['Snowy Peaks','#dfeefa','#f4f8ff','#8aa0b8'],['Cloud Kingdom','#ffd6f0','#ffffff','#c8b8ff']];
-A.register({
-  id:'skysteps',name:'Sky Steps',tag:'Don\'t look down! Climb to the top, pay for checkpoints with right answers',
-  blurb:'A giant climb through Grassy Hills, Snowy Peaks and the Cloud Kingdom, with moving and crumbling platforms. If you fall, you go back to your last checkpoint flag, and flags cost 5 energy. Press ❓ to answer questions for energy (you stand still while you answer). Every 4 right answers pick a power-up: double jump, spring shoes, feather fall or bonus energy. Race the CPUs to the top!',
-  how:['◀ ▶ to move, Jump button (or ▲) to jump','Flags save your spot if you have 5 ⚡ energy','❓ opens the questions for energy. Every 4 right = a power-up','Fall and you go back to your last flag'],
-  pad:['left','up','down','right','jump','pet'],petLabel:'❓ Questions',topdown:true,grid:true,fmt:s=>s+' m',
-  cardBtns:A.quizCardBtns,opts:[...A.quizOpts()],
-  thumb(c,w,h){c.fillStyle='#bfe6ff';c.fillRect(0,0,w,h);c.fillStyle='#8a6a4a';[[10,h-12],[50,h-34],[20,h-56],[64,h-74]].forEach(([x,y])=>c.fillRect(x,y,34,7));c.fillStyle='#ff4d6d';c.fillRect(80,h-92,2,16);c.beginPath();c.moveTo(82,h-92);c.lineTo(94,h-88);c.lineTo(82,h-84);c.fill()},
-  create(env){A.tune(SKR);const lv=A.opt('quizLv'),TOP=3600;
-    // seeded course
-    let sd=1234;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
-    const P=[{x:0,y:0,w:W,k:'ground'}];let px=W/2,y=0,n=0;
-    while(y>-TOP+100){y-=76+rnd()*14;n++;const z=Math.min(2,Math.floor(-y/1200)),flag=n%10===0,w=flag?120:58+rnd()*26-z*6;let x=A.clamp(px+(rnd()<.5?-1:1)*(50+rnd()*85),10+w/2,W-10-w/2);
-      const r=rnd(),k=flag?'flag':z>=1&&r<.3?'move':z>=2&&r<.6?'crumble':'plain';P.push({x,y,w,k,z,bx:x,ph:rnd()*6,cr:0,gone:0});px=x}
-    P.push({x:W/2,y:-TOP,w:W*.8,k:'top',z:2});
-    const me={x:W/2,y:-10,vx:0,vy:0,on:null,cp:P[0],jumps:0,dbl:0,spring:1,feather:0,energy:3,right:0,face:1,falls:0,best:0};
-    const cpus=SKR.map(r=>({...r,h:0,cp:0,t:2+rnd()*3,done:0}));
-    let t=0,cam=-env.viewH*.6,quiz=false,choose=null,qb=QB(env,lv),prev={},crect=null,done=false,pops=[],parts=[],pre=1.2,finishers=[];
-    const pf=p=>p.k==='move'?A.clamp(p.bx+Math.sin(t*1.2+p.ph)*50,p.w/2+4,W-p.w/2-4):p.x;
-    function boost(id){if(id==='dbl')me.dbl++;else if(id==='spring')me.spring*=1.15;else if(id==='feather')me.feather=1;else if(id==='energy')me.energy+=8;pops.push({txt:SKB.find(b=>b.id===id).name+'!',t:0})}
-    function answered(ok){if(ok){me.right++;me.energy+=2;A.sfx('coin');pops.push({txt:'+2 ⚡',t:0,c:'#ffe48a'});if(me.right%4===0)choose=[...SKB].sort(()=>Math.random()-.5)}else{A.sfx('hit');pops.push({txt:'Oops!',t:0,c:'#ff8fb1'})}}
-    const clearHits=()=>{for(const k of ['up','down','left','right','jump','pet'])env.hit(k);env.taps.length=0};
-    function end(){if(done)return;done=true;const all=[{name:'You',h:-Math.min(0,me.best)},...cpus.map(c=>({name:c.name,h:c.h}))];const order=[...finishers,...all.filter(a=>!finishers.find(f=>f.name===a.name)).sort((a,b)=>b.h-a.h)];
-      const pl=order.findIndex(o=>o.name==='You')+1,mh=Math.round(-me.best/10);
-      env.finish({place:pl,score:mh,cleared:finishers[0]&&finishers[0].name==='You',big:pl===1?'Top of the sky!':['1st','2nd','3rd','4th'][pl-1]+' place',title:pl===1?'You climbed to the top first!':'Good climb!',
-        extra:`<ol class="stand">${order.map((c,i)=>`<li class="${c.name==='You'?'me':''}"><span>${i+1}. ${c.name}</span><span>${finishers.includes(c)?'top!':Math.round(c.h/10)+' m'}</span></li>`).join('')}</ol>`,
-        lines:[`Highest point: ${mh} m of ${TOP/10}`,`Falls: ${me.falls}`,`Right answers: ${me.right}`],gold:me.right*2+Math.round(mh/8)+[45,25,12,5][pl-1],delay:1000})}
-    let time=300,dj=false;
-    return{
-      get dbg(){return{me,cpus,P,get quiz(){return quiz},get choose(){return choose},get Q(){return qb.Q},open:()=>{quiz=true;clearHits()},close:()=>{quiz=false},
-        answer:i=>{const ok=qb.answer(i);if(ok!=null)answered(ok)},pick:i=>{if(choose){boost(choose[i].id);choose=null}},warp:(x,y)=>{me.x=x;me.y=y;me.vx=me.vy=0},pf,jump:()=>{dj=true}}},
-      update(dt){t+=dt;pops=pops.filter(p=>(p.t+=dt)<1);parts=A.stepParts(parts,dt,150);if(done)return;if(pre>0){pre-=dt;env.taps.length=0;return}
-        time-=dt;if(time<=0){end();return}
-        // cpus
-        for(const c of cpus){if(c.done)continue;c.t-=dt;c.h+=28*c.pace*dt*(.6+Math.random()*.8);if(c.t<=0){c.t=4+Math.random()*5;if(Math.random()<c.err){c.h=Math.max(c.cp,c.h-150-Math.random()*250);}}
-          if(c.h-c.cp>820&&Math.random()<dt)c.cp=c.h;if(c.h>=TOP){c.done=1;c.h=TOP;finishers.push({name:c.name,h:TOP});pops.push({txt:c.name+' reached the top!',t:0,c:'#ff8fb1'})}}
-        if(env.hit('pet')&&me.on){quiz=!quiz;choose=null;clearHits()}else if(quiz&&!me.on)quiz=false;
-        const k=env.keys;let jump=false,mx=0;
-        if(quiz){if(choose){const i=pickIn(env,prev,crect);if(i>=0){boost(choose[i].id);choose=null}}else qb.step(dt,answered)}
-        else{mx=(k.right?1:0)-(k.left?1:0);jump=env.hit('jump')||env.hit('up')||dj;dj=false;env.hit('down')}
-        me.vx+=(mx*175-me.vx)*Math.min(1,(me.on?14:7)*dt);if(mx)me.face=mx;
-        if(jump){if(me.on){me.vy=-630*Math.sqrt(me.spring);me.on=null;me.jumps=0;A.sfx('jump')}else if(me.jumps<me.dbl){me.jumps++;me.vy=-540*Math.sqrt(me.spring);A.puff(parts,me.x,me.y,6,'#fff',60);A.sfx('jump')}}
-        const oldY=me.y;if(me.on){const p=me.on;if(p.k==='move'){me.x+=(pf(p)-(p.lx??pf(p)));}if(p.k==='crumble'){p.cr+=dt;if(p.cr>1.4){p.gone=3;me.on=null}}
-          if(me.on&&Math.abs(me.x-pf(p))>p.w/2+6)me.on=null}
-        for(const p of P){p.lx=pf(p);if(p.gone>0){p.gone-=dt;if(p.gone<=0)p.cr=0}}
-        if(!me.on){me.vy+=1500*dt;if(me.feather&&me.vy>260)me.vy=260;me.y+=me.vy*dt}
-        me.x=A.clamp(me.x+me.vx*dt,10,W-10);
-        if(!me.on&&me.vy>=0)for(const p of P){if(p.gone>0)continue;const x=pf(p);if(oldY<=p.y+1&&me.y>=p.y&&Math.abs(me.x-x)<p.w/2+4){me.y=p.y;me.vy=0;me.on=p;me.jumps=0;
-          if(p.k==='flag'&&me.cp!==p){if(me.energy>=5){me.energy-=5;me.cp=p;A.sfx('level');pops.push({txt:'Checkpoint saved! (-5 ⚡)',t:0,c:'#7ee08a'})}else if(!p.warned||t-p.warned>3){p.warned=t;pops.push({txt:'Need 5 ⚡ to save here! Press ❓',t:0,c:'#ff8fb1'})}}
-          if(p.k==='top'){finishers.push({name:'You',h:TOP});A.sfx('win');end();return}break}}
-        me.best=Math.min(me.best,me.y);
-        if(me.y>me.cp.y+env.viewH*.75){me.falls++;me.x=pf(me.cp);me.y=me.cp.y;me.vx=me.vy=0;me.on=me.cp;A.sfx('splash');pops.push({txt:'Don\'t look down! Back to your flag',t:0,c:'#ff8fb1'})}
-        const tc=me.y-env.viewH*.6;cam+=(tc-cam)*Math.min(1,5*dt);prev={...k}},
-      hud(){return[['height',Math.round(-me.y/10)+' m'],['⚡',String(me.energy)]]},
-      draw(ctx,vh){const z=Math.min(2,Math.max(0,Math.floor(-me.y/1200))),Z=SKZ[z],g=ctx.createLinearGradient(0,0,0,vh);g.addColorStop(0,Z[1]);g.addColorStop(1,'#ffffff');ctx.fillStyle=g;ctx.fillRect(0,0,W,vh);
-        ctx.fillStyle='#ffffffa0';for(let i=0;i<6;i++){const cy=((i*173-cam*.3)%(vh+60)+vh+60)%(vh+60)-30,cx=(i*97+t*6)%(W+80)-40;ctx.beginPath();ctx.ellipse(cx,cy,34,11,0,0,7);ctx.ellipse(cx+20,cy-5,22,11,0,0,7);ctx.fill()}
-        const Y=yy=>yy-cam;
-        for(const p of P){const y=Y(p.y);if(y<-20||y>vh+20||p.gone>0)continue;const x=pf(p),zz=SKZ[p.z||0];
-          if(p.k==='ground'){ctx.fillStyle='#8ad07a';ctx.fillRect(0,y,W,vh);continue}
-          ctx.fillStyle=p.k==='crumble'?'#c8a07a':p.k==='move'?'#7fb8ff':p.k==='top'?'#ffd34a':zz[3];ctx.globalAlpha=p.k==='crumble'&&p.cr>0?1-p.cr*.7:1;const sh=p.k==='crumble'&&p.cr>0?Math.sin(t*60)*2:0;
-          ctx.beginPath();ctx.roundRect(x-p.w/2+sh,y,p.w,12,5);ctx.fill();ctx.fillStyle=zz[2];ctx.beginPath();ctx.roundRect(x-p.w/2+sh,y,p.w,5,3);ctx.fill();ctx.globalAlpha=1;
-          if(p.k==='flag'){ctx.fillStyle='#4a3024';ctx.fillRect(x+p.w/2-14,y-30,3,30);ctx.fillStyle=me.cp===p?'#7ee08a':'#ff4d6d';ctx.beginPath();ctx.moveTo(x+p.w/2-11,y-30);ctx.lineTo(x+p.w/2+4,y-25);ctx.lineTo(x+p.w/2-11,y-20);ctx.fill()}
-          if(p.k==='top'){ctx.fillStyle='#0e2f3a';ctx.font='400 18px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillText('🏆 THE TOP 🏆',x,y-14)}}
-        ctx.save();ctx.translate(me.x,Y(me.y));A.drawAvatar(ctx,env.look,me.face,0,!me.on);ctx.restore();A.drawParts(ctx,parts.map?parts:parts);
-        // progress bar with CPUs
-        const bx=W-16,bt=40,bh=vh-120;ctx.fillStyle='#0e2f3a55';ctx.fillRect(bx-3,bt,6,bh);const dot=(h,col,lab)=>{const yy=bt+bh*(1-Math.min(1,h/TOP));ctx.fillStyle=col;ctx.beginPath();ctx.arc(bx,yy,6,0,7);ctx.fill();ctx.fillStyle='#0e2f3a';ctx.font='800 8px Nunito,sans-serif';ctx.textAlign='right';ctx.fillText(lab,bx-9,yy+3)};
-        cpus.forEach(c=>dot(c.h,c.look.body,c.name));dot(-me.y,'#ffc93c','You');
-        ctx.fillStyle='#0e2f3acc';ctx.fillRect(0,0,W,26);ctx.fillStyle='#fff';ctx.font='800 11px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText(`${Z[0]} · ⚡ ${me.energy} · ⏱ ${fmtT(Math.max(0,time))}${me.dbl?' · double jump':''}`,W/2,17);
-        if(quiz){ctx.fillStyle='#0e2f3ae0';ctx.fillRect(0,vh*.38,W,vh*.62);ctx.fillStyle='#ffe48a';ctx.font='800 11px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Right answers = ⚡ energy. Press ❓ again to climb',W/2,vh*.38+16);
-          if(choose)crect=drawChoose(ctx,'Pick a power-up!',choose,20,vh*.38+24,W-40,Math.min(270,vh*.56));else qb.draw(ctx,20,vh*.38+26,W-40,Math.min(260,vh*.56))}
-        else{ctx.fillStyle='#0e2f3a';ctx.font='700 10px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Jump to climb · flags save your spot for 5 ⚡ · ❓ = questions',W/2,vh-6)}
-        popDraw(ctx,pops,vh*.2);if(pre>0){ctx.font='400 36px "Lilita One",sans-serif';ctx.lineWidth=6;ctx.strokeStyle='#0e2f3a';ctx.textAlign='center';ctx.strokeText('Don\'t look down!',W/2,vh*.4);ctx.fillStyle='#ffc93c';ctx.fillText('Don\'t look down!',W/2,vh*.4)}}
-    };
-  }
-});
-A.TROPHIES.push({id:'skysteps',name:'Sky high',desc:'Reach the top first in Sky Steps',gold:100,test:e=>e.game==='skysteps'&&e.cleared});
 A.TROPHIES.push({id:'knockdock',name:'Dock knockout',desc:'Win Knock Dock',gold:80,test:e=>e.game==='knockdock'&&e.place===1},
   {id:'quiztag',name:'Tag master',desc:'Win Quiz Tag',gold:80,test:e=>e.game==='quiztag'&&e.place===1},
   {id:'lavarise',name:'Above the lava',desc:'Win Lava Rise',gold:80,test:e=>e.game==='lavarise'&&e.place===1},
