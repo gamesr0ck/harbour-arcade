@@ -162,7 +162,7 @@ A.register=g=>A.games.push(g);
 // Trophies: checked after every game in shell.js. ev = {game, place, score, cleared}
 if(!S.trophies||typeof S.trophies!=='object')S.trophies={};if(!S.stat||typeof S.stat!=='object')S.stat={};
 S.stat=Object.assign({plays:0,wins:0,played:[],quests:0,chests:0,cups:0,daily:0,rush:0,duo:0,tours:0},S.stat);
-const CPU=A.CPU_GAMES=['shipclash','climb','run','swing','catch','crane','bowl','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw','rush','petbrawl','pingpong','karts','tennis','football','battleship','quiztycoon','quizboat'];
+const CPU=A.CPU_GAMES=['lasertag','shipclash','climb','run','swing','catch','crane','bowl','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw','rush','petbrawl','pingpong','karts','tennis','football','battleship','quiztycoon','quizboat'];
 A.TROPHIES=[
   {id:'first',name:'First splash',desc:'Finish any game',gold:25,test:e=>true},
   {id:'win1',name:'Beat the CPUs',desc:'Win any game against CPUs',gold:50,test:e=>CPU.includes(e.game)&&e.place===1},
@@ -273,6 +273,7 @@ A.TROPHIES=[
   {id:'bolt4',name:'Bolt Runner 4 hero'.replace(' 1 hero',' hero'),desc:'Beat the fortress boss in Bolt Runner 4',gold:120,test:e=>e.game==='bolt4'&&e.cleared},
   {id:'bolt5',name:'Bolt Runner 5 hero'.replace(' 1 hero',' hero'),desc:'Beat the fortress boss in Bolt Runner 5',gold:120,test:e=>e.game==='bolt5'&&e.cleared},
   {id:'maker',name:'Game designer',desc:'Beat a game you made in Game Maker',gold:80,test:()=>(A.S.makerWins||0)>=1},
+  {id:'lasertag',name:'Laser legend',desc:'Win a game of Laser Tag',gold:100,test:e=>e.game==='lasertag'&&e.place===1},
   {id:'shipclash',name:'Deck captain',desc:'Win a Ship Clash battle',gold:100,test:e=>e.game==='shipclash'&&e.place===1},
   {id:'saga',name:'Seaglass hero',desc:'Bring all 3 Seaglass pieces home in Seaglass Saga',gold:200,test:e=>e.game==='saga'&&e.cleared},
   {id:'island',name:'Island hero',desc:'Beat Captain Blackfin and save the islands in Island Quest',gold:150,test:e=>e.game==='island'&&e.cleared},
