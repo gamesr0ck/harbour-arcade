@@ -9,30 +9,48 @@ const LANDS=[
   {name:'Frostpeak Mountains',sky:['#9cc2ea','#f2f8ff'],far:'#dbe8f6',near:'#bcd3ea',ground:'#eef5fc',edge:'#c4d6e8',pil:'ice',pc:['#a9d7f2','#7ab6dc','#e4f6ff'],jewel:['Sapphire','#2f62e0']},
   {name:'Sunset Sea',sky:['#f39a6b','#ffe0a6'],far:'#c9786a',near:'#a55f55',ground:'#2f86b8',edge:'#226a95',pil:'stack',pc:['#a8775a','#80573f','#c99a78'],jewel:['Topaz','#ffb21f']},
   {name:'Castle Brightvale',sky:['#5d4c9c','#f3a9c4'],far:'#6b5aa6',near:'#4d3f80',ground:'#6c6a8a',edge:'#55536f',pil:'tower',pc:['#c4bdd6','#9a92b3','#e3def0'],jewel:['Amethyst','#9a4fe0']}];
+// Dragon Kingdom of Wrenly story (Gregory's favourite books): ride Ruskin the scarlet dragon with Prince Lucas.
+const WLANDS=[
+  {name:'Wrenly Castle',sky:['#86c4ee','#e4f5ff'],far:'#9fd39a',near:'#6fb35f',ground:'#5c9e4a',edge:'#4a843b',pil:'tower',pc:['#c4bdd6','#9a92b3','#e3def0'],jewel:['Royal shield stone','#e0344c']},
+  {name:'Crestwood Island',sky:['#f2a46b','#ffe3b0'],far:'#9a6a5a',near:'#7a4f42',ground:'#2f86b8',edge:'#226a95',pil:'stack',pc:['#5a4a44','#3e322e','#8a6a5a'],jewel:['Crestwood lava rock','#ff6a1f']},
+  {name:'Shadow Hills',sky:['#5a5a8a','#b9a9d9'],far:'#4a4470',near:'#353058',ground:'#4a4a62',edge:'#36364a',pil:'rock',pc:['#5d5a70','#46435a','#7a768e'],jewel:['Enchanted lava rock','#ff3a2a']},
+  {name:'Coldfire Mountains',sky:['#9cc2ea','#f2f8ff'],far:'#dbe8f6',near:'#bcd3ea',ground:'#eef5fc',edge:'#c4d6e8',pil:'ice',pc:['#a9d7f2','#7ab6dc','#e4f6ff'],jewel:['Coldfire cure crystal','#3fd4ff']},
+  {name:'Legion of Lava fortress',sky:['#4a2030','#ff7a4a'],far:'#5a2a2a',near:'#3e1c1c',ground:'#3a2020',edge:'#ff5a1f',pil:'tower',pc:['#4a3a3a','#2e2222','#7a5a4a'],jewel:['Scarlet dragon flame','#ffd34a']}];
+const RUSKIN={a:'#b8252e',b:'#8a1a22',c:'#e8414a',d:'#ffd0b0',e:'#9a1f27',f:'#d9343a',g:'#ff6a5a',s:'#ffd34a'};
+const CINDER={a:'#c8601f',b:'#9a4515',c:'#ff8a3a',d:'#ffe0b0',e:'#a84f18',f:'#ef7a2a',g:'#ffb06a',s:'#ffe14a'};
+const GROTH={a:'#4a7a2a',b:'#36591e',c:'#6aa83a',d:'#d9f0b0',e:'#3e6624',f:'#5e9632',g:'#8ad05a',s:'#ffb347'};
+const VALOS={a:'#2a1a24',b:'#1a1018',c:'#4a2a3a',d:'#ff7a3a',e:'#22141c',f:'#3a2230',g:'#5a2a3a',s:'#ff5a1f'};
+const WTALK=[
+  ['Prince Lucas','Come on, Ruskin! Wrenly needs us. Find the five magic stones!'],
+  ['Cinder','This is my home, Crestwood. The lava rocks here are hot, so be careful!'],
+  ['Groth','The Shadow Hills dragons are hiding the enchanted lava rocks. Stay close, cousin!'],
+  ['Carron','The coldfire curse is up here. The cure crystal will help Cinder\'s father!'],
+  ['Villinelle','Valos and the Legion of Lava wait ahead. Only the scarlet dragon can stop him!']];
 const JOURNEYS=[['Full journey (5 lands)',5],['Short journey (3 lands)',3]];
 const PACES=[['Gentle',112,150],['Brave',148,128]]; // [label, scroll speed, gap size]
 const LAND_LEN=2300;
 const hex=c=>{const n=parseInt(c.slice(1),16);return[n>>16,n>>8&255,n&255]};
 const mix=(a,b,t)=>{const x=hex(a),y=hex(b);return'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')+')'};
 
-function drawDragon(c,x,y,t,look,flap,fire){
+const EMBER={a:'#2f9c8f',b:'#24786e',c:'#4cc7b8',d:'#c9f4dd',e:'#2a8a7f',f:'#43bcad',g:'#5fd8c8',s:'#ffb347'};
+function drawDragon(c,x,y,t,look,flap,fire,pal){const Q=pal||EMBER;
   c.save();c.translate(x,y);
   const w=Math.sin(t*(flap?13:8));
   // tail
-  c.fillStyle='#2f9c8f';c.beginPath();c.moveTo(-14,2);c.quadraticCurveTo(-34,4+w*3,-42,-6+w*4);c.quadraticCurveTo(-30,10,-12,10);c.fill();
-  c.fillStyle='#ffb347';c.beginPath();c.moveTo(-42,-6+w*4);c.lineTo(-50,-12+w*4);c.lineTo(-47,-1+w*4);c.closePath();c.fill();
+  c.fillStyle=Q.a;c.beginPath();c.moveTo(-14,2);c.quadraticCurveTo(-34,4+w*3,-42,-6+w*4);c.quadraticCurveTo(-30,10,-12,10);c.fill();
+  c.fillStyle=Q.s;c.beginPath();c.moveTo(-42,-6+w*4);c.lineTo(-50,-12+w*4);c.lineTo(-47,-1+w*4);c.closePath();c.fill();
   // back wing
-  c.fillStyle='#24786e';c.beginPath();c.moveTo(-6,-6);c.lineTo(-20,-22-w*10);c.lineTo(4,-12);c.closePath();c.fill();
+  c.fillStyle=Q.b;c.beginPath();c.moveTo(-6,-6);c.lineTo(-20,-22-w*10);c.lineTo(4,-12);c.closePath();c.fill();
   // body
-  const g=c.createLinearGradient(0,-14,0,14);g.addColorStop(0,'#4cc7b8');g.addColorStop(1,'#2f9c8f');
+  const g=c.createLinearGradient(0,-14,0,14);g.addColorStop(0,Q.c);g.addColorStop(1,Q.a);
   c.fillStyle=g;c.beginPath();c.ellipse(0,2,20,13,0,0,7);c.fill();
-  c.fillStyle='#c9f4dd';c.beginPath();c.ellipse(3,8,13,6,0,0,7);c.fill();
+  c.fillStyle=Q.d;c.beginPath();c.ellipse(3,8,13,6,0,0,7);c.fill();
   // spines
-  c.fillStyle='#ffb347';for(const sx of[-12,-5,2]){c.beginPath();c.moveTo(sx-3,-9);c.lineTo(sx,-15);c.lineTo(sx+3,-9);c.fill()}
+  c.fillStyle=Q.s;for(const sx of[-12,-5,2]){c.beginPath();c.moveTo(sx-3,-9);c.lineTo(sx,-15);c.lineTo(sx+3,-9);c.fill()}
   // legs
-  c.fillStyle='#2a8a7f';c.beginPath();c.ellipse(-6,13,4,3,0,0,7);c.ellipse(8,13,4,3,0,0,7);c.fill();
+  c.fillStyle=Q.e;c.beginPath();c.ellipse(-6,13,4,3,0,0,7);c.ellipse(8,13,4,3,0,0,7);c.fill();
   // neck and head
-  c.fillStyle='#43bcad';c.beginPath();c.ellipse(16,-6,8,10,.5,0,7);c.fill();
+  c.fillStyle=Q.f;c.beginPath();c.ellipse(16,-6,8,10,.5,0,7);c.fill();
   c.beginPath();c.ellipse(25,-12,11,9,0,0,7);c.fill();
   c.beginPath();c.ellipse(33,-9,7,5.5,0,0,7);c.fill();
   c.fillStyle='#1f6f66';c.beginPath();c.arc(37,-11,1.3,0,7);c.fill();
@@ -42,8 +60,8 @@ function drawDragon(c,x,y,t,look,flap,fire){
   // rider
   if(look){c.save();c.translate(-1,-6);c.scale(.62,.62);A.drawAvatar(c,look,1,0,false);c.restore()}
   // front wing
-  c.fillStyle='#5fd8c8';c.beginPath();c.moveTo(-4,-4);c.quadraticCurveTo(-14,-26-w*14,-30,-30-w*16);c.quadraticCurveTo(-18,-14-w*6,-20,-6);c.quadraticCurveTo(-10,-8,-4,-4);c.fill();
-  c.strokeStyle='#2f9c8f';c.lineWidth=1.5;c.beginPath();c.moveTo(-4,-4);c.lineTo(-30,-30-w*16);c.stroke();
+  c.fillStyle=Q.g;c.beginPath();c.moveTo(-4,-4);c.quadraticCurveTo(-14,-26-w*14,-30,-30-w*16);c.quadraticCurveTo(-18,-14-w*6,-20,-6);c.quadraticCurveTo(-10,-8,-4,-4);c.fill();
+  c.strokeStyle=Q.a;c.lineWidth=1.5;c.beginPath();c.moveTo(-4,-4);c.lineTo(-30,-30-w*16);c.stroke();
   c.restore()}
 function drawGem(c,x,y,r,col,t){c.save();c.translate(x,y);c.rotate(Math.sin(t*3+x*.05)*.15);
   c.fillStyle=col;c.beginPath();c.moveTo(0,-r);c.lineTo(r*.85,-r*.2);c.lineTo(0,r);c.lineTo(-r*.85,-r*.2);c.closePath();c.fill();
@@ -52,10 +70,10 @@ function drawGem(c,x,y,r,col,t){c.save();c.translate(x,y);c.rotate(Math.sin(t*3+
 A.register({
   id:'skyrider',name:'Skyrider Quest',tag:'Fly a little dragon across five lands to find the Queen\'s lost crown jewels.',
   blurb:'A storm has scattered the Queen of Brightvale\'s five crown jewels across the kingdom. Climb onto Ember, the smallest dragon in the royal roost, and fly through meadows, woods, snowy peaks and the sunset sea to the castle. Steer through rock gates, breathe fire on thorny brambles and grumpy storm crows, and grab every gem you can.',
-  how:['Fly up and down with the arrow keys or WASD; left and right to speed up or hang back','Breathe fire with Space (or the Fire button)','Fire clears thorny brambles and storm crows','One crown jewel hides in each land','Bumping into something costs a heart; you have three'],
+  how:['Fly up and down with the arrow keys or WASD; left and right to speed up or hang back','Breathe fire with Space (or the Fire button)','Fire clears thorny brambles and storm crows','One crown jewel hides in each land','Bumping into something costs a heart; you have three','Pick the Dragon Kingdom of Wrenly story to ride Ruskin with Prince Lucas. Cinder and Groth fly with you, and Valos waits at the end'],
   pad:['left','up','down','right','jump'],jumpLabel:'Fire',topdown:true,
   fmt:s=>s+' pts',
-  opts:[{key:'srJourney',label:'Journey',items:JOURNEYS.map(j=>j[0])},{key:'srPace',label:'Flying speed',items:PACES.map(p=>p[0])},{key:'srView',label:'View',items:['2D (side)','3D (behind Ember)']}],
+  opts:[{key:'srJourney',label:'Journey',items:JOURNEYS.map(j=>j[0])},{key:'srPace',label:'Flying speed',items:PACES.map(p=>p[0])},{key:'srView',label:'View',items:['2D (side)','3D (behind your dragon)']},{key:'srStory',label:'Story',items:['Brightvale (ride Ember)','Dragon Kingdom of Wrenly (ride Ruskin)']}],
   thumb(c,w,h){const L=LANDS[0],g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,L.sky[0]);g.addColorStop(1,L.sky[1]);c.fillStyle=g;c.fillRect(0,0,w,h);
     c.fillStyle=L.near;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=8)c.lineTo(x,h-14-Math.sin(x*.06)*6);c.lineTo(w,h);c.fill();
     c.fillStyle=L.pc[0];c.fillRect(w-34,0,22,h*.28);c.fillRect(w-34,h*.72,22,h);c.fillStyle=L.pc[2];c.fillRect(w-36,h*.28-6,26,6);c.fillRect(w-36,h*.72,26,6);
@@ -65,13 +83,15 @@ A.register({
   create(env){
     const vh=env.viewH,G=vh-38,st=env.stats;
     const lands=(JOURNEYS[A.opt('srJourney')]||JOURNEYS[0])[1],[,SPEED,GAP]=PACES[A.opt('srPace')]||PACES[0];
-    const total=lands*LAND_LEN,v3=A.opt('srView')===1,AHEAD=v3?380:0;
+    const wr=A.opt('srStory')===1,PAL=wr?RUSKIN:EMBER,LUCAS={body:'#3a5ad9',hat:'crown',face:'smile'},total=lands*LAND_LEN,v3=A.opt('srView')===1,AHEAD=v3?380:0;
     const dr={x:84,y:G*.45,vx:0,vy:0,r:15,inv:0,fire:0,cool:0};
     const steer=200*Math.min(1.25,st.speed||1);
     let d=0,pre=1.3,done=false,endT=-1,cleared=false,hearts=3+(st.hearts||0),gems=0,crows=0,brambles=0,jewels=0,t=0,shake=0;
-    let lastGc=-1,obs=[],shots=[],parts=[],pops=[],nextSpawn=420,banner={txt:LANDS[0].name,t:2.4},jewelPlaced=new Array(lands).fill(false);
+    let lastGc=-1,obs=[],shots=[],parts=[],pops=[],nextSpawn=420,banner={txt:(wr?WLANDS:LANDS)[0].name,t:2.4},jewelPlaced=new Array(lands).fill(false);
     const landAt=dd=>Math.min(lands-1,Math.floor(dd/LAND_LEN));
-    const L=i=>LANDS[lands===5?i:[0,2,4][i]];
+    const L=i=>(wr?WLANDS:LANDS)[lands===5?i:[0,2,4][i]];const T=i=>WTALK[lands===5?i:[0,2,4][i]];
+    let talk=wr?{who:T(0)[0],txt:T(0)[1],t:5}:null,boss=null,bossDone=!wr,eshots=[],valos=0;
+    const pals=wr?[{name:'Cinder',pal:CINDER,x:40,y:G*.3,cd:1.5,fire:0,off:-50},{name:'Groth',pal:GROTH,x:40,y:G*.6,cd:2.4,fire:0,off:50}]:[];
     function pop(x,y,txt,col='#ffe48a'){pops.push({x,y,txt,col,t:0})}
     function spawn(){
       const li=landAt(d+W+AHEAD),local=(d+W+AHEAD)-li*LAND_LEN,x=W+40+AHEAD;
@@ -93,20 +113,25 @@ A.register({
       if(hearts<=0)end(false)}
     function end(ok){if(done)return;done=true;cleared=ok;endT=ok?1.6:1.1;
       if(ok){A.sfx('win');pop(W/2,G*.4,'Home to the castle!')}else A.sfx('lose')}
-    function finish(){const bonus=cleared?hearts*5:0,score=gems+crows*3+brambles*2+jewels*10+bonus;
+    function finish(){const bonus=cleared?hearts*5:0,score=gems+crows*3+brambles*2+jewels*10+bonus+valos*25;
       env.finish({score,big:score+' pts',cleared,
-        title:cleared?(jewels===lands?'All the crown jewels!':'You reached the castle!'):'Ember needs a rest',
-        lines:[`Crown jewels ${jewels}/${lands}  ·  gems ${gems}`,`Storm crows ${crows}  ·  brambles burned ${brambles}`+(cleared?`  ·  hearts bonus ${bonus}`:'')],
+        title:wr?(cleared?'Wrenly is saved!':'Ruskin needs a rest'):cleared?(jewels===lands?'All the crown jewels!':'You reached the castle!'):'Ember needs a rest',
+        lines:[(wr?(valos?'You beat Valos!  ·  ':'')+`Magic stones ${jewels}/${lands}`:`Crown jewels ${jewels}/${lands}`)+`  ·  gems ${gems}`,`Storm crows ${crows}  ·  brambles burned ${brambles}`+(cleared?`  ·  hearts bonus ${bonus}`:'')],
         gold:Math.round(score*.5)+(cleared?15:0)+(cleared&&jewels===lands?10:0),delay:600})}
     // 3D view: the camera rides behind Ember looking ahead. Distance ahead = the side view's x; height = its y.
-    function dragonBack(c,x,y,s,flap,fire){c.save();c.translate(x,y);c.scale(s,s);const w=Math.sin(t*(flap?13:8));
-      c.fillStyle='#2f9c8f';c.beginPath();c.moveTo(-5,8);c.quadraticCurveTo(-2,30,8+w*4,40);c.quadraticCurveTo(4,26,6,8);c.fill();
-      for(const sd of[-1,1]){c.fillStyle='#5fd8c8';c.beginPath();c.moveTo(sd*8,-4);c.quadraticCurveTo(sd*30,-26-w*16,sd*54,-14-w*20);c.quadraticCurveTo(sd*34,-2,sd*10,6);c.fill();c.strokeStyle='#2f9c8f';c.lineWidth=1.5;c.beginPath();c.moveTo(sd*8,-4);c.lineTo(sd*54,-14-w*20);c.stroke()}
-      const g=c.createLinearGradient(0,-14,0,14);g.addColorStop(0,'#4cc7b8');g.addColorStop(1,'#2f9c8f');c.fillStyle=g;c.beginPath();c.ellipse(0,2,15,14,0,0,7);c.fill();
-      c.fillStyle='#ffb347';for(const sy of[-8,-1,6]){c.beginPath();c.moveTo(-3,sy);c.lineTo(0,sy-6);c.lineTo(3,sy);c.fill()}
-      c.fillStyle='#43bcad';c.beginPath();c.ellipse(0,-20,9,8,0,0,7);c.fill();c.fillStyle='#fff4d6';c.beginPath();c.moveTo(-6,-25);c.lineTo(-9,-34);c.lineTo(-2,-27);c.moveTo(6,-25);c.lineTo(9,-34);c.lineTo(2,-27);c.fill();
+    function dragonBack(c,x,y,s,flap,fire,pal,rider=true){const Q=pal||EMBER;c.save();c.translate(x,y);c.scale(s,s);const w=Math.sin(t*(flap?13:8));
+      c.fillStyle=Q.a;c.beginPath();c.moveTo(-5,8);c.quadraticCurveTo(-2,30,8+w*4,40);c.quadraticCurveTo(4,26,6,8);c.fill();
+      for(const sd of[-1,1]){c.fillStyle=Q.g;c.beginPath();c.moveTo(sd*8,-4);c.quadraticCurveTo(sd*30,-26-w*16,sd*54,-14-w*20);c.quadraticCurveTo(sd*34,-2,sd*10,6);c.fill();c.strokeStyle=Q.a;c.lineWidth=1.5;c.beginPath();c.moveTo(sd*8,-4);c.lineTo(sd*54,-14-w*20);c.stroke()}
+      const g=c.createLinearGradient(0,-14,0,14);g.addColorStop(0,Q.c);g.addColorStop(1,Q.a);c.fillStyle=g;c.beginPath();c.ellipse(0,2,15,14,0,0,7);c.fill();
+      c.fillStyle=Q.s;for(const sy of[-8,-1,6]){c.beginPath();c.moveTo(-3,sy);c.lineTo(0,sy-6);c.lineTo(3,sy);c.fill()}
+      c.fillStyle=Q.f;c.beginPath();c.ellipse(0,-20,9,8,0,0,7);c.fill();c.fillStyle='#fff4d6';c.beginPath();c.moveTo(-6,-25);c.lineTo(-9,-34);c.lineTo(-2,-27);c.moveTo(6,-25);c.lineTo(9,-34);c.lineTo(2,-27);c.fill();
       if(fire>0){c.globalAlpha=fire;c.fillStyle='#ffb347';c.beginPath();c.arc(0,-30,6,0,7);c.fill();c.globalAlpha=1}
-      c.save();c.translate(0,-2);c.scale(.62,.62);A.drawAvatar(c,env.look,1,0,false);c.restore();c.restore()}
+      if(rider){if(wr){c.save();c.translate(0,4);c.scale(.55,.55);A.drawAvatar(c,LUCAS,1,0,false);c.restore()}c.save();c.translate(0,-2);c.scale(.62,.62);A.drawAvatar(c,env.look,1,0,false);c.restore()}c.restore()}
+    function storyUI(c,vh){
+      if(boss){const bw=W-80;c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(40,26,bw,12,6);c.fill();c.fillStyle='#ff5a1f';c.beginPath();c.roundRect(40,26,Math.max(6,bw*boss.hp/boss.max),12,6);c.fill();c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText('VALOS',W/2,36)}
+      if(talk&&pre<=0){const y=vh-74;c.globalAlpha=Math.min(1,talk.t*2);c.fillStyle='#0e2f3ae0';c.beginPath();c.roundRect(12,y,W-24,58,12);c.fill();c.strokeStyle='#ffc93c';c.lineWidth=2;c.stroke();
+        c.textAlign='left';c.font='400 14px "Lilita One",sans-serif';c.fillStyle=talk.who==='Valos'?'#ff8a5a':'#ffc93c';c.fillText(talk.who,24,y+20);c.font='700 12px Nunito,sans-serif';c.fillStyle='#fff';
+        const words=talk.txt.split(' ');let line='',ly=y+37;for(const w2 of words){if(c.measureText(line+w2).width>W-52){c.fillText(line,24,ly);line='';ly+=15}line+=w2+' '}c.fillText(line,24,ly);c.globalAlpha=1;c.textAlign='center'}}
     function draw3d(c,vh){
       const li=landAt(d),Lc=L(li),local=d-li*LAND_LEN,prev=li>0?L(li-1):Lc,f=Math.min(1,local/350),col=(k,i)=>i===undefined?mix(prev[k],Lc[k],f):mix(prev[k][i],Lc[k][i],f);
       const camX=dr.x-150,camY=dr.y-34,FOC=170,hz=vh*.42,FAR=AHEAD+W+60,HW=150;
@@ -124,10 +149,13 @@ A.register({
       // castle far ahead near the end
       const cz=total-d+dr.x+W*.62;{const q=P(cz,G);if(q&&q.z<FAR+400){c.save();c.translate(q.x,q.y);c.scale(q.k*2.2,q.k*2.2);c.fillStyle='#d9d2e8';c.fillRect(-60,-110,120,110);for(const tx of[-70,50]){c.fillRect(tx,-150,20,150);c.fillStyle='#8a5bc0';c.beginPath();c.moveTo(tx-4,-150);c.lineTo(tx+10,-180);c.lineTo(tx+24,-150);c.fill();c.fillStyle='#d9d2e8'}c.fillStyle='#4d3f80';c.beginPath();c.roundRect(-16,-46,32,46,[16,16,0,0]);c.fill();c.restore()}}
       // everything in the world, far to near
-      const items=[];for(const o of obs)items.push({z:o.x+(o.w||0)/2,o});for(const s2 of shots)items.push({z:s2.x,s:s2});items.push({z:dr.x,me:1});
+      const items=[];for(const o of obs)items.push({z:o.x+(o.w||0)/2,o});for(const s2 of shots)items.push({z:s2.x,s:s2});items.push({z:dr.x,me:1});for(const q of pals)items.push({z:q.x,pal:q});if(boss)items.push({z:boss.x,boss:1});for(const e of eshots)items.push({z:e.x,es:e});
       items.sort((a,b)=>b.z-a.z);
       for(const it of items){
-        if(it.me){if(!(dr.inv>0&&Math.floor(t*12)%2)){const q=P(dr.x,dr.y);if(q){c.fillStyle='#0003';const sh=P(dr.x,G);if(sh){c.beginPath();c.ellipse(sh.x,sh.y,26*sh.k,7*sh.k,0,0,7);c.fill()}dragonBack(c,q.x,q.y,q.k*.95,dr.vy<-20||pre<=0,dr.fire)}}continue}
+        if(it.me){if(!(dr.inv>0&&Math.floor(t*12)%2)){const q=P(dr.x,dr.y);if(q){c.fillStyle='#0003';const sh=P(dr.x,G);if(sh){c.beginPath();c.ellipse(sh.x,sh.y,26*sh.k,7*sh.k,0,0,7);c.fill()}dragonBack(c,q.x,q.y,q.k*.95,dr.vy<-20||pre<=0,dr.fire,PAL)}}continue}
+        if(it.pal){const q2=it.pal,q=P(q2.x,q2.y,q2.off*1.4);if(q){dragonBack(c,q.x,q.y,q.k*.65,true,q2.fire,q2.pal,false);c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(q2.name,q.x,q.y-40*q.k)}continue}
+        if(it.boss){const q=P(boss.x,boss.y);if(q){c.save();c.shadowColor='#ff5a1f';c.shadowBlur=20;dragonBack(c,q.x,q.y,q.k*1.8,true,boss.cd<.3?1:0,boss.hurt>0?CINDER:VALOS,false);c.restore();c.fillStyle='#ff3a2a';c.beginPath();c.arc(q.x-5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.arc(q.x+5*q.k*1.8,q.y-21*q.k*1.8,2.5*q.k*1.8,0,7);c.fill()}continue}
+        if(it.es){const q=P(it.es.x,it.es.y);if(q){c.fillStyle='#ff3a1f';c.beginPath();c.arc(q.x,q.y,9*q.k,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(q.x,q.y,4.5*q.k,0,7);c.fill()}continue}
         if(it.s){const q=P(it.s.x,it.s.y);if(q){c.fillStyle='#ff6a1f';c.beginPath();c.arc(q.x,q.y,9*q.k,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(q.x,q.y,4.5*q.k,0,7);c.fill()}continue}
         const o=it.o,fade=Math.max(0,Math.min(1,(FAR-(o.x-camX))/180));c.globalAlpha=fade;
         if(o.k==='pil'){const P2=L(o.li),pc=P2.pc,a=P(o.x,0);if(a){const k=a.k,x0=W/2-HW*k,x1=W/2+HW*k,yt=hz+(o.top-camY)*k,yb=hz+(o.bot-camY)*k,yg=hz+(G-camY)*k,ytop=hz+(-400-camY)*k;
@@ -158,7 +186,7 @@ A.register({
       c.restore();
       const big=(txt,s,y)=>{c.font=`400 ${s}px "Lilita One",sans-serif`;c.lineWidth=6;c.strokeStyle='#0e2f3a';c.strokeText(txt,W/2,y);c.fillStyle='#ffc93c';c.fillText(txt,W/2,y)};
       if(pre>0)big(pre>.45?'Ready...':'Fly!',44,vh*.4);
-      else if(banner.t>0&&!done){c.globalAlpha=Math.min(1,banner.t);big(banner.txt,28,56);c.globalAlpha=1}}
+      else if(banner.t>0&&!done){c.globalAlpha=Math.min(1,banner.t);big(banner.txt,28,56);c.globalAlpha=1}storyUI(c,vh)}
     return{
       update(dt){t+=dt;parts=A.stepParts(parts,dt,300);pops=pops.filter(p=>(p.t+=dt)<1.1);if(banner.t>0)banner.t-=dt;if(shake>0)shake-=dt;
         if(pre>0){pre-=dt;env.pressed();if(pre<=0)A.sfx('go');return}
@@ -168,9 +196,10 @@ A.register({
         dr.vy+=(ty*steer-dr.vy)*Math.min(1,dt*9);dr.vx+=(tx*150-dr.vx)*Math.min(1,dt*9);
         dr.y=A.clamp(dr.y+dr.vy*dt,22,G-18);dr.x=A.clamp(dr.x+dr.vx*dt,34,210);
         dr.inv=Math.max(0,dr.inv-dt);dr.cool-=dt;dr.fire=Math.max(0,dr.fire-dt*4);
-        if(env.pressed()&&dr.cool<=0&&shots.length<3){shots.push({x:dr.x+40,y:dr.y-9,t:0});dr.cool=.28;dr.fire=1;A.sfx('zap')}
+        if(env.pressed()&&dr.cool<=0&&shots.filter(q=>!q.pal).length<3){shots.push({x:dr.x+40,y:dr.y-9,t:0});dr.cool=.28;dr.fire=1;A.sfx('zap')}
         const before=landAt(d);d+=SPEED*dt;const now=landAt(d);
-        if(now!==before){banner={txt:L(now).name,t:2.4};A.sfx('level')}
+        if(now!==before){banner={txt:L(now).name,t:2.4};A.sfx('level');if(wr)talk={who:T(now)[0],txt:T(now)[1],t:5}}
+        if(talk&&(talk.t-=dt)<=0)talk=null;
         if(d>=nextSpawn)spawn();
         const mv=SPEED*dt;
         for(const o of obs){o.x-=mv;if(o.k==='crow'){o.x-=55*dt;o.ph+=dt*3;o.y=o.y0+Math.sin(o.ph)*o.amp}if(o.burn>0)o.burn-=dt}
@@ -187,10 +216,22 @@ A.register({
           else if(o.k==='pil'&&(rectHit(dr.x,dr.y,dr.r,o.x,-50,o.w,o.top+50)||rectHit(dr.x,dr.y,dr.r,o.x,o.bot,o.w,G-o.bot+50)))hurt();
           else if(o.k==='bram'&&!o.burn&&rectHit(dr.x,dr.y,dr.r,o.x,o.top,o.w,o.bot-o.top))hurt()}
         obs=obs.filter(o=>!o.dead&&!(o.k==='bram'&&o.burn<0)&&o.x>-80);
+        // Cinder and Groth fly beside you and breathe fire at crows and brambles
+        for(const q of pals){q.x+=(dr.x-46-q.x)*Math.min(1,dt*3);q.y+=(A.clamp(dr.y+q.off,30,G-30)-q.y)*Math.min(1,dt*2.5);q.cd-=dt;q.fire=Math.max(0,q.fire-dt*4);
+          if(q.cd<=0&&obs.some(o=>(o.k==='crow'&&o.x>q.x&&o.x<q.x+260&&Math.abs(o.y-q.y)<40)||(o.k==='bram'&&!o.burn&&o.x>q.x&&o.x<q.x+240&&q.y>o.top&&q.y<o.bot))){shots.push({x:q.x+30,y:q.y-6,t:0,pal:1});q.cd=2.2;q.fire=1}}
+        // Valos, leader of the Legion of Lava, waits at the end
+        if(wr&&!bossDone&&d>=total-260){d=total-260;
+          if(!boss){boss={x:W-70,y:G*.4,hp:16,max:16,t:0,cd:1.6,hurt:0};banner={txt:'Valos!',t:2.4};talk={who:'Valos',txt:'Scarlet dragon! The Legion of Lava will rule Wrenly!',t:4};A.sfx('boom')}
+          boss.t+=dt;boss.hurt=Math.max(0,boss.hurt-dt);boss.y=G*.45+Math.sin(boss.t*1.2)*G*.3;boss.cd-=dt;
+          if(boss.cd<=0){boss.cd=boss.hp<8?.9:1.3;const a=Math.atan2(dr.y-boss.y,dr.x-boss.x);for(const da of boss.hp<8?[-.2,0,.2]:[0])eshots.push({x:boss.x-30,y:boss.y-8,vx:Math.cos(a+da)*190,vy:Math.sin(a+da)*190});A.sfx('zap')}
+          for(const sh of shots){if(!sh.dead&&(sh.x-boss.x)**2+(sh.y-boss.y)**2<36*36){sh.dead=true;boss.hp--;boss.hurt=.15;A.puff(parts,sh.x,sh.y,6,'#ff8a1f',120);
+            if(boss.hp<=0){bossDone=true;valos=1;A.puff(parts,boss.x,boss.y,30,'#ffd34a',260);A.sfx('record');pop(W/2,G*.35,'Valos is beaten!','#fff3b0');talk={who:'Prince Lucas',txt:'You did it, Ruskin! Wrenly is safe!',t:4};boss=null;eshots=[];break}}}}
+        for(const e of eshots){e.x+=e.vx*dt;e.y+=e.vy*dt;if((e.x-dr.x)**2+(e.y-dr.y)**2<(dr.r+7)**2){e.dead=true;hurt()}}
+        eshots=eshots.filter(e=>!e.dead&&e.x>-20&&e.y>-20&&e.y<G+20);
         if(d>=total)end(true)},
       canMath(){return !done&&!obs.some(o=>o.k!=='gem'&&o.k!=='jewel'&&o.x>dr.x-40&&o.x<dr.x+190)},
       hud(){return[['hearts',String(Math.max(0,hearts))],['gems',String(gems)],['jewels',`${jewels}/${lands}`]]},
-      get dbg(){return{dr,obs,shots,get d(){return d},total,get hearts(){return hearts},get jewels(){return jewels},get gems(){return gems},get done(){return done},get cleared(){return cleared},lands,speed:SPEED,gap:GAP,G}},
+      get dbg(){return{get boss(){return boss},pals,dr,obs,shots,get d(){return d},total,get hearts(){return hearts},get jewels(){return jewels},get gems(){return gems},get done(){return done},get cleared(){return cleared},lands,speed:SPEED,gap:GAP,G}},
       draw(c,vh){if(v3){draw3d(c,vh);return}
         const li=landAt(d),Lc=L(li),local=d-li*LAND_LEN,prev=li>0?L(li-1):Lc,f=Math.min(1,local/350),col=(k,i)=>i===undefined?mix(prev[k],Lc[k],f):mix(prev[k][i],Lc[k][i],f);
         c.save();if(shake>0)c.translate(A.rnd(-3,3),A.rnd(-3,3));
@@ -239,7 +280,11 @@ A.register({
         // fire
         for(const s of shots){c.fillStyle='#ff6a1f';c.beginPath();c.arc(s.x,s.y,8,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(s.x+1,s.y,4,0,7);c.fill()}
         // the dragon
-        if(!(dr.inv>0&&Math.floor(t*12)%2))drawDragon(c,dr.x,dr.y,t,env.look,dr.vy<-20||pre<=0,dr.fire);
+        for(const q of pals){c.save();c.translate(q.x,q.y);c.scale(.68,.68);drawDragon(c,0,0,t+q.off,null,true,q.fire,q.pal);c.restore();c.font='800 10px Nunito,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.lineWidth=3;c.strokeStyle='#0e2f3a';c.strokeText(q.name,q.x,q.y-26);c.fillText(q.name,q.x,q.y-26)}
+        if(boss){c.save();c.translate(boss.x,boss.y);c.shadowColor='#ff5a1f';c.shadowBlur=18;c.scale(-1.7,1.7);drawDragon(c,0,0,t,null,true,boss.cd<.3?1:0,boss.hurt>0?CINDER:VALOS);c.restore();
+          c.fillStyle='#ff3a2a';c.beginPath();c.arc(boss.x-40,boss.y-22,3,0,7);c.fill()}
+        for(const e of eshots){c.fillStyle='#ff3a1f';c.beginPath();c.arc(e.x,e.y,8,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(e.x,e.y,4,0,7);c.fill()}
+        if(!(dr.inv>0&&Math.floor(t*12)%2)){if(wr){c.save();c.translate(dr.x-10,dr.y-4);c.scale(.5,.5);A.drawAvatar(c,LUCAS,1,0,false);c.restore()}drawDragon(c,dr.x,dr.y,t,env.look,dr.vy<-20||pre<=0,dr.fire,PAL)}
         A.drawParts(c,parts);
         c.textAlign='center';c.font='400 20px "Lilita One",sans-serif';
         for(const p of pops){c.globalAlpha=Math.max(0,1-p.t);c.lineWidth=5;c.strokeStyle='#0e2f3a';c.strokeText(p.txt,p.x,p.y-p.t*30);c.fillStyle=p.col;c.fillText(p.txt,p.x,p.y-p.t*30)}c.globalAlpha=1;
@@ -250,6 +295,7 @@ A.register({
         const big=(txt,s,y)=>{c.font=`400 ${s}px "Lilita One",sans-serif`;c.lineWidth=6;c.strokeStyle='#0e2f3a';c.strokeText(txt,W/2,y);c.fillStyle='#ffc93c';c.fillText(txt,W/2,y)};
         if(pre>0)big(pre>.45?'Ready...':'Fly!',44,vh*.4);
         else if(banner.t>0&&!done){c.globalAlpha=Math.min(1,banner.t);big(banner.txt,28,56);c.globalAlpha=1}
+        storyUI(c,vh)
       }
     };
   }
