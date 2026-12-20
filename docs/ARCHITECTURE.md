@@ -182,7 +182,7 @@ One shared module in `core.js` handles every upgrade that affects opponents or h
 
 ## Other systems
 
-- **Hub (`hub.js`)**: builds the game list from `A.games` (skipping `hidden`), adds Tide Climb classic and Blast Grid online last (both open in a frame instead of the game runner), handles search, filters (All, Favourites, Vs CPUs, On my own, 2 players), groups of 12, the shop panes, the trophies screen and the gold purse animation.
+- **Hub (`hub.js`)**: builds the game list from `A.games` (skipping `hidden`), adds Tide Climb classic and Blast Grid online last (both open in a frame instead of the game runner), handles search (spans both lists and says where a game is), filters (All, Favourites, 2 players), the Harbour Arena toggle (#arenago: games in `A.CPU_GAMES` live in the Arena, the rest in the main list, each with its own groups of 12 saved in `S.agrp`/`S.grp`), the shop panes, the trophies screen and the gold purse animation.
 - **Harbour (`explore.js`)**: a small hand-written 3D renderer (perspective camera behind the climber, flat-shaded boxes drawn in painter's order) for the arcade screen. Walk the dock, board any sailboat, sail to four islands, fight optional enemies, and find three secret chests a day. Gold from exploring is capped per day.
 - **Home (`home.js`)**: a tap-to-place room editor. Furniture, walls and floors come from `A.HOME` in `extras.js`; each house keeps its own room layout.
 - **Themes (`theme.js`)**: `A.THEMES` changes the arcade name, page colours (`data-skin` on `:root`), harbour sky and sea, swaps words in game names, and applies a CSS filter to games that are not `themed`.
@@ -195,3 +195,7 @@ There is no test runner in the repo. Games are checked headlessly with Playwrigh
 ## Hosting
 
 Any static host works. The arcade is also published as a Claude artifact from the same files with the same paths (`index.html`, `css/…`, `js/…`, `classic/index.html`).
+
+## Arena and arcade extras (`js/arena.js`)
+
+Loaded last. It wraps `A.afterGame` (stickers `S.stk`, per-game plays/wins `S.ach`, Arena points/streak/pass `S.ar`, event tokens `S.ev`, happy-pet bonus), `A.cpu` (rival of the day plays tougher), `A.drawHat` (`ar_*` and `ev_*` hats) and `A.drawExplore` (weather and day/night overlay). It adds the `#xs` screen (`A.openXS(page,tab)`: arena, me, pets, event), the Arena strip under `#arenago`, the Profile and Pets header buttons, the event and dock mini-game buttons in Special modes, and the Weekly Arena Cup (`A.startWeeklyCup`, `A.seq.kind==='wcup'`, 8 games; the shell scales cup thresholds by game count and calls `A.arenaCupDone`). The shell passes `two` and `cpu:false` in 2-player games to `A.afterGame`.

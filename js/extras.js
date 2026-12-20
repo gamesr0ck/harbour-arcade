@@ -122,7 +122,7 @@ const FAM={
   hopper:[['Wave','wave'],['Big hop','hop'],['Spin','spin'],['Flip','flip'],['Dance','dance'],['Sparkle','sparkle']],
   buzzy:[['Buzz','wiggle'],['Zoom','loop'],['Spin','spin'],['Hop','hop'],['Dance','dance'],['Sparkle','sparkle']],
   cat:[['Paw wave','wave'],['Pounce','hop'],['Chase tail','spin'],['Backflip','flip'],['Stretch','grow'],['Purr glow','sparkle']]};
-const PETFAM={crab:'crab',hermit:'crab',lobster:'crab',goldcrab:'crab',robo:'buzzy',gull:'bird',puffin:'bird',owl:'bird',parrot:'bird',phoenix:'dragon',penguin:'flipper',seal:'flipper',otter:'flipper',walrus:'flipper',dolphin:'flipper',narwhal:'flipper',
+const PETFAM={gemdragon:'dragon',clam:'crab',hamster:'hopper',griffin:'bird',crab:'crab',hermit:'crab',lobster:'crab',goldcrab:'crab',robo:'buzzy',gull:'bird',puffin:'bird',owl:'bird',parrot:'bird',phoenix:'dragon',penguin:'flipper',seal:'flipper',otter:'flipper',walrus:'flipper',dolphin:'flipper',narwhal:'flipper',
   shark:'fish',goldfish:'fish',clownfish:'fish',unicornfish:'fish',seahorse:'fish',manta:'fish',pufferfish:'fish',starwhale:'fish',dragon:'dragon',comet:'dragon',icedragon:'ice',
   ghost:'spooky',octopus:'spooky',minikraken:'spooky',jelly:'spooky',seaserpent:'spooky',axolotl:'hopper',snail:'spooky',frog:'hopper',starfish:'hopper',turtle:'hopper',duck:'buzzy',bee:'buzzy',ufo:'buzzy',cat:'cat',squid:'spooky',moonfish:'fish'};
 A.petTricks=id=>(FAM[PETFAM[id]]||FAM.hopper).map(([n,a],i)=>[TLV[i],n,a]);
@@ -151,7 +151,7 @@ const MOVES={
   bubble:{name:'Bubble trap',desc:'traps a rival in a bubble for 2 seconds',dmg:.6,stun:2,col:'#bfe9ee'}};
 const PETMOVE={crab:'pinch',hermit:'shell',lobster:'pinch',goldcrab:'pinch',robo:'zap',gull:'peck',puffin:'peck',owl:'peck',parrot:'peck',phoenix:'fire',penguin:'slide',seal:'slide',otter:'slide',walrus:'slide',dolphin:'splash',narwhal:'horn',
   shark:'chomp',goldfish:'bubble',clownfish:'splash',unicornfish:'horn',seahorse:'bubble',manta:'slide',pufferfish:'spikes',starwhale:'splash',dragon:'fire',comet:'fire',icedragon:'frost',
-  ghost:'boo',octopus:'ink',minikraken:'ink',jelly:'sting',seaserpent:'squeeze',axolotl:'heal',snail:'shell',frog:'tongue',starfish:'spikes',turtle:'shell',duck:'squeak',bee:'sting',ufo:'zap',cat:'pounce',squid:'ink',moonfish:'bubble'};
+  ghost:'boo',octopus:'ink',minikraken:'ink',jelly:'sting',seaserpent:'squeeze',axolotl:'heal',snail:'shell',frog:'tongue',starfish:'spikes',turtle:'shell',duck:'squeak',bee:'sting',ufo:'zap',cat:'pounce',squid:'ink',moonfish:'bubble',hamster:'pounce',griffin:'zap',clam:'shell',gemdragon:'zap'};
 A.petMove=id=>({id:PETMOVE[id]||'pinch',...MOVES[PETMOVE[id]||'pinch']});
 A.petLevelOf=xp=>{let lv=1,need=40;xp=xp||0;while(lv<10&&xp>=need){xp-=need;lv++;need=40*lv}return{lv,into:lv>=10?0:xp,need:lv>=10?0:need}};
 A.petLv=id=>A.petLevelOf(S.petxp[id||S.look.pet]||0).lv;
@@ -272,7 +272,7 @@ A.clampHome=(p,W,H)=>{const d=A.HOME.find(z=>z.id===p.id);if(!d)return;const WY=
 // ev = {game, place, score, gold, nb, cpu}. Returns {lines, gold, chests}
 A.afterGame=ev=>{const lines=[],day=A.today();let gold=0,chests=0;
   A.dailyInfo();
-  const D=S.daily;if(!D.done&&D.game===ev.game&&dailyPassed(ev)){const streak=D.last===A.yesterday()?D.streak+1:D.last===day?D.streak:1;D.streak=streak;D.last=day;D.done=true;S.stat.daily++;
+  const D=S.daily;if(!D.done&&D.game===ev.game&&dailyPassed(ev)){const streak=D.last===A.yesterday()?D.streak+1:D.last===day?D.streak:1;D.streak=streak;D.last=day;D.done=true;S.stat.daily++;S.pearls+=2;
     const prize=50+10*Math.min(7,streak);gold+=prize;chests++;lines.push(`<p class="daily"><b>Daily challenge done!</b> +${prize} gold and a mystery chest. Streak: ${streak} day${streak>1?'s':''} &#128293;</p>`);A.questEvent('daily')}
   const done=[];const q=(k,a,x)=>done.push(...A.questEvent(k,a,x));
   q('play');q('variety',1,ev.game);q('game',1,ev.game);if(ev.gold>0)q('gold',ev.gold);if(ev.nb)q('record');
