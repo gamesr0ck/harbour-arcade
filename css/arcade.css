@@ -321,3 +321,5 @@ body{background:radial-gradient(120% 60% at 50% -10%,light-dark(#fff6e0,#1d3d4a)
 .tstep.done{opacity:.5}.tstep.ready{opacity:1;outline:3px solid #ffd34a;box-shadow:0 0 12px #ffd34a}.trackclaim{background:#ffd34a!important;margin:6px 0}
 .dotnew{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d6d;vertical-align:top}
 .trackline{color:#b8860b}
+.trackhead{background:linear-gradient(135deg,var(--tc),#ffffff00);border-radius:14px;padding:10px 14px;margin-bottom:6px}.trackhead b{font-size:1.25em;display:block}.trackhead span{font-size:.8em;opacity:.8}.trackhead p{margin:4px 0 0}
+.track .tstep{border-bottom:4px solid var(--tc,#ccc)}

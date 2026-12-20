@@ -32,7 +32,7 @@ GEMC.forEach(([c,n],i)=>A.HATS.push({id:'pk_crown_'+i,name:n+' pearl crown',cost
 const PARTY=[['#ff6fa8','#fff'],['#3a8fd8','#ffe48a'],['#2aa86a','#fff'],['#e8a020','#e8602c'],['#8a5ad8','#7fd3ff'],['#14303a','#ffd34a']];
 PARTY.forEach(([c],i)=>A.HATS.push({id:'pk_party_'+i,name:['Pink','Blue','Green','Gold','Purple','Midnight'][i]+' party hat',cost:0,earn:'Pearl shop',pearl:3+(i%2)}));
 A.HATS.push({id:'gk_halo',name:'Starlight halo',cost:0,earn:'Gem vault',gem:3},{id:'gk_flame',name:'Flame crown',cost:0,earn:'Gem vault',gem:4},
-  {id:'pk_king',name:'Pearl king crown',cost:0,earn:'Collect all 50 pearl items'},{id:'gk_legend',name:'Legend crown',cost:0,earn:'Collect all 10 gem items'},{id:'tk_captain',name:'Treasure captain hat',cost:0,earn:'Finish the Treasure track'});
+  {id:'pk_king',name:'Pearl king crown',cost:0,earn:'Collect all 50 pearl items'},{id:'gk_legend',name:'Legend crown',cost:0,earn:'Collect all 10 gem items'},{id:'tk_captain',name:'Treasure captain hat',cost:0,earn:'Finish the Pirate treasure track'});
 const _dh=A.drawHat;
 A.drawHat=(ctx,hat,dk,face)=>{if(!hat||!/^(pk_|gk_|tk_)/.test(hat))return _dh(ctx,hat,dk,face);const t=performance.now()/1000;ctx.save();
   const crown=(c,h,gemc)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-10,-27);ctx.lineTo(-10,-34-h*.5);ctx.lineTo(-5,-30);ctx.lineTo(0,-36-h);ctx.lineTo(5,-30);ctx.lineTo(10,-34-h*.5);ctx.lineTo(10,-27);ctx.closePath();ctx.fill();ctx.fillStyle='#f4eef8';ctx.beginPath();ctx.roundRect(-11,-29,22,4,2);ctx.fill();for(const x of [-7,-2.3,2.3,7]){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,-27,1.3,0,7);ctx.fill()}ctx.fillStyle=gemc;ctx.shadowColor=gemc;ctx.shadowBlur=5;ctx.beginPath();ctx.arc(0,-31,2.2,0,7);ctx.fill();ctx.shadowBlur=0};
@@ -44,6 +44,11 @@ A.drawHat=(ctx,hat,dk,face)=>{if(!hat||!/^(pk_|gk_|tk_)/.test(hat))return _dh(ct
   else if(hat==='pk_king'){crown('#fdf8ff',8,'#c58bff');ctx.fillStyle='#fff';ctx.shadowColor='#e4d6f0';ctx.shadowBlur=6;for(const [x,y] of [[-10,-38],[0,-45],[10,-38]]){ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill()}}
   else if(hat==='gk_legend'){const h=(t*60)%360;crown(`hsl(${h},85%,62%)`,7,`hsl(${(h+180)%360},90%,60%)`);ctx.fillStyle='#fff';for(let i=0;i<4;i++){const a=t*3+i*1.6;ctx.globalAlpha=.5+.5*Math.sin(a);star(ctx,Math.cos(a)*14,-36+Math.sin(a)*5,1.8)}}
   else if(hat==='tk_captain'){ctx.fillStyle='#1c1c22';ctx.beginPath();ctx.moveTo(-15,-27);ctx.quadraticCurveTo(0,-46,15,-27);ctx.quadraticCurveTo(0,-32,-15,-27);ctx.fill();ctx.strokeStyle='#ffd34a';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-14,-27.5);ctx.quadraticCurveTo(0,-32,14,-27.5);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-35,3,0,7);ctx.fill();ctx.fillStyle='#1c1c22';ctx.fillRect(-1.5,-35.5,1,1);ctx.fillRect(.6,-35.5,1,1);ctx.fillStyle='#ff4d6d';ctx.beginPath();ctx.moveTo(10,-34);ctx.quadraticCurveTo(18,-44,20,-36);ctx.quadraticCurveTo(16,-38,11,-31);ctx.fill()}
+  else if(hat==='tk_astro'){ctx.strokeStyle='#dfe6ff';ctx.lineWidth=2.4;ctx.fillStyle='#7fd3ff30';ctx.beginPath();ctx.arc(0,-16,15,Math.PI*1.05,Math.PI*1.95);ctx.fill();ctx.stroke();ctx.strokeStyle='#bfc8e0';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(6,-29);ctx.lineTo(9,-37);ctx.stroke();ctx.fillStyle=Math.sin(t*6)>0?'#ff4d6d':'#ffd34a';ctx.beginPath();ctx.arc(9,-38,1.8,0,7);ctx.fill()}
+  else if(hat==='tk_horns'){for(const sx of [-1,1]){ctx.fillStyle='#f4eadc';ctx.beginPath();ctx.moveTo(sx*4,-26);ctx.quadraticCurveTo(sx*12,-32,sx*9,-41);ctx.quadraticCurveTo(sx*9,-32,sx*9,-26);ctx.closePath();ctx.fill()}ctx.fillStyle='#e8602c';for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*3-1.5,-26);ctx.lineTo(i*3,-30-(2-Math.abs(i)));ctx.lineTo(i*3+1.5,-26);ctx.fill()}}
+  else if(hat==='tk_coral'){ctx.strokeStyle='#ff7a8a';ctx.lineWidth=2.2;ctx.lineCap='round';for(const [x,h] of [[-7,8],[-2,12],[3,10],[8,7]]){ctx.beginPath();ctx.moveTo(x,-26);ctx.lineTo(x,-26-h);ctx.moveTo(x,-29-h*.4);ctx.lineTo(x+(x<0?-3:3),-32-h*.5);ctx.stroke()}ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-2,-27,2,0,7);ctx.fill()}
+  else if(hat==='tk_candy'){ctx.fillStyle='#f4eef8';ctx.beginPath();ctx.roundRect(-10,-29,20,4,2);ctx.fill();for(const [x,c] of [[-6,'#ff6fa8'],[0,'#7fd3ff'],[6,'#ffd34a']]){ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,-29);ctx.lineTo(x,-35);ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,-37,3.4,0,7);ctx.fill();ctx.strokeStyle='#ffffffb0';ctx.beginPath();ctx.arc(x,-37,1.8,t*3,t*3+4);ctx.stroke()}}
+  else if(hat==='tk_volcano'){ctx.fillStyle='#5a3a2a';ctx.beginPath();ctx.moveTo(-11,-26);ctx.lineTo(-5,-37);ctx.lineTo(5,-37);ctx.lineTo(11,-26);ctx.closePath();ctx.fill();ctx.fillStyle='#ff7a1a';ctx.shadowColor='#ffb020';ctx.shadowBlur=8;ctx.beginPath();ctx.ellipse(0,-37,5,1.6,0,0,7);ctx.fill();for(let i=0;i<3;i++){const k=(t*1.5+i/3)%1;ctx.globalAlpha=1-k;ctx.beginPath();ctx.arc(Math.sin(i*2+t)*3,-38-k*10,1.6,0,7);ctx.fill()}ctx.globalAlpha=1;ctx.beginPath();ctx.moveTo(-2,-37);ctx.lineTo(-3,-31);ctx.lineTo(0,-34);ctx.fill()}
   ctx.restore()};
 // faces (cheek stickers)
 const STK=[['heart','#ff6fa8','Pink heart'],['heart','#ff4d6d','Red heart'],['star','#ffd34a','Gold star'],['star','#7fd3ff','Ice star'],['bolt','#ffe48a','Lightning'],['bolt','#c58bff','Purple bolt'],['flower','#ff8fb1','Pink flower'],['flower','#fff','White flower']];
@@ -84,14 +89,23 @@ A.afterBuy=()=>{for(const m of A.checkCollect()){A.toast&&A.toast(m);A.sfx&&A.sf
 A.TROPHIES.push({id:'pearlall',name:'Pearl collector',desc:'Own all 50 pearl items',gold:500,test:()=>A.collectCount().p>=50},{id:'gemall',name:'Gem master',desc:'Own all 10 gem items',gold:800,test:()=>A.collectCount().g>=10},{id:'track',name:'Treasure captain',desc:'Finish the Treasure track',gold:400,test:()=>(S.track&&S.track.season||1)>1});
 // treasure track
 A.TRACK_STEP=60;A.TRACK_LEN=40;
+A.TRACK_THEMES=[
+ {name:'Pirate',icon:'&#127988;&#8205;&#9760;&#65039;',col:'#c8a46a',gold:'pirate gold',hat:'tk_captain',hatName:'Treasure captain hat',intro:'Sail the seven seas and dig up pirate treasure!'},
+ {name:'Space',icon:'&#128640;',col:'#7a8cff',gold:'space coins',hat:'tk_astro',hatName:'Astronaut helmet',intro:'Blast off and collect treasure from the stars!'},
+ {name:'Dragon',icon:'&#128009;',col:'#ff7a5a',gold:'dragon gold',hat:'tk_horns',hatName:'Dragon horns',intro:'Raid the dragon hoard (before the dragon wakes up)!'},
+ {name:'Ocean',icon:'&#128011;',col:'#3ab0c8',gold:'sunken gold',hat:'tk_coral',hatName:'Coral crown',intro:'Dive deep for sunken treasure!'},
+ {name:'Candy',icon:'&#127853;',col:'#ff8fc8',gold:'candy coins',hat:'tk_candy',hatName:'Lollipop crown',intro:'Collect sweet treats in Candy Land!'},
+ {name:'Volcano',icon:'&#127755;',col:'#ff5a2a',gold:'lava gold',hat:'tk_volcano',hatName:'Volcano crown',intro:'Grab the treasure before the volcano blows!'}];
+A.trackTheme=(season)=>A.TRACK_THEMES[((season||A.track().season||1)-1)%A.TRACK_THEMES.length];
+for(const th of A.TRACK_THEMES)if(th.hat!=='tk_captain')A.HATS.push({id:th.hat,name:th.hatName,cost:0,earn:'Finish the '+th.name+' treasure track'});
 A.trackReward=i=>{// i = 1..40
-  if(i===A.TRACK_LEN)return['&#127913;','Treasure captain hat + 1 gem',()=>{give('tk_captain');S.gems++}];
+  const th=A.trackTheme();if(i===A.TRACK_LEN)return['&#127913;',th.hatName+' + 1 gem',()=>{give(th.hat);S.gems++}];
   if(i%10===0)return['&#128142;','1 gem',()=>{S.gems++}];
   if(i%5===0)return['&#127873;','Mystery chest + 2 pearls',()=>{S.chests++;S.pearls+=2}];
   if(i%4===0)return['&#127903;','1 gold ticket',()=>{S.goldTix++}];
   if(i%3===0)return['&#129450;','1 pearl',()=>{S.pearls++}];
   if(i%2===0)return['&#127915;','10 tickets',()=>{S.tickets+=10}];
-  const g=40+i*10;return['&#129689;',g+' gold',()=>{S.gold+=g}]};
+  const g=40+i*10;return[i===1?th.icon:'&#129689;',g+' '+th.gold,()=>{S.gold+=g}]};
 A.track=()=>{S.track=S.track||{pts:0,claimed:0,season:1};return S.track};
 A.trackReady=()=>{const T=A.track();return Math.min(A.TRACK_LEN,Math.floor(T.pts/A.TRACK_STEP))-T.claimed};
 A.claimTrack=()=>{const T=A.track();if(A.trackReady()<=0)return null;const i=++T.claimed,r=A.trackReward(i);r[2]();let lap=false;
@@ -99,5 +113,5 @@ A.claimTrack=()=>{const T=A.track();if(A.trackReady()<=0)return null;const i=++T
 const _ag=A.afterGame;
 A.afterGame=ev=>{const res=_ag(ev),T=A.track(),pts=8+Math.min(30,Math.round((ev.gold||0)/6))+(ev.place===1?5:0)+(ev.nb?3:0);const before=A.trackReady();T.pts+=pts;const now=A.trackReady();
   const left=(T.claimed+now+1)*A.TRACK_STEP-T.pts;
-  res.lines.push(`<p class="trackline">&#128506; Treasure track: <b>+${pts} stars</b>. ${now>0?`<b>${now} prize${now>1?'s':''} ready to claim</b> in the Shop!`:`${left} more stars to the next prize.`}</p>`);return res};
+  res.lines.push(`<p class="trackline">${A.trackTheme().icon} ${A.trackTheme().name} treasure track: <b>+${pts} stars</b>. ${now>0?`<b>${now} prize${now>1?'s':''} ready to claim</b> in the Shop!`:`${left} more stars to the next prize.`}</p>`);return res};
 })();
