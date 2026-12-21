@@ -20,13 +20,14 @@ function wrap(c,peer){const t={send:o=>{try{c.open&&c.send(o)}catch(e){}},close:
 const T=()=>window.__netTransport||PEER;
 
 A.net=null;
-function connected(game,role,t){A.net={game,role,t,friendLook:null,friendName:'Friend',in:{},atk:0,atkSeen:0,snap:null,fin:null,gone:false,send:o=>t.send(o)};
+function connected(game,role,t){A.net={game,role,t,friendLook:null,friendName:'Friend',in:{},q:[],atk:0,atkSeen:0,snap:null,fin:null,gone:false,send:o=>t.send(o)};
   t.onmsg=m=>{const N=A.net;if(!N)return;
     if(m.hello){N.friendLook=m.hello.look;N.friendName=(m.hello.name||'Friend').slice(0,12);if(role==='host')A.open(game,true);else{status('Connected! Waiting for your friend to start the battle…');}}
-    else if(m.start&&role==='guest'){A.S.opt=Object.assign(A.S.opt||{},m.start.opts||{});hideLobby();A.open(game,true);A.runNow()}
+    else if(m.start&&role==='guest'){N.q=[];A.S.opt=Object.assign(A.S.opt||{},m.start.opts||{});hideLobby();A.open(game,true);A.runNow()}
     else if(m.in&&role==='host'){N.in=m.in;if(m.in.atk>N.atkSeen){N.atk++;N.atkSeen=m.in.atk}}
     else if(m.s&&role==='guest')N.snap=m.s;
-    else if(m.fin&&role==='guest')N.fin=m.fin};
+    else if(m.fin&&role==='guest')N.fin=m.fin
+    else if(m.g)N.q.push(m.g)};  // turn-based games: their own messages, read by the game
   t.onclose=()=>{if(A.net){A.net.gone=true}status('Your friend left the game.')};
   t.send({hello:{look:A.S.look,name:A.S.name||'Friend'}});if(role==='host')hideLobby()}
 A.netEnd=()=>{if(A.net){try{A.net.send({bye:1});A.net.t.close()}catch(e){}A.net=null}};

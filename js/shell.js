@@ -110,7 +110,7 @@ const cpuNow=()=>def&&A.CPU_GAMES.includes(def.id)&&!isTwo()&&!isTurns()&&!netOn
 const tixNow=()=>cpuNow()&&A.tixOn();
 let curBid=0,paid=false;
 function start(){if(netOn()&&A.net.role==='guest')return;if(tixNow()&&A.S.tickets<=0)return;if(A.needsGoldTix(def.id)&&A.S.goldTix<=0)return;if(A.S.intro&&state==='menu'){intro();return}run()}
-function run(){if(netOn()){if(A.net.role==='guest'){if(!A.net.go)return;A.net.go=false;A.net.fin=null;A.net.snap=null}else{const o={};for(const k of def.netOpts||[])o[k]=A.opt(k);A.net.send({start:{opts:o}})}}
+function run(){if(netOn()){if(A.net.role==='guest'){if(!A.net.go)return;A.net.go=false;A.net.fin=null;A.net.snap=null}else{const o={};A.net.q=[];for(const k of def.netOpts||[])o[k]=A.opt(k);A.net.send({start:{opts:o}})}}
   if(isTurns()&&!turn)turn={p:1};if(A.needsGoldTix(def.id)&&!(turn&&turn.p===2)){if(A.S.goldTix<=0){A.open(def.id,true);return}A.S.goldTix--;A.save();A.renderAll&&A.renderAll()}
   if(cpuNow()){if(A.tixOn()){if(A.S.tickets<=0){A.open(def.id,true);return}A.S.tickets--}curBid=A.seq?0:Math.min(A.S.bid[def.id]||0,A.S.gold);paid=true;A.save();A.renderAll&&A.renderAll()}else{curBid=0;paid=false}
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();resize();clearKeys();A.curId=def.id;inst=def.create(env);ov.hidden=true;state='play';acc=0;mathReset();last=performance.now();renderHud(true);cv.focus&&cv.focus();A.music('play')}
