@@ -199,3 +199,8 @@ Any static host works. The arcade is also published as a Claude artifact from th
 ## Arena and arcade extras (`js/arena.js`)
 
 Loaded last. It wraps `A.afterGame` (stickers `S.stk`, per-game plays/wins `S.ach`, Arena points/streak/pass `S.ar`, event tokens `S.ev`, happy-pet bonus), `A.cpu` (rival of the day plays tougher), `A.drawHat` (`ar_*` and `ev_*` hats) and `A.drawExplore` (weather and day/night overlay). It adds the `#xs` screen (`A.openXS(page,tab)`: arena, me, pets, event), the Arena strip under `#arenago`, the Profile and Pets header buttons, the event and dock mini-game buttons in Special modes, and the Weekly Arena Cup (`A.startWeeklyCup`, `A.seq.kind==='wcup'`, 8 games; the shell scales cup thresholds by game count and calls `A.arenaCupDone`). The shell passes `two` and `cpu:false` in 2-player games to `A.afterGame`.
+
+
+## Take turns (shell)
+
+Every game without `twoP` (and not in a tournament) shows "Just me / 2 players: take turns" on its start card (`S.turns[id]`). In turns mode the shell runs the game twice: Player 1, then Player 2 (`env.look` is `A.P2LOOK`, `env.stats` is FAIR). `finish` hands off to `turnFinish`, which compares place (CPU games) then score. No tickets, bids, records or game gold; both players share +10 gold and 15 XP.

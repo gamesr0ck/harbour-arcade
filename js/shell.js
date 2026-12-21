@@ -7,9 +7,13 @@ let def=null,inst=null,state='idle',acc=0,last=0,dpr=1,scale=1,viewH=600,edge=fa
 const pedge={ice:false,storm:false,turbo:false,zap:false,mega:false,ink:false,whirl:false};
 const keys={left:false,right:false,up:false,down:false,jump:false,pet:false},keys2={left:false,right:false,up:false,down:false,jump:false};
 const isTwo=()=>!!(def&&def.twoP&&A.S.two[def.id]&&!A.seq);
+// "Take turns": any game without a side-by-side 2-player mode can be played by two people one after the other
+const canTurns=()=>!!(def&&!def.twoP&&!A.seq);
+const isTurns=()=>canTurns()&&!!(A.S.turns&&A.S.turns[def.id]);
+let turn=null;// {p:1|2, r1}
 // In 2-player games nobody gets upgrades or power-ups, so it is a fair fight.
 const FAIR=()=>{const s=A.stats(),o={};for(const k in s)o[k]=0;o.jump=o.speed=o.luck=1;return o};
-const HIT={};const env={hit(k){const e=HIT[k];HIT[k]=false;return!!e},taps:[],keys,keys2,W,get viewH(){return viewH},get two(){return isTwo()},pressed(){const e=edge;edge=false;return e},pressed2(){const e=edge2;edge2=false;return e},used(k){const e=pedge[k];pedge[k]=false;return e},finish,get stats(){return isTwo()?FAIR():A.stats()},get look(){return A.S.look},get best(){return A.S.best[def.id]||0}};
+const HIT={};const env={hit(k){const e=HIT[k];HIT[k]=false;return!!e},taps:[],keys,keys2,W,get viewH(){return viewH},get two(){return isTwo()},pressed(){const e=edge;edge=false;return e},pressed2(){const e=edge2;edge2=false;return e},used(k){const e=pedge[k];pedge[k]=false;return e},finish,get stats(){return isTwo()||isTurns()?FAIR():A.stats()},get look(){return turn&&turn.p===2?A.P2LOOK:A.S.look},get best(){return A.S.best[def.id]||0}};
 A.P2LOOK={body:'#5b7fd1',hat:'cap',face:'smile'};
 
 function resize(){const r=fig.getBoundingClientRect();if(!r.width)return;dpr=Math.min(devicePixelRatio||1,2);
@@ -44,7 +48,7 @@ function renderHud(force){if(!inst)return;const h=inst.hud();const k=JSON.string
 
 const TOUR_PTS=[0,10,6,3,1];
 function tourHead(){const q=A.seq;return q?`<div class="tourhd">&#127942; ${q.kind==='wcup'?'Weekly Arena Cup':'Tournament'} &middot; Game ${q.i+1} of ${q.list.length} &middot; ${q.pts} points</div>`:''}
-A.open=(id,picked)=>{
+A.open=(id,picked)=>{turn=null;
   const lm=A.S.mode&&A.S.mode[id];if(!picked&&lm&&A.games.some(g=>g.id===lm))id=lm;
   def=A.games.find(g=>g.id===id);if(!def)return;
   for(const s of document.querySelectorAll('body > section'))s.hidden=s!==play;
@@ -54,6 +58,8 @@ A.open=(id,picked)=>{
   card.innerHTML=`${tourHead()}<h2>${def.name}</h2><p>${def.blurb}</p><ul>${def.how.map(h=>`<li>${h}</li>`).join('')}${def.powers&&!two?powerLine():''}</ul>`
     +(best?`<p class="pbline">&#127941; Your best: <b>${A.esc(def.fmt(best))}</b></p>`:'')
     +(def.twoP&&!A.seq?`<div class="sizelbl">Who is playing?</div><div class="modes"><button data-two="0" aria-pressed="${!two}">Me vs CPU</button><button data-two="1" aria-pressed="${two}">2 players</button></div>`:'')
+    +(canTurns()?`<div class="sizelbl">Who is playing?</div><div class="modes"><button data-turns="0" aria-pressed="${!isTurns()}">Just me</button><button data-turns="1" aria-pressed="${isTurns()}">2 players: take turns</button></div>`:'')
+    +(isTurns()?`<p class="twohint">Player 1 plays first, then Player 2 gets a turn with the same buttons. The best score wins! No upgrades or power-ups, so it's fair.</p>`:'')
     +(two?`<p class="twohint">Player 1 is you (${def.topdown||def.id==='pong'?'bottom':'left'}): arrow keys + Enter or M. Player 2 (${def.topdown||def.id==='pong'?'top':'right'}): W A S D + Space. Or use the buttons: Player 2's are above the game.</p>`:'')
     +(def.modes&&!A.seq?`<div class="modes">${def.modes.map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===def.id}">${l}</button>`).join('')}</div>`:'')
     +(def.sizes?`<div class="sizelbl">${def.sizeLabel||'Board size'}</div><div class="modes">${def.sizes.map(([s,l],i)=>`<button data-s="${i}" aria-pressed="${i===A.boardSize(def.sizeKey||def.id)}">${l}</button>`).join('')}</div>`:'')
@@ -73,6 +79,7 @@ A.open=(id,picked)=>{
   $('introsw').onclick=()=>{A.S.intro=!A.S.intro;A.save();A.open(def.id,true)};
   if($('quitseq'))$('quitseq').onclick=()=>{A.seq=null;close()};
   for(const b of card.querySelectorAll('[data-bid]'))b.onclick=()=>{A.S.bid[def.id]=+b.dataset.bid;A.save();A.open(def.id,true)};
+  for(const b of card.querySelectorAll('[data-turns]'))b.onclick=()=>{A.S.turns=A.S.turns||{};A.S.turns[def.id]=b.dataset.turns==='1';A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-two]'))b.onclick=()=>{A.S.two[def.id]=b.dataset.two==='1';A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-auto]'))b.onclick=()=>{A.S.diffFun=A.S.diffFun||{};A.S.diffFun[def.id]=b.dataset.auto==='0';A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-c]'))b.onclick=()=>{A.S.cpuLv=A.S.cpuLv||{};A.S.cpuLv[def.id]=+b.dataset.c;A.save();A.open(def.id,true)};
@@ -95,14 +102,14 @@ function intro(){
   card.querySelector('.intro').onclick=begin;
   clearTimeout(introT);introT=setTimeout(begin,3000)}
 function begin(){if(state!=='intro')return;clearTimeout(introT);state='menu';A.sfx('go');run()}
-const cpuNow=()=>def&&A.CPU_GAMES.includes(def.id)&&!isTwo()&&(!def.cpuIf||def.cpuIf());
+const cpuNow=()=>def&&A.CPU_GAMES.includes(def.id)&&!isTwo()&&!isTurns()&&(!def.cpuIf||def.cpuIf());
 const tixNow=()=>cpuNow()&&A.tixOn();
 let curBid=0,paid=false;
 function start(){if(tixNow()&&A.S.tickets<=0)return;if(A.needsGoldTix(def.id)&&A.S.goldTix<=0)return;if(A.S.intro&&state==='menu'){intro();return}run()}
-function run(){if(A.needsGoldTix(def.id)){if(A.S.goldTix<=0){A.open(def.id,true);return}A.S.goldTix--;A.save();A.renderAll&&A.renderAll()}
+function run(){if(isTurns()&&!turn)turn={p:1};if(A.needsGoldTix(def.id)&&!(turn&&turn.p===2)){if(A.S.goldTix<=0){A.open(def.id,true);return}A.S.goldTix--;A.save();A.renderAll&&A.renderAll()}
   if(cpuNow()){if(A.tixOn()){if(A.S.tickets<=0){A.open(def.id,true);return}A.S.tickets--}curBid=A.seq?0:Math.min(A.S.bid[def.id]||0,A.S.gold);paid=true;A.save();A.renderAll&&A.renderAll()}else{curBid=0;paid=false}
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();resize();clearKeys();A.curId=def.id;inst=def.create(env);ov.hidden=true;state='play';acc=0;mathReset();last=performance.now();renderHud(true);cv.focus&&cv.focus();A.music('play')}
-function close(){clearTimeout(introT);state='idle';inst=null;def=null;A.seq=null;clearKeys();play.hidden=true;hub.hidden=false;A.music('hub');A.refreshHub&&A.refreshHub()}
+function close(){clearTimeout(introT);turn=null;state='idle';inst=null;def=null;A.seq=null;clearKeys();play.hidden=true;hub.hidden=false;A.music('hub');A.refreshHub&&A.refreshHub()}
 $('back').onclick=()=>{if(state==='play'){pause();return}close()};
 $('gmute').onclick=()=>{A.setMute(!A.S.mute);renderMute()};
 function renderMute(){const b=$('gmute');b.innerHTML=A.S.mute?'&#128263;':'&#128266;';b.setAttribute('aria-label',A.S.mute?'Sound is off. Tap to turn it on':'Sound is on. Tap to mute');b.setAttribute('aria-pressed',String(!A.S.mute))}
@@ -134,6 +141,7 @@ function mathDraw(){if(!mathQ||state!=='play')return;ctx.save();ctx.fillStyle='#
   mathRects=A.drawQuiz(ctx,mathQ,20,88,W-40,Math.min(300,viewH-150),mathFb);ctx.fillStyle='#ffe48a';ctx.font='800 12px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Tap an answer, or use the arrows',W/2,viewH-16);ctx.restore()}
 function finish(r){
   if(state!=='play')return;state='over';
+  if(isTurns()&&turn){turnFinish(r);return}
   const two=isTwo(),cpuG=A.CPU_GAMES.includes(def.id);let gold,lucky=false,nb=false,prev=A.S.best[def.id]||0,lvl,troph=[],extra={lines:[],gold:0,chests:0};
   if(two){gold=10;A.S.gold+=gold;A.S.stat.duo++;lvl=A.gainXP(15);troph=A.checkTrophies({game:def.id,place:0,score:0});}
   else{const pearl0=A.S.pearls,gem0=A.S.gems;
@@ -172,6 +180,18 @@ function finish(r){
     if(last)A.seq=null;
     armCard($('next')?'next':$('again')?'again':'tohub')},r.delay??900);
 }
+
+function turnFinish(r){const fmt=x=>A.esc(def.fmt(x.score||0))+(x.place>0&&A.CPU_GAMES.includes(def.id)?` (${['','1st','2nd','3rd','4th','5th','6th'][x.place]||x.place+'th'} place)`:'');
+  setTimeout(()=>{if(state!=='over')return;
+    if(turn.p===1){turn.r1=r;A.sfx('coin');
+      card.innerHTML=`<h2>Player 1 is done!</h2><div class="big">${fmt(r)}</div><p class="twohint">Now pass the controls to <b>Player 2</b>. Player 2 plays as the blue climber.</p><div class="row"><button class="go" id="p2go">Player 2: Go! &#9654;</button><button class="alt" id="tohub">Arcade</button></div>`;
+      ov.hidden=false;$('p2go').onclick=()=>{turn.p=2;run()};$('tohub').onclick=close;armCard('p2go')}
+    else{const a=turn.r1,b=r,cpu=A.CPU_GAMES.includes(def.id);let w=0;
+      if(cpu&&a.place>0&&b.place>0&&a.place!==b.place)w=a.place<b.place?1:2;else if((a.score||0)!==(b.score||0))w=(a.score||0)>(b.score||0)?1:2;
+      A.S.gold+=10;A.S.stat.duo=(A.S.stat.duo||0)+1;const lvl=A.gainXP(15);A.save();A.sfx('win');renderHud(true);
+      card.innerHTML=`<h2>${w?`Player ${w} wins!`:"It's a tie!"}</h2><ol class="stand"><li class="${w===1?'me':''}"><span>Player 1</span><span>${fmt(a)}</span></li><li class="${w===2?'me':''}"><span>Player 2</span><span>${fmt(b)}</span></li></ol>
+        <p class="earn"><i class="coin"></i>+10 gold for playing together &middot; +${lvl.xp} XP</p><div class="row"><button class="go" id="again">Play again</button><button class="alt" id="tohub">Arcade</button></div>`;
+      ov.hidden=false;$('again').onclick=()=>{turn=null;run()};$('tohub').onclick=close;armCard('again')}},r.delay??900)}
 
 function pause(){if(state!=='play')return;state='paused';clearKeys();
   card.innerHTML=`<h2>Paused</h2><div class="row"><button class="go" id="res">Resume</button><button class="alt" id="quit">${A.seq?'Quit tournament':'Arcade'}</button></div>`;
@@ -213,7 +233,7 @@ addEventListener('keydown',e=>{
   const onBtn=e.target&&e.target.tagName==='BUTTON';
   if(state==='intro'){e.preventDefault();begin();return}
   if(mathQ&&state==='play'){const m={ArrowUp:0,KeyW:0,ArrowLeft:1,KeyA:1,ArrowRight:2,KeyD:2,ArrowDown:3,KeyS:3,Digit1:0,Digit2:1,Digit3:2,Digit4:3}[e.code];if(m!=null){e.preventDefault();if(!e.repeat)mathAnswer(m);return}}
-  if((e.code==='Space'||e.code==='Enter')&&!onBtn&&(state==='menu'||state==='over'&&!ov.hidden&&!card.classList.contains('arming'))){e.preventDefault();const b=$('next')||$('again');if(state==='over'&&b)b.click();else if(state==='menu')start();return}
+  if((e.code==='Space'||e.code==='Enter')&&!onBtn&&(state==='menu'||state==='over'&&!ov.hidden&&!card.classList.contains('arming'))){e.preventDefault();const b=$('next')||$('again')||$('p2go');if(state==='over'&&b)b.click();else if(state==='menu')start();return}
   if((e.code==='Space'||e.code==='Enter')&&card.classList.contains('arming')){e.preventDefault();return}
   if(e.code==='KeyP'||e.code==='Escape'){state==='paused'?resume():pause();return}
   if(state!=='play')return;
