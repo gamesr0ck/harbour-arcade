@@ -7,7 +7,7 @@ const UP=[
   {id:'streak',name:'Streak bonus',val:[0,4,10,25,60,150,400,1000],cost:[0,40,180,700,2400,7500,24000,70000],fmt:v=>'+'+v.toLocaleString()+' per streak'},
   {id:'mult',name:'Multiplier',val:[1,1.5,2,3,4,6,8,12],cost:[0,120,500,1800,6000,20000,60000,180000],fmt:v=>'×'+v},
   {id:'ins',name:'Insurance',val:[0,20,40,60,80],cost:[0,80,350,1400,5000],fmt:v=>v+'% back if wrong'}];
-const GOALS=[5000,25000,100000];
+const GOALS=[1000,5000,25000,100000];
 const RIVALS=[{name:'Pip',look:{body:'#e8602c',hat:'beanie'},think:3,err:.28},{name:'Marlo',look:{body:'#5b7fd1',hat:'cap'},think:2.7,err:.22},{name:'Juno',look:{body:'#7b9e62',hat:'antenna'},think:2.4,err:.18}];
 A.register({
   id:'quiztycoon',name:'Shell Quiz Tycoon',tag:'Answer questions to earn shells, buy upgrades, and get rich first!',
