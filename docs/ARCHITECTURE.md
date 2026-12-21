@@ -211,4 +211,4 @@ Peer to peer with PeerJS (loaded on demand from jsDelivr, public PeerJS cloud br
 
 Turn-based games can skip snapshots: any `{g:...}` message lands in `A.net.q` for the game to read. Pirate Battleship does this: each player keeps their own fleet secret, sends `{shot:[x,y]}` and the defender answers `{res:[x,y,hit,sunkCells,lost]}`. The host fires first; the queue is cleared when a round starts.
 
-Score-sharing games (Quiz Boat Race, Shell Quiz Tycoon) use `A.netPeer(game,dt,me,friend,fields)`: each player plays on their own screen, sends their fields 10 times a second and sends power-ups (`fx`) and the win (`won`). Laser Tag is host-run with snapshots like Ship Clash; the friend replaces people[1].
+Score-sharing games (Quiz Boat Race, Shell Quiz Tycoon, Lava Rise) use `A.netPeer(game,dt,me,friend,fields)`: each player plays on their own screen, sends their fields 10 times a second and sends power-ups (`fx`) and the win (`won`). Laser Tag, Sinking Docks, Quiz Tag and Knock Dock are host-run with snapshots like Ship Clash; the friend replaces a CPU (in Quiz Tag and Knock Dock the friend is player 2 and sends picked power-ups as `{g:{fx}}`).

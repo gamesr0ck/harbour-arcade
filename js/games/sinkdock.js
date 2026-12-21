@@ -10,7 +10,7 @@ A.register({
   id:'sinkdock',name:'Sinking Docks',tag:'The planks are sinking! Be the last one standing.',
   blurb:'The dock is made of planks that shake, then sink into the sea. Run to safe planks and hop over the water. Anyone who stands on a sunk plank falls in. The last climber on the dock wins!',
   how:['Move with the arrow keys or WASD','Jump (Space) hops over water','Shaking planks sink soon, so get off them','Power-ups and automatic upgrades work here'],
-  pad:['left','right','up','down','jump'],jumpLabel:'Hop',topdown:true,powers:true,fmt:s=>['','1st','2nd','3rd','4th'][s]||String(s),
+  pad:['left','right','up','down','jump'],jumpLabel:'Hop',topdown:true,powers:true,online:true,netOpts:['sinkSpeed'],fmt:s=>['','1st','2nd','3rd','4th'][s]||String(s),
   opts:[{key:'sinkSpeed',label:'Sinking',items:['Normal','Fast','Slow']}],
   thumb(c,w,h){c.fillStyle='#2f86b8';c.fillRect(0,0,w,h);const s=w/5;for(let i=0;i<5;i++)for(let j=0;j<3;j++){if((i+j)%3===1)continue;c.fillStyle=(i*j)%4===2?'#b88a5a':'#8a6247';c.fillRect(i*s+2,j*(h/3)+2,s-4,h/3-4)}
     c.save();c.translate(w/2,h*.6);A.drawAvatar(c,A.S.look,1,0,false);c.restore()},
@@ -21,8 +21,12 @@ A.register({
     const T=(i,j)=>i<0||j<0||i>=COLS||j>=ROWS?null:tiles[j*COLS+i];
     const tileAt=(x,y)=>T(Math.floor(x/TS),Math.floor((y-top())/TS));
     const mk=(name,look,i,j)=>({name,look,x:(i+.5)*TS,y:0,j,face:1,air:0,out:false,outT:0,mv:150,rt:0,tx:0,ty:0,place:0,sq:0});
-    const me=mk('You',env.look,1,1);me.isMe=true;me.mv=150*st.speed;
+    let me=mk('You',env.look,1,1);me.isMe=true;me.mv=150*st.speed;
     const cpus=RIVALS.map((r,k)=>{const b=mk(r.name,r.look,[3,1,3][k],[1,4,4][k]);b.ai=r;b.mv=150*r.pace;return b});
+    // Online: the host runs the dock and sends snapshots; the friend takes the place of the first CPU.
+    const net=A.net&&A.net.game==='sinkdock'?A.net:null,guest=net&&net.role==='guest';let friend=null,snapT=0,sendT=0,atkN=0,sentAtk=0;
+    if(net){friend=cpus[0];friend.ai0=friend.ai;friend.ai=null;friend.mv=150;friend.name=net.friendName;friend.look=net.friendLook||A.P2LOOK;
+      if(guest){const h=me;h.isMe=false;h.name=net.friendName;h.look=net.friendLook||A.P2LOOK;h.mv=150;friend.isMe=true;friend.name='You';friend.look=env.look;me=friend;friend=h}}
     const all=[me,...cpus];for(const b of all){b.y=top()+(b.j+.5)*TS;b.tx=b.x;b.ty=b.y}
     let pre=1.4,done=false,t=0,next=1.5,parts=[],pops=[],outs=0,splash=[];
     const PW=A.makePowers(env,{me,rivals:cpus,pos:b=>b.out?null:{x:b.x,y:b.y},cpuWants:()=>true});
@@ -36,13 +40,23 @@ A.register({
       const ahead=tileAt(b.x+ctl.dx*TS*.45,b.y+ctl.dy*TS*.45);if(b.air<=0&&ahead&&ahead.s===2&&d>TS*.3)ctl.jump=true;
       return ctl}
     function knockOut(b){b.out=true;b.outT=0;outs++;b.place=all.length-outs+1;A.puff(parts,b.x,b.y,14,'#bfe9ee',140);splash.push({x:b.x,y:b.y,t:0});pops.push({x:b.x,y:b.y-30,t:0,txt:b.isMe?'Splash!':b.name+' fell in!'});A.sfx('splash')}
-    function finish(){done=true;const left=all.filter(b=>!b.out);for(const b of left)b.place=1;const place=me.place||1;
+    function finish(){if(done)return;done=true;if(net&&!guest)net.send({fin:{end:1}});const left=all.filter(b=>!b.out);for(const b of left)b.place=1;const place=me.place||1;
       const order=[...all].sort((a,b)=>a.place-b.place);
       env.finish({place,score:place,big:['','1st','2nd','3rd','4th'][place]+' place',title:place===1?'Last one standing!':'Splash!',
         extra:`<ol class="stand">${order.map(c=>`<li class="${c===me?'me':''}"><span>${c.place}. ${c.name}</span><span>${c.place===1?'stayed dry':'fell in'}</span></li>`).join('')}</ol>`,gold:[0,45,25,12,4][place]+Math.round(t/3),delay:1200})}
+    const r1=v=>Math.round(v*10)/10;
+    const snap=()=>({t:r1(t),pre:r1(pre),Q:tiles.map(q=>q.s).join(''),P:all.map(b=>[r1(b.x),r1(b.y-top()),b.face,b.air>0?1:0,b.out?1:0,b.place,r1(b.sq)])});
+    function guestStep(dt){parts=A.stepParts(parts,dt,300);pops=pops.filter(p=>(p.t+=dt)<1);splash=splash.filter(s=>(s.t+=dt)<1);
+      const k=env.keys;if(env.pressed())atkN++;sendT-=dt;if(sendT<=0||atkN!==sentAtk){sendT=1/30;sentAtk=atkN;net.send({in:{l:k.left?1:0,r:k.right?1:0,u:k.up?1:0,d:k.down?1:0,atk:atkN}})}
+      const S0=net.snap;if(S0){net.snap=null;t=S0.t;pre=S0.pre;[...S0.Q].forEach((c,i)=>{const q=tiles[i];if(q){if(q.s===1&&+c===2)A.puff(parts,(q.i+.5)*TS,top()+(q.j+.5)*TS,8,'#bfe9ee',90);q.s=+c}});
+        S0.P.forEach((v,i)=>{const b=all[i];if(!b)return;const was=b.out;let air,out;[b.x,b.y,b.face,air,out,b.place,b.sq]=v;b.y+=top();b.air=air?.1:0;b.out=!!out;
+          if(b.out&&!was){outs++;A.puff(parts,b.x,b.y,14,'#bfe9ee',140);splash.push({x:b.x,y:b.y,t:0});pops.push({x:b.x,y:b.y-30,t:0,txt:b.isMe?'Splash!':b.name+' fell in!'});A.sfx('splash')}})}
+      if(net.fin||net.gone)finish()}
     return{
       get dbg(){return{me,cpus,tiles,tileAt,get t(){return t}}},
-      update(dt){parts=A.stepParts(parts,dt,300);pops=pops.filter(p=>(p.t+=dt)<1);splash=splash.filter(s=>(s.t+=dt)<1);
+      update(dt){if(guest){if(!done)guestStep(dt);return}
+        if(net&&!done){snapT-=dt;if(snapT<=0){snapT=1/30;net.send({s:snap()})}if(net.gone&&!friend.ai&&!friend.out){friend.ai=friend.ai0;friend.mv=150*friend.ai.pace}}
+        parts=A.stepParts(parts,dt,300);pops=pops.filter(p=>(p.t+=dt)<1);splash=splash.filter(s=>(s.t+=dt)<1);
         if(pre>0){pre-=dt;env.pressed();return}
         if(done){env.pressed();return}
         t+=dt;PW.update(dt,true);
@@ -51,13 +65,14 @@ A.register({
           else if(q.s===2&&(q.t-=dt)<=0&&t<60){q.s=0}}
         const k=env.keys,edge=env.pressed();
         for(const b of all){if(b.out){b.outT+=dt;continue}b.sq*=Math.pow(.001,dt);
-          const ctl=b.isMe?{dx:(k.right?1:0)-(k.left?1:0),dy:(k.down?1:0)-(k.up?1:0),jump:edge}:brain(b,dt);
+          let ctl;if(b.isMe)ctl={dx:(k.right?1:0)-(k.left?1:0),dy:(k.down?1:0)-(k.up?1:0),jump:edge};
+          else if(b===friend&&!b.ai){const I=net.in||{};ctl={dx:(I.r?1:0)-(I.l?1:0),dy:(I.d?1:0)-(I.u?1:0),jump:net.atk>0};net.atk=0}else ctl=brain(b,dt);
           const f=PW.factor(b),n=Math.hypot(ctl.dx,ctl.dy)||1,v=b.mv*f*(b.air>0?1.25:1);
           b.x=A.clamp(b.x+ctl.dx/n*v*dt,8,W-8);b.y=A.clamp(b.y+ctl.dy/n*v*dt,top()+6,top()+ROWS*TS-6);if(ctl.dx)b.face=Math.sign(ctl.dx*(f<0?-1:1));
           if(ctl.jump&&b.air<=0&&b.frozen<=0){b.air=HOP;b.sq=-.2}
           if(b.air>0){b.air-=dt;if(b.air<=0)b.sq=.2}
           else{const q=tileAt(b.x,b.y);if(!q||q.s===2){if(!(b.isMe&&me.ghost>0))knockOut(b)}}}
-        const left=all.filter(b=>!b.out);if(me.out||left.length<=1)finish()},
+        const left=all.filter(b=>!b.out);if((me.out&&(!friend||friend.out||friend.ai))||left.length<=1)finish()},
       hud(){return[['left',String(all.filter(b=>!b.out).length)],['time',Math.floor(t)+'s']]},
       draw(ctx,vh){const tt=performance.now()/1000;
         const g=ctx.createLinearGradient(0,0,0,vh);g.addColorStop(0,'#2f86b8');g.addColorStop(1,'#1d5f8a');ctx.fillStyle=g;ctx.fillRect(0,0,W,vh);
