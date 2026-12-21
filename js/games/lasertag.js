@@ -16,7 +16,7 @@ A.register({
   id:'lasertag',name:'Laser Tag',tag:'Tag CPUs with laser beams that bounce off mirrors!',
   blurb:'Run around a glowing neon arena and tag the other team with your laser. Beams bounce off the mirrors, so you can tag someone around a corner. When you get tagged, your vest blinks off for a few seconds, then you are back in. Grab power-ups for rapid fire, a triple beam or a shield.',
   how:['Move with the arrow keys or WASD','Fire with Space or M. It aims at the closest rival you can see','Dodge (or X) is a quick dash','Lasers bounce off the shiny mirrors','Tagged players blink out for 3 seconds','Most tags when the time runs out wins'],
-  pad:['left','up','down','right','pet','jump'],jumpLabel:'Fire',petLabel:'Dodge',topdown:true,fmt:s=>s+(s===1?' tag':' tags'),
+  pad:['left','up','down','right','pet','jump'],jumpLabel:'Fire',petLabel:'Dodge',topdown:true,online:true,netOpts:['tagMode','tagFog','tagArena','tagTime'],fmt:s=>s+(s===1?' tag':' tags'),
   opts:[{key:'tagMode',label:'Which game?',items:['Teams 3 vs 3','Free-for-all']},{key:'tagArena',label:'Arena',items:ARENAS.map(a=>a.name)},{key:'tagTime',label:'Time',items:['90 seconds','60 seconds','2 minutes']},{key:'tagFog',label:'Fog of war',items:['On','Off']}],
   thumb(c,w,h){c.fillStyle='#0b0f24';c.fillRect(0,0,w,h);c.strokeStyle='#3fd8ff55';c.lineWidth=1;for(let x=0;x<w;x+=12){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}
     c.save();c.shadowColor='#ff4a6a';c.shadowBlur=10;c.strokeStyle='#ff4a6a';c.lineWidth=3;c.strokeRect(w/2-12,h/2-10,24,20);c.restore();
@@ -33,10 +33,14 @@ A.register({
     for(const m of mirrors)segs.push({...m,mirror:1});
     const mk=(name,look,ai,team,x,y,col)=>({name,look,ai,team,x,y,sx:x,sy:y,col,r:12,ang:team===0?-Math.PI/2:Math.PI/2,face:1,cd:.5,off:0,tags:0,hits:0,dodge:0,dcd:0,vx:0,vy:0,pu:null,puT:0,shield:0,think:0,tx:x,ty:y,isMe:false});
     const sp=(fx,fy)=>[X0+fx*AW,Y0+fy*AH];
-    const me=mk('You',env.look,null,0,...sp(.3,.92),TEAMC[0]);me.isMe=true;
+    let me=mk('You',env.look,null,0,...sp(.3,.92),TEAMC[0]);me.isMe=true;
+    // Online: the host runs the real game and sends snapshots; the friend takes the place of people[1] (a teammate, or a rival in free-for-all).
+    const net=A.net&&A.net.game==='lasertag'?A.net:null,guest=net&&net.role==='guest';let friend=null,evQ=[],newB=[],snapT=0,seenB=0,lastB=0,sendT=0,atkN=0,sentAtk=0;
     let people=[me];
     if(ffa){const S=[[.7,.92],[.15,.1],[.5,.1],[.85,.1],[.5,.5]];RIVALS.concat(MATES).forEach((r,i)=>people.push(mk(r.name,r.look,r,i+1,...sp(...S[i]),FFAC[i+1])));me.col=FFAC[0]}
     else{MATES.forEach((r,i)=>people.push(mk(r.name,r.look,r,0,...sp(i?.7:.5,.92),TEAMC[0])));RIVALS.forEach((r,i)=>people.push(mk(r.name,r.look,r,1,...sp([.3,.5,.7][i],.08),TEAMC[1])))}
+    if(net){friend=people[1];friend.isFriend=true;friend.ai0=friend.ai;friend.ai=null;friend.name=net.friendName;friend.look=net.friendLook||A.P2LOOK;
+      if(guest){const h=people[0];h.isMe=false;h.isFriend=true;h.name=net.friendName;h.look=net.friendLook||A.P2LOOK;friend.isMe=true;friend.isFriend=false;friend.name='You';friend.look=env.look;me=friend;friend=h}}
     let t=0,pre=1.6,done=false,tt=0,beams=[],parts=[],pops=[],pus=[],puT=6,score=[0,0],banner=null;
     const pop=(x,y,txt,c)=>pops.push({x,y,txt,c,t:0});
     const foesOf=e=>people.filter(o=>o!==e&&(ffa||o.team!==e.team));
@@ -56,12 +60,12 @@ A.register({
     // closest rival this player can tag right now (straight line, or one bounce for CPUs who think hard)
     function aimAt(e){let best=null,bd=1e9;for(const o of foesOf(e)){if(o.off>0)continue;if(fog&&Math.hypot(o.x-e.x,o.y-e.y)>(e.isMe?190:170))continue;const a=Math.atan2(o.y-e.y,o.x-e.x),r=trace(e,a,0);if(r.hit===o){const d=Math.hypot(o.x-e.x,o.y-e.y);if(d<bd){bd=d;best={o,a}}}}return best}
     function fire(e){if(e.off>0||e.cd>0)return;const rapid=e.pu==='rapid',tri=e.pu==='triple';e.cd=rapid?.18:.45;
-      let ang=e.ang;const tg=aimAt(e);if(tg)ang=tg.a+(e.isMe?0:A.rnd(-1,1)*e.ai.err);e.ang=ang;
-      for(const da of tri?[-.18,0,.18]:[0]){const r=trace(e,ang+da);beams.push({path:r.path,col:e.col,t:0});
+      let ang=e.ang;const tg=aimAt(e);if(tg)ang=tg.a+(e.isMe||!e.ai?0:A.rnd(-1,1)*e.ai.err);e.ang=ang;
+      for(const da of tri?[-.18,0,.18]:[0]){const r=trace(e,ang+da);beams.push({path:r.path,col:e.col,t:0});if(net)newB.push({path:r.path,col:e.col});
         if(r.hit)tag(e,r.hit)}
       if(e.isMe||Math.hypot(e.x-me.x,e.y-me.y)<160)A.sfx('zap')}
     function tag(by,v){if(v.off>0||done)return;if(v.shield>0){v.shield=0;pop(v.x,v.y-36,'Shield blocked!','#7fd3ff');A.puff(parts,v.x,v.y-10,10,'#7fd3ff',100);return}
-      v.off=3;v.pu=null;v.hits++;by.tags++;if(!ffa)score[by.team]++;A.puff(parts,v.x,v.y-10,16,by.col,150);
+      if(net)evQ.push([people.indexOf(by),people.indexOf(v)]);v.off=3;v.pu=null;v.hits++;by.tags++;if(!ffa)score[by.team]++;A.puff(parts,v.x,v.y-10,16,by.col,150);
       pop(v.x,v.y-40,(by.isMe?'You':by.name)+' tagged '+(v.isMe?'you':v.name)+'!',by.col);if(by.isMe)A.sfx('stomp');if(v.isMe)A.sfx('hit');
       if(by.isMe&&by.tags%5===0)banner={txt:by.tags+' tags!',t:1.4}}
     // fog of war: what a player can see (walls block sight, mirrors don't)
@@ -87,29 +91,43 @@ A.register({
       // dodge when a rival is aiming nearby
       if(e.dcd<=0&&Math.random()<dt*.25){e.dodge=.18;e.dcd=2.5;const a=Math.random()*6.28;e.vx=Math.cos(a);e.vy=Math.sin(a)}
       const dx=e.tx-e.x,dy=e.ty-e.y,l=Math.hypot(dx,dy);return l>8?{mx:dx/l,my:dy/l}:{mx:0,my:0}}
-    function end(){if(done)return;done=true;let place,title;const rank=people.slice().sort((a,b)=>b.tags-a.tags);
+    function end(){if(done)return;done=true;if(net&&!guest)net.send({fin:{end:1}});let place,title;const rank=people.slice().sort((a,b)=>b.tags-a.tags);
       if(ffa){place=rank.indexOf(me)+1;title=place===1?'Laser champion!':'Time up!'}
       else{place=score[0]>score[1]?1:score[0]===score[1]?2:2;title=score[0]>score[1]?'Blue team wins!':score[0]===score[1]?'It\'s a tie!':'Red team wins!'}
       env.finish({place,score:me.tags,big:ffa?['','1st','2nd','3rd','4th','5th','6th'][place]:(score[0]+' - '+score[1]),title,cleared:place===1,
         lines:[`You tagged ${me.tags} and got tagged ${me.hits} times`,ffa?'Free-for-all in '+AR.name:'Blue '+score[0]+', Red '+score[1]+' in '+AR.name],
         extra:`<ol class="stand">${rank.map(e=>`<li class="${e.isMe?'me':''}"><span>${e.isMe?'You':e.name}${!ffa?(e.team===0?' (blue)':' (red)'):''}</span><span>${e.tags} tags</span></li>`).join('')}</ol>`,
         gold:(place===1?40:15)+me.tags*4,delay:1200})}
+    const r1=v=>Math.round(v*10)/10;
+    function snap(){const ev=evQ;evQ=[];const b=newB;newB=[];return{t:r1(t),pre:r1(pre),Y0,AH,sc:score,P:people.map(e=>[r1(e.x),r1(e.y),r1(e.ang),e.face,r1(e.off),r1(e.shield),e.pu||0,e.tags,e.hits,e.dodge>0?1:0]),
+      B:b.map(q=>[q.path.map(([x,y])=>[r1(x),r1(y)]),q.col]),U:pus.map(q=>[r1(q.x),r1(q.y),q.k]),E:ev}}
+    function guestStep(dt){tt+=dt;parts=A.stepParts(parts,dt,200);pops=pops.filter(p=>(p.t+=dt)<1.2);beams=beams.filter(b=>(b.t+=dt)<.16);if(banner&&(banner.t-=dt)<=0)banner=null;
+      if(env.pressed())atkN++;const k=env.keys;sendT-=dt;if(sendT<=0||atkN!==sentAtk){sendT=1/30;sentAtk=atkN;net.send({in:{l:k.left?1:0,r:k.right?1:0,u:k.up?1:0,d:k.down?1:0,b:k.pet?1:0,atk:atkN}})}
+      const S0=net.snap;if(S0){net.snap=null;const ys=y=>Y0+(y-S0.Y0)*(AH/S0.AH);t=S0.t;pre=S0.pre;score=S0.sc;
+        S0.P.forEach((v,i)=>{const e=people[i];if(!e)return;let dg;[e.x,e.y,e.ang,e.face,e.off,e.shield,e.pu,e.tags,e.hits,dg]=v;e.y=ys(e.y);e.pu=e.pu||null;if(dg&&Math.random()<.6)parts.push({x:e.x,y:e.y-10,vx:0,vy:0,life:.2,c:e.col})});
+        for(const[path,col]of S0.B)beams.push({path:path.map(([x,y])=>[x,ys(y)]),col,t:0});if(S0.B.length)A.sfx('zap');
+        pus=S0.U.map(([x,y,k2])=>({x,y:ys(y),k:k2}));
+        for(const[bi,vi]of S0.E){const by=people[bi],v=people[vi];if(!by||!v)continue;A.puff(parts,v.x,v.y-10,16,by.col,150);pop(v.x,v.y-40,(by.isMe?'You':by.name)+' tagged '+(v.isMe?'you':v.name)+'!',by.col);if(by.isMe)A.sfx('stomp');if(v.isMe)A.sfx('hit')}}
+      if(net.fin||net.gone){end()}}
     return{
       get dbg(){return{me,people,walls,mirrors,trace,fire,aimAt,end,get score(){return score},get t(){return t},get pre(){return pre},pus}},
-      update(dt){tt+=dt;parts=A.stepParts(parts,dt,200);pops=pops.filter(p=>(p.t+=dt)<1.2);beams=beams.filter(b=>(b.t+=dt)<.16);if(banner&&(banner.t-=dt)<=0)banner=null;
+      update(dt){if(guest){if(!done)guestStep(dt);else{tt+=dt;parts=A.stepParts(parts,dt,200)}return}
+        if(net&&!done){snapT-=dt;if(snapT<=0){snapT=1/30;net.send({s:snap()})}if(net.gone&&!friend.ai){friend.ai=friend.ai0;friend.isFriend=false;pop(friend.x,friend.y-40,'Your friend left. A CPU takes over','#fff')}}
+        tt+=dt;parts=A.stepParts(parts,dt,200);pops=pops.filter(p=>(p.t+=dt)<1.2);beams=beams.filter(b=>(b.t+=dt)<.16);if(banner&&(banner.t-=dt)<=0)banner=null;
         if(pre>0){pre-=dt;env.pressed();env.hit('pet');return}
         if(done){env.pressed();return}
         t+=dt;if(t>=TIME){end();return}
-        const k=env.keys;if(env.pressed())fire(me);if(env.hit('pet')&&me.dcd<=0&&me.off<=0){me.dodge=.18;me.dcd=.9;const mx=(k.right?1:0)-(k.left?1:0),my=(k.down?1:0)-(k.up?1:0);const a=mx||my?Math.atan2(my,mx):me.ang;me.vx=Math.cos(a);me.vy=Math.sin(a);A.sfx('jump')}
+        const k=env.keys;if(env.pressed())fire(me);
+        if(friend&&!friend.ai){const I=net.in||{};if(net.atk>0){net.atk=0;fire(friend)}if(I.b&&!lastB&&friend.dcd<=0&&friend.off<=0){friend.dodge=.18;friend.dcd=.9;const mx=(I.r?1:0)-(I.l?1:0),my=(I.d?1:0)-(I.u?1:0);const a=mx||my?Math.atan2(my,mx):friend.ang;friend.vx=Math.cos(a);friend.vy=Math.sin(a)}lastB=I.b}if(env.hit('pet')&&me.dcd<=0&&me.off<=0){me.dodge=.18;me.dcd=.9;const mx=(k.right?1:0)-(k.left?1:0),my=(k.down?1:0)-(k.up?1:0);const a=mx||my?Math.atan2(my,mx):me.ang;me.vx=Math.cos(a);me.vy=Math.sin(a);A.sfx('jump')}
         if((puT-=dt)<=0&&pus.length<2){puT=A.rnd(7,11);const keys=Object.keys(PU);let x,y,n=0;do{x=A.rnd(X0+30,X1-30);y=A.rnd(Y0+30,Y1-30);n++}while(n<20&&walls.some(w=>x>w.x-16&&x<w.x+w.w+16&&y>w.y-16&&y<w.y+w.h+16));pus.push({x,y,k:keys[Math.floor(Math.random()*keys.length)]})}
         for(const e of people){e.cd=Math.max(0,e.cd-dt);e.dcd=Math.max(0,e.dcd-dt);e.shield=Math.max(0,e.shield-dt);
           if(e.off>0){const was=e.off;e.off-=dt;if(was>0&&e.off<=0)A.puff(parts,e.x,e.y-10,8,e.col,80)}
           if(e.pu&&e.pu!=='shield'&&(e.puT-=dt)<=0)e.pu=null;
-          let mx=0,my=0;if(e.isMe){mx=(k.right?1:0)-(k.left?1:0);my=(k.down?1:0)-(k.up?1:0);const l=Math.hypot(mx,my);if(l){mx/=l;my/=l}}else{const m=cpu(e,dt);mx=m.mx;my=m.my}
-          const sp=(e.isMe?135*st.speed:135*e.ai.pace)*(e.off>0?.7:1);
+          let mx=0,my=0;if(e.isMe||e===friend&&!e.ai){const I=e.isMe?{l:k.left,r:k.right,u:k.up,d:k.down}:(net.in||{});mx=(I.r?1:0)-(I.l?1:0);my=(I.d?1:0)-(I.u?1:0);const l=Math.hypot(mx,my);if(l){mx/=l;my/=l}}else{const m=cpu(e,dt);mx=m.mx;my=m.my}
+          const sp=(e.isMe?135*st.speed:e.ai?135*e.ai.pace:135)*(e.off>0?.7:1);
           if(e.dodge>0){e.dodge-=dt;e.x+=e.vx*420*dt;e.y+=e.vy*420*dt;if(Math.random()<.6)parts.push({x:e.x,y:e.y-10,vx:0,vy:0,life:.2,c:e.col})}
-          else{e.x+=mx*sp*dt;e.y+=my*sp*dt;if(mx||my){if(e.isMe&&!aimAt(e))e.ang=Math.atan2(my,mx);if(mx)e.face=mx<0?-1:1}}
-          if(!e.isMe){const tg=aimAt(e);if(tg)e.face=Math.cos(tg.a)<0?-1:1}
+          else{e.x+=mx*sp*dt;e.y+=my*sp*dt;if(mx||my){if((e.isMe||!e.ai)&&!aimAt(e))e.ang=Math.atan2(my,mx);if(mx)e.face=mx<0?-1:1}}
+          if(e.ai){const tg=aimAt(e);if(tg)e.face=Math.cos(tg.a)<0?-1:1}
           collide(e);
           for(const p of pus)if(!p.dead&&e.off<=0&&Math.hypot(p.x-e.x,p.y-8-e.y)<20){p.dead=true;if(p.k==='shield')e.shield=8;else{e.pu=p.k;e.puT=7}if(e.isMe){pop(e.x,e.y-40,PU[p.k].name+'!',PU[p.k].col);A.sfx('level')}}}
         pus=pus.filter(p=>!p.dead);

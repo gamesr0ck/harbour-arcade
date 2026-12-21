@@ -30,6 +30,11 @@ function connected(game,role,t){A.net={game,role,t,friendLook:null,friendName:'F
     else if(m.g)N.q.push(m.g)};  // turn-based games: their own messages, read by the game
   t.onclose=()=>{if(A.net){A.net.gone=true}status('Your friend left the game.')};
   t.send({hello:{look:A.S.look,name:A.S.name||'Friend'}});if(role==='host')hideLobby()}
+// Score-sharing games: each player plays on their own screen. Sends my fields 10 times a second, copies the friend's onto their racer,
+// and returns the other messages (power-ups, a win) for the game to handle.
+A.netPeer=(game,dt,me,friend,fields)=>{const N=A.net;if(!N||N.game!==game)return[];N.syncT=(N.syncT||0)-dt;
+  if(N.syncT<=0){N.syncT=.1;const st={};for(const f of fields)st[f]=me[f];N.send({g:{st}})}
+  const out=[];for(const m of N.q.splice(0)){if(m.st)Object.assign(friend,m.st);else out.push(m)}return out};
 A.netEnd=()=>{if(A.net){try{A.net.send({bye:1});A.net.t.close()}catch(e){}A.net=null}};
 
 // ---------- lobby ----------
