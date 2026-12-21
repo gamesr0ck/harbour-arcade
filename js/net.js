@@ -23,7 +23,7 @@ A.net=null;
 function connected(game,role,t){A.net={game,role,t,friendLook:null,friendName:'Friend',in:{},q:[],atk:0,atkSeen:0,snap:null,fin:null,gone:false,send:o=>t.send(o)};
   t.onmsg=m=>{const N=A.net;if(!N)return;
     if(m.hello){N.friendLook=m.hello.look;N.friendName=(m.hello.name||'Friend').slice(0,12);if(role==='host')A.open(game,true);else{status('Connected! Waiting for your friend to start the battle…');}}
-    else if(m.start&&role==='guest'){N.q=[];A.S.opt=Object.assign(A.S.opt||{},m.start.opts||{});hideLobby();A.open(game,true);A.runNow()}
+    else if(m.start&&role==='guest'){N.q=[];N.goneShown=0;A.S.opt=Object.assign(A.S.opt||{},m.start.opts||{});if(m.start.size!=null){const d=A.games.find(g=>g.id===game);if(d&&d.sizeKey){A.S.size=A.S.size||{};A.S.size[d.sizeKey]=m.start.size}}hideLobby();A.open(game,true);A.runNow()}
     else if(m.in&&role==='host'){N.in=m.in;if(m.in.atk>N.atkSeen){N.atk++;N.atkSeen=m.in.atk}}
     else if(m.s&&role==='guest')N.snap=m.s;
     else if(m.fin&&role==='guest')N.fin=m.fin
@@ -35,6 +35,15 @@ function connected(game,role,t){A.net={game,role,t,friendLook:null,friendName:'F
 A.netPeer=(game,dt,me,friend,fields)=>{const N=A.net;if(!N||N.game!==game)return[];N.syncT=(N.syncT||0)-dt;
   if(N.syncT<=0){N.syncT=.1;const st={};for(const f of fields)st[f]=me[f];N.send({g:{st}})}
   const out=[];for(const m of N.q.splice(0)){if(m.st)Object.assign(friend,m.st);else out.push(m)}return out};
+// Mirror-game snapshots: copy plain game state (numbers rounded, functions and the keys in skip left out).
+// Keys named y / hy / ty go through fy() so screens of different heights line up; netUnpack writes a snapshot back into the same objects.
+const YK=new Set(['y','hy','ty']);
+A.netPack=(v,fy,skip,d=0)=>{if(v==null||typeof v!=='object')return typeof v==='number'?Math.round(v*100)/100:typeof v==='function'?undefined:v;if(d>5)return null;
+  if(Array.isArray(v))return v.map(x=>A.netPack(x,fy,skip,d+1));const o={};for(const k in v){if(skip&&skip.includes(k))continue;const x=v[k];if(typeof x==='function'||x===undefined)continue;
+    o[k]=fy&&YK.has(k)&&typeof x==='number'?Math.round(fy(x)*10000)/10000:A.netPack(x,fy,skip,d+1)}return o};
+A.netUnpack=(t,s,uy)=>{for(const k in s){const v=s[k];if(uy&&YK.has(k)&&typeof v==='number'&&!Array.isArray(t)){t[k]=uy(v);continue}
+    if(v&&typeof v==='object'){if(Array.isArray(v)){if(!Array.isArray(t[k]))t[k]=[];t[k].length=v.length}else if(!t[k]||typeof t[k]!=='object'||Array.isArray(t[k]))t[k]={};A.netUnpack(t[k],v,uy)}else t[k]=v}
+  return t};
 A.netEnd=()=>{if(A.net){try{A.net.send({bye:1});A.net.t.close()}catch(e){}A.net=null}};
 
 // ---------- lobby ----------

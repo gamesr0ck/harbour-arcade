@@ -15,7 +15,7 @@ A.register({
   id:'tennis',name:'Beach Tennis',tag:'Tennis on the beach: smashes, spin, power-up balls and a tournament cup.',
   blurb:'Hit the ball over the net so it bounces inside the court on the other side. Scoring is like real tennis: 15, 30, 40, game. Smash high balls, lob, or curve a spin shot. Dive for balls that are just out of reach. Try power-up balls, four different courts, and a tournament against four rivals for the cup.',
   how:['Move with the arrow keys or WASD','Swing with Space or M when the ball is near you','Hold Left or Right while you swing to aim','Hold Up (towards the net) for a high lob, Down (away) for a curvy spin shot','Swing at a high ball for a SMASH','Swing when the ball is just out of reach to dive for it','Walk over a power orb: your next shot gets its power'],
-  pad:['left','up','down','right','jump'],jumpLabel:'Swing',topdown:true,powers:true,twoP:true,
+  pad:['left','up','down','right','jump'],jumpLabel:'Swing',topdown:true,powers:true,twoP:true,online:'mirror',
   sizes:[['1v1','1 vs 1'],['2v2','2 vs 2']],sizeKey:'tennis',sizeLabel:'How many players?',
   opts:[{key:'tennisMode',label:'Match or cup?',items:['Match','Tournament cup (1 vs 1)']},
         {key:'tennisCourt',label:'Which court?',items:COURTS.map(c=>c.name)},
@@ -108,6 +108,10 @@ A.register({
         if(b.y<-40||b.y>vh+40||b.x<-40||b.x>W+40){if(b.decoy)return'gone';point(b.bounces>=1?b.last:1-b.last,b.bounces>=1?'Winner!':'Out!');return'end'}}
       b.tr.push({x:b.x,y:b.y-b.z*.6});if(b.tr.length>(b.fire?12:8))b.tr.shift()}
     return{
+      netGet(){const fy=y=>(y-CT)/(CB-CT);return A.netPack({P,B,decoy,orbs,pts,games,server,serveWait,pre,pause,rally,best,won,banner,cheer,wind,pops},fy,['ai','look','fooled','ctl','name'])},
+      netSet(s){const uy=f=>CT+f*(CB-CT),l0=B.last;const o=A.netUnpack({P,B,decoy:decoy||{},orbs,pts,games,won,banner:banner||{},pops},s,uy);
+        decoy=s.decoy?o.decoy:null;orbs=o.orbs;pts=o.pts;games=o.games;won=o.won;banner=s.banner?o.banner:null;pops=o.pops;server=s.server;serveWait=s.serveWait;pre=s.pre;pause=s.pause;rally=s.rally;best=s.best;cheer=s.cheer;wind=s.wind;
+        if(B.last!==l0&&B.live)A.sfx&&A.sfx('click')},
       get dbg(){return{P,B,me,get won(){return won},get pts(){return pts},get games(){return games},strike,serverOf,get server(){return server},get tourI(){return tourI},get decoy(){return decoy},get orbs(){return orbs},get done(){return done}}},
       update(dt){parts=A.stepParts(parts,dt,300);pops=pops.filter(p=>(p.t+=dt)<1.4);cheer=Math.max(0,cheer-dt);if(banner&&(banner.t-=dt)<=0)banner=null;
         if(pre>0){pre-=dt;env.pressed();env.pressed2();return}

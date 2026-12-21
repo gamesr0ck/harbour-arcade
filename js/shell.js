@@ -5,16 +5,22 @@ const A=Arcade,W=A.W,$=id=>document.getElementById(id);
 const hub=$('hub'),play=$('play'),fig=$('fig'),cv=$('cv'),ctx=cv.getContext('2d'),ov=$('ov'),card=$('card'),pad=$('pad'),pad2=$('pad2'),statsEl=$('stats');
 let def=null,inst=null,state='idle',acc=0,last=0,dpr=1,scale=1,viewH=600,edge=false,edge2=false,hudKey='',introT=null;
 const pedge={ice:false,storm:false,turbo:false,zap:false,mega:false,ink:false,whirl:false};
-const keys={left:false,right:false,up:false,down:false,jump:false,pet:false},keys2={left:false,right:false,up:false,down:false,jump:false};
-const isTwo=()=>!!(def&&def.twoP&&A.S.two[def.id]&&!A.seq);
+const keys={left:false,right:false,up:false,down:false,jump:false,pet:false},keys2={left:false,right:false,up:false,down:false,jump:false,pet:false};
+const isTwo=()=>!!(def&&def.twoP&&(A.S.two[def.id]||mirrorOn())&&!A.seq);
+// Online "mirror" games (def.online==='mirror'): the host runs the game in its 2-player mode with player 2's buttons coming from the friend,
+// and sends inst.netGet() snapshots; the friend's screen only draws them (inst.netSet). See mirrorHost/mirrorGuest below.
+const mirrorOn=()=>!!(def&&def.online==='mirror'&&A.net&&A.net.game===def.id);
+const localTwo=()=>isTwo()&&!mirrorOn();
 // "Take turns": any game without a side-by-side 2-player mode can be played by two people one after the other
 const canTurns=()=>!!(def&&!def.twoP&&!A.seq&&!(A.net&&A.net.game===def.id));
 const isTurns=()=>canTurns()&&!!(A.S.turns&&A.S.turns[def.id]);
 let turn=null;// {p:1|2, r1}
 // In 2-player games nobody gets upgrades or power-ups, so it is a fair fight.
 const FAIR=()=>{const s=A.stats(),o={};for(const k in s)o[k]=0;o.jump=o.speed=o.luck=1;return o};
-const HIT={};const env={hit(k){const e=HIT[k];HIT[k]=false;return!!e},taps:[],keys,keys2,W,get viewH(){return viewH},get two(){return isTwo()},pressed(){const e=edge;edge=false;return e},pressed2(){const e=edge2;edge2=false;return e},used(k){const e=pedge[k];pedge[k]=false;return e},finish,get stats(){return isTwo()||isTurns()?FAIR():A.stats()},get look(){return turn&&turn.p===2?A.P2LOOK:A.S.look},get best(){return A.S.best[def.id]||0}};
-A.P2LOOK={body:'#5b7fd1',hat:'cap',face:'smile'};
+const HIT={};const env={hit(k){const e=HIT[k];HIT[k]=false;return!!e},taps:[],keys,keys2,W,get viewH(){return viewH},get two(){return isTwo()},pressed(){const e=edge;edge=false;return e},pressed2(){const e=edge2;edge2=false;return e},used(k){const e=pedge[k];pedge[k]=false;return e},finish,get stats(){return isTwo()||isTurns()?FAIR():A.stats()},get look(){return turn&&turn.p===2?A.P2LOOK:mirrorOn()&&A.net.role==='guest'?(A.net.friendLook||P2DEF):A.S.look},get best(){return A.S.best[def.id]||0}};
+const P2DEF={body:'#5b7fd1',hat:'cap',face:'smile'};
+// Player 2's look: the friend's climber when playing a mirror game online (your own on the friend's screen).
+Object.defineProperty(A,'P2LOOK',{get(){if(mirrorOn())return A.net.role==='guest'?A.S.look:(A.net.friendLook||P2DEF);return P2DEF}});
 
 function resize(){const r=fig.getBoundingClientRect();if(!r.width)return;dpr=Math.min(devicePixelRatio||1,2);
   cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);scale=cv.width/W;viewH=cv.height/scale}
@@ -30,7 +36,7 @@ function bindKeys(root,K,two){
     btn.addEventListener('lostpointercapture',off);btn.addEventListener('contextmenu',e=>e.preventDefault())}}
 function padHTML(list,lbl,pl){return list.map(k=>k==='pet'?`<button data-k="pet" class="petb" aria-label="${pl||'Pet attack'}">${pl||LABEL.pet[0]}</button>`:k==='jump'?`<button data-k="jump" class="jump">${lbl||'Jump'}</button>`:`<button data-k="${k}" aria-label="${LABEL[k][1]}">${LABEL[k][0]}</button>`).join('')}
 function buildPad(){
-  const two=isTwo(),st=A.stats(),pw=def.powers&&!two?['ice','storm','turbo','zap','mega','ink','whirl'].filter(k=>st[k]>0):[],PN={ice:'Ice',storm:'Storm',turbo:'Turbo',zap:'Zap',mega:'Mega',ink:'Ink',whirl:'Whirl'};
+  const two=localTwo(),st=A.stats(),pw=def.powers&&!isTwo()?['ice','storm','turbo','zap','mega','ink','whirl'].filter(k=>st[k]>0):[],PN={ice:'Ice',storm:'Storm',turbo:'Turbo',zap:'Zap',mega:'Mega',ink:'Ink',whirl:'Whirl'};
   pad.innerHTML=(two?'<div class="plbl">Player 1</div>':'')+(pw.length?`<div class="pwrow">${pw.map(k=>`<button data-p="${k}" class="pw">${PN[k]}</button>`).join('')}</div>`:'')+padHTML(def.pad,def.jumpLabel,def.petLabel);
   for(const btn of pad.querySelectorAll('button[data-p]'))btn.addEventListener('pointerdown',e=>{e.preventDefault();pedge[btn.dataset.p]=true});
   bindKeys(pad,keys,false);
@@ -54,10 +60,10 @@ A.open=(id,picked)=>{turn=null;
   for(const s of document.querySelectorAll('body > section'))s.hidden=s!==play;
   $('gname').textContent=def.name;buildPad();resize();clearKeys();A.music('play');
   A.curId=def.id;A.themeFilterActive=!def.themed&&!!(A.themeFilter&&A.themeFilter());cv.style.filter=A.themeFilterActive?A.themeFilter():'';inst=def.create(env);state='menu';renderHud(true);
-  const best=A.S.best[def.id]||0,two=isTwo(),cpuG=A.CPU_GAMES.includes(def.id);
+  const best=A.S.best[def.id]||0,two=localTwo(),cpuG=A.CPU_GAMES.includes(def.id);
   card.innerHTML=`${tourHead()}<h2>${def.name}</h2><p>${def.blurb}</p><ul>${def.how.map(h=>`<li>${h}</li>`).join('')}${def.powers&&!two?powerLine():''}</ul>`
     +(best?`<p class="pbline">&#127941; Your best: <b>${A.esc(def.fmt(best))}</b></p>`:'')
-    +(def.twoP&&!A.seq?`<div class="sizelbl">Who is playing?</div><div class="modes"><button data-two="0" aria-pressed="${!two}">Me vs CPU</button><button data-two="1" aria-pressed="${two}">2 players</button></div>`:'')
+    +(def.twoP&&!A.seq&&!mirrorOn()?`<div class="sizelbl">Who is playing?</div><div class="modes"><button data-two="0" aria-pressed="${!two}">Me vs CPU</button><button data-two="1" aria-pressed="${two}">2 players</button></div>`:'')
     +(def.online&&!A.seq&&!netOn()?`<div class="modes"><button data-net="1">&#127760; Play online with a friend</button></div>`:'')
     +(netOn()?`<p class="twohint netline">&#127760; Online with <b>${A.esc(A.net.friendName)}</b>. ${A.net.role==='host'?'Press Play to start the battle for both of you.':'Waiting for your friend to start the battle…'}</p>`:'')
     +(canTurns()?`<div class="sizelbl">Who is playing?</div><div class="modes"><button data-turns="0" aria-pressed="${!isTurns()}">Just me</button><button data-turns="1" aria-pressed="${isTurns()}">2 players: take turns</button></div>`:'')
@@ -98,7 +104,7 @@ function powerLine(){const st=A.stats(),p=[];if(st.ice)p.push(`E: ice blast ×${
 
 // How-to-play picture: the game's picture, its buttons and the two most important tips, for 3 seconds (tap to skip).
 function intro(){
-  state='intro';clearKeys();const two=isTwo();
+  state='intro';clearKeys();const two=localTwo();
   const keysPic=def.grid?'<span class="kk wide">Tap the squares</span>':(def.pad.length?def.pad.map(k=>`<span class="kk${k==='jump'?' wide':''}">${k==='jump'?(def.jumpLabel||'Jump'):k==='pet'&&def.petLabel?def.petLabel:LABEL[k][0]}</span>`).join(''):'')+(def.tapJump?'<span class="kk wide">or tap the game</span>':'');
   card.innerHTML=`<div class="intro"><div class="ilbl">How to play</div><canvas id="ithumb"></canvas><h2>${def.name}</h2><div class="ikeys">${keysPic}</div><ul>${def.how.slice(0,2).map(h=>`<li>${h}</li>`).join('')}</ul>${two?'<p class="twohint">Player 2 uses the buttons above the game, or W A S D + Space</p>':''}<div class="ibar"><i></i></div><div class="hint">Tap or press any button to start now</div></div>`;
   ov.hidden=false;const c=$('ithumb'),d=Math.min(devicePixelRatio||1,2);c.width=240*d;c.height=172*d;const x=c.getContext('2d');x.setTransform(d*2,0,0,d*2,0,0);try{def.thumb(x,120,86)}catch(e){}
@@ -110,11 +116,22 @@ const cpuNow=()=>def&&A.CPU_GAMES.includes(def.id)&&!isTwo()&&!isTurns()&&!netOn
 const tixNow=()=>cpuNow()&&A.tixOn();
 let curBid=0,paid=false;
 function start(){if(netOn()&&A.net.role==='guest')return;if(tixNow()&&A.S.tickets<=0)return;if(A.needsGoldTix(def.id)&&A.S.goldTix<=0)return;if(A.S.intro&&state==='menu'){intro();return}run()}
-function run(){if(netOn()){if(A.net.role==='guest'){if(!A.net.go)return;A.net.go=false;A.net.fin=null;A.net.snap=null}else{const o={};A.net.q=[];for(const k of def.netOpts||[])o[k]=A.opt(k);A.net.send({start:{opts:o}})}}
+function run(){if(netOn()){if(A.net.role==='guest'){if(!A.net.go)return;A.net.go=false;A.net.fin=null;A.net.snap=null}else{const o={};A.net.q=[];for(const k of def.netOpts||(def.online==='mirror'?(def.opts||[]).map(q=>q.key):[]))o[k]=A.opt(k);A.net.send({start:{opts:o,size:def.sizeKey?(A.S.size||{})[def.sizeKey]:undefined}})}}
   if(isTurns()&&!turn)turn={p:1};if(A.needsGoldTix(def.id)&&!(turn&&turn.p===2)){if(A.S.goldTix<=0){A.open(def.id,true);return}A.S.goldTix--;A.save();A.renderAll&&A.renderAll()}
   if(cpuNow()){if(A.tixOn()){if(A.S.tickets<=0){A.open(def.id,true);return}A.S.tickets--}curBid=A.seq?0:Math.min(A.S.bid[def.id]||0,A.S.gold);if(curBid===A.RISKY)A.S.gold-=curBid;paid=true;A.save();A.renderAll&&A.renderAll()}else{curBid=0;paid=false}
-  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();resize();clearKeys();A.curId=def.id;inst=def.create(env);ov.hidden=true;state='play';acc=0;mathReset();last=performance.now();renderHud(true);cv.focus&&cv.focus();A.music('play')}
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();resize();clearKeys();A.curId=def.id;inst=def.create(env);if(mirrorOn())mirrorWrap();ov.hidden=true;state='play';acc=0;mathReset();last=performance.now();renderHud(true);cv.focus&&cv.focus();A.music('play')}
 A.runNow=()=>{if(A.net)A.net.go=true;run()};
+let mT=0,mAtk=0,mSent=-1,mPet=0;
+function mirrorWrap(){const N=A.net,real=inst.update.bind(inst);mT=0;mAtk=0;mSent=-1;
+  if(N.role==='host')inst.update=dt=>{const I=N.in||{};keys2.left=!!I.l;keys2.right=!!I.r;keys2.up=!!I.u;keys2.down=!!I.d;keys2.pet=!!I.b;keys2.jump=!!I.j;if(N.atk>0){N.atk=0;edge2=true}
+      real(dt);if(state==='play'&&(mT-=dt)<=0&&inst.netGet){mT=1/30;N.send({s:inst.netGet()})}if(N.gone&&state==='play'&&!N.goneShown){N.goneShown=1;finish({place:1,score:0,big:'Friend left',title:N.friendName+' left the game',gold:0,noBest:true,netLocal:true})}};
+  else inst.update=dt=>{if(state!=='play')return;if(env.pressed())mAtk++;const pe=env.hit('pet');if(pe)mPet++;
+      if((mT-=dt)<=0||mAtk!==mSent){mT=1/30;mSent=mAtk;N.send({in:{l:keys.left?1:0,r:keys.right?1:0,u:keys.up?1:0,d:keys.down?1:0,j:keys.jump?1:0,b:keys.pet||pe?1:0,atk:mAtk}})}
+      if(N.snap&&inst.netSet){inst.netSet(N.snap);N.snap=null}if(inst.netTick)inst.netTick(dt);
+      if(N.fin){const r=N.fin;N.fin=null;finish(Object.assign({noBest:true},r))}else if(N.gone&&!N.goneShown){N.goneShown=1;finish({place:1,score:0,big:'Friend left',title:N.friendName+' left the game',gold:0,noBest:true,netLocal:true})}}}
+// Names in 2-player results: on the host Player 1 is you and Player 2 is the friend; on the friend's screen it's the other way round.
+function mirrorNames(r,guest){const n=A.net.friendName,m=t=>typeof t!=='string'?t:t.replace(/Player 1/g,guest?n:'You').replace(/Player 2/g,guest?'You':n).replace(/\bP1\b/g,guest?n:'You').replace(/\bP2\b/g,guest?'You':n).replace(/\bYou wins\b/g,'You win');
+  return Object.assign({},r,{big:m(r.big),title:m(r.title),extra:m(r.extra),lines:(r.lines||[]).map(m)})}
 function close(){clearTimeout(introT);turn=null;if(netOn())A.netEnd();state='idle';inst=null;def=null;A.seq=null;clearKeys();play.hidden=true;hub.hidden=false;A.music('hub');A.refreshHub&&A.refreshHub()}
 $('back').onclick=()=>{if(state==='play'){pause();return}close()};
 $('gmute').onclick=()=>{A.setMute(!A.S.mute);renderMute()};
@@ -146,7 +163,7 @@ function mathDraw(){if(!mathQ||state!=='play')return;ctx.save();ctx.fillStyle='#
   ctx.fillStyle='#bfe9ee';ctx.font='800 13px Nunito,sans-serif';ctx.fillText('Right answer = +3 bonus gold',W/2,70);
   mathRects=A.drawQuiz(ctx,mathQ,20,88,W-40,Math.min(300,viewH-150),mathFb);ctx.fillStyle='#ffe48a';ctx.font='800 12px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Tap an answer, or use the arrows',W/2,viewH-16);ctx.restore()}
 function finish(r){
-  if(state!=='play')return;state='over';
+  if(state!=='play')return;if(mirrorOn()){const g=A.net.role==='guest';if(!g&&!r.netLocal)A.net.send({fin:r});r=mirrorNames(r,g)}state='over';
   if(isTurns()&&turn){turnFinish(r);return}
   const two=isTwo(),cpuG=A.CPU_GAMES.includes(def.id);let gold,lucky=false,nb=false,prev=A.S.best[def.id]||0,lvl,troph=[],extra={lines:[],gold:0,chests:0};
   if(two){gold=10;A.S.gold+=gold;A.S.stat.duo++;lvl=A.gainXP(15);troph=A.checkTrophies({game:def.id,place:0,score:0});}
@@ -233,7 +250,7 @@ function loop(now){
 
 const K1={KeyM:'jump',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Enter:'jump',NumpadEnter:'jump',ShiftRight:'jump',Slash:'jump',Period:'jump'};
 const K2={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'jump',ShiftLeft:'jump',KeyF:'jump'};
-function twoKey(e,down){if(!isTwo()||state!=='play')return false;let k=K1[e.code],K=keys,two=false;if(!k){k=K2[e.code];K=keys2;two=true}if(!k)return false;
+function twoKey(e,down){if(!localTwo()||state!=='play')return false;let k=K1[e.code],K=keys,two=false;if(!k){k=K2[e.code];K=keys2;two=true}if(!k)return false;
   if(!def.topdown&&k==='up'){k='jump'}e.preventDefault();if(down){if(k==='jump'&&!K.jump){if(two)edge2=true;else edge=true;jumpSound()}K[k]=true}else K[k]=false;return true}
 addEventListener('keydown',e=>{
   if(play.hidden||e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
