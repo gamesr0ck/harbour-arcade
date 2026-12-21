@@ -17,7 +17,7 @@ A.register({
   id:'shipclash',name:'Ship Clash',tag:'Battle CPUs on a ship with swords, shields, spears, bows, cannons and energy blades!',
   blurb:'Fight on the deck of a pirate ship. Swing a sword, poke with a spear, shoot arrows or slash with a glowing energy blade. Hold up your shield to block, and fire the deck cannons at your rivals. Watch out for cannonballs from the enemy ship! Grab weapon crates and hearts. Free-for-all or 2 vs 2 teams.',
   how:['Move with the arrow keys or WASD','Attack with Space or M (it turns toward the nearest rival)','Hold Shield (or X) to block hits from the front. With the sword, your shield also comes up by itself each time you swing','Stand next to a deck cannon and Attack to fire it','Red circles = enemy cannonballs coming, move away!','Walk over crates to get a new weapon, hearts heal you'],
-  pad:['left','up','down','right','pet','jump'],jumpLabel:'Attack',petLabel:'Shield',topdown:true,powers:true,fmt:s=>s+(s===1?' knockout':' knockouts'),
+  pad:['left','up','down','right','pet','jump'],jumpLabel:'Attack',petLabel:'Shield',topdown:true,powers:true,online:true,netOpts:['shipMode','shipBalls'],fmt:s=>s+(s===1?' knockout':' knockouts'),
   opts:[{key:'shipMode',label:'Which battle?',items:['Free-for-all','Team 2 vs 2']},
         {key:'shipWeapon',label:'Start with',items:['Sword','Spear','Bow and arrows','Energy blade']},
         {key:'shipBalls',label:'Enemy cannonballs',items:['Some','Lots','None']}],
@@ -35,13 +35,19 @@ A.register({
     const mk=(name,look,x,y,ai,team,wep)=>({name,look,x,y,vx:0,vy:0,kx:0,ky:0,hp:HP,max:HP,ang:-Math.PI/2,face:1,cd:0,hurt:0,swing:0,out:false,ai,kos:0,hits:0,team,
       wep,col:BLADECOL[Math.floor(Math.random()*4)],sh:1,block:false,r:14,frozen:0,slow:0,ink:0,turbo:0,think:0,tx:x,ty:y,tgt:null,blockT:0});
     const myW=WK[A.opt('shipWeapon')]||'sword';
-    const me=mk('You',env.look,cx-60,dB-60,null,0,myW);me.isMe=true;me.col='#5ff0ff';
+    const net=A.net&&A.net.game==='shipclash'?A.net:null,guest=net&&net.role==='guest';
+    let me=mk('You',env.look,cx-60,dB-60,null,0,myW);me.isMe=true;me.col='#5ff0ff';
     const cpuW=()=>['sword','spear','bow','sword','spear','bow','blade'][Math.floor(Math.random()*7)];
     let people=[me];
     if(mode===1){people.push(mk(KAI.name,KAI.look,cx+60,dB-60,KAI,0,cpuW()),mk(RIVALS[0].name,RIVALS[0].look,cx-60,dT+150,RIVALS[0],1,cpuW()),mk(RIVALS[1].name,RIVALS[1].look,cx+60,dT+150,RIVALS[1],1,cpuW()))}
     else{const sp=[[cx+70,dB-60],[cx-70,dT+160],[cx+70,dT+160]];RIVALS.forEach((r,i)=>people.push(mk(r.name,r.look,sp[i][0],sp[i][1],r,i+1,cpuW())))}
+    // online: the friend takes Kai's place (team) or Pip's place (free-for-all)
+    const fi=net?1:-1;if(net){const f=people[1];f.name=net.friendName;f.look=net.friendLook||A.P2LOOK;f.ai=null;f.isFriend=true;f.col='#ff5ad8'}
+    const friend=net?people[1]:null;
     const foes=e=>people.filter(o=>!o.out&&o!==e&&o.team!==e.team);
     const PW=A.makePowers(env,{me,rivals:people.filter(e=>e.team!==0),pos:e=>({x:e.x,y:e.y})});
+    if(guest){me.isMe=false;me.name=net.friendName;me.look=net.friendLook||A.P2LOOK;friend.isMe=true;friend.isFriend=false;friend.name='You';friend.look=env.look;me=friend}
+    let snapT=0,lastHp=HP;
     let t=0,pre=1.4,done=false,tt=0,arrows=[],balls=[],marks=[],rings=[],crates=[],parts=[],pops=[],order=[],markT=7,crateT=5,banner=null,slashes=[];
     const pop=(x,y,txt,c)=>pops.push({x,y,txt,c,t:0});
     const live=()=>people.filter(e=>!e.out);
@@ -102,25 +108,52 @@ A.register({
         const win=myTeamUp&&(!theirUp||myHp>thHp);place=win?1:2;title=win?'Your crew wins!':'Your crew lost!'}
       else{place=ranking.indexOf(me)+1;title=place===1?'Captain of the ship!':me.out?'Knocked out!':'Time up!'}
       const rows=ranking.map(e=>[(e.isMe?'You':e.name)+(mode===1&&e.team===0?' (your crew)':''),(e.out?'out':e.hp+' HP')+' · '+WEP[e.wep].name]);
+      if(net){let fp,ft;if(mode===1){fp=place;ft=place===1?'Your crew wins!':'Your crew lost!'}else{fp=ranking.indexOf(friend)+1;ft=fp===1?'Captain of the ship!':friend.out?'Knocked out!':'Time up!'}
+        const fr=ranking.map(e=>[(e===friend?'You':e.isMe?net.friendName:e.name)+(mode===1&&e.team===0?' (your crew)':''),(e.out?'out':e.hp+' HP')+' · '+WEP[e.wep].name]);
+        net.send({fin:{place:fp,title:ft,kos:friend.kos,hits:friend.hits,wep:friend.wep,rows:fr}})}
       env.finish({place,score:me.kos,big:['','1st','2nd','3rd','4th'][place]||'',title,cleared:place===1,
         lines:[`Knockouts: ${me.kos} · hits landed: ${me.hits}`,`You ended with: ${WEP[me.wep].name}`],
         extra:`<ol class="stand">${rows.map(r=>`<li class="${r[0].startsWith('You')?'me':''}"><span>${r[0]}</span><span>${r[1]}</span></li>`).join('')}</ol>`,
         gold:[0,45,25,12,4][place]+me.kos*10+Math.round(me.hits*1.5),delay:1300})}
+    const r1=v=>Math.round(v*10)/10;
+    function snap(){return{t:r1(t),pre:r1(pre),dT,DH,P:people.map(e=>[r1(e.x),r1(e.y),e.hp,r1(e.ang),e.face,r1(e.swing),e.block?1:0,e.out?1:0,e.wep,e.col,r1(e.hurt),e.kos,r1(e.guard||0),r1(e.sh),e.frozen>0?1:0]),
+      A:arrows.map(a=>[r1(a.x),r1(a.y),r1(a.vx),r1(a.vy)]),B:balls.map(b=>[r1(b.x),r1(b.y),r1(b.vx)]),M:marks.map(m=>[r1(m.x),r1(m.y),m.r,r1(m.t)]),R:rings.map(q=>[r1(q.x),r1(q.y),q.r,r1(q.t)]),
+      C:crates.map(c=>[r1(c.x),r1(c.y),c.k]),N:cannons.map(c=>r1(c.cd)),S:slashes.map(q=>[r1(q.x),r1(q.y),r1(q.ang),q.arc,q.r,q.col,r1(q.t),q.glow?1:0]),
+      Q:pops.map(p=>[r1(p.x),r1(p.y),p.txt,p.c,r1(p.t)]),bn:banner?[banner.txt,r1(banner.t)]:0}}
+    let sentAtk=0,atkN=0,sendT=0;
+    function guestStep(dt){parts=A.stepParts(parts,dt,300);
+      // send my buttons
+      if(env.pressed())atkN++;const k=env.keys;sendT-=dt;if(sendT<=0||atkN!==sentAtk){sendT=1/30;sentAtk=atkN;net.send({in:{l:k.left?1:0,r:k.right?1:0,u:k.up?1:0,d:k.down?1:0,b:k.pet?1:0,atk:atkN}})}
+      const S0=net.snap;if(S0){net.snap=null;const ys=y=>dT+(y-S0.dT)*(DH/S0.DH);t=S0.t;pre=S0.pre;
+        S0.P.forEach((v,i)=>{const e=people[i];if(!e)return;[e.x,e.y,e.hp,e.ang,e.face,e.swing,e.block,e.out,e.wep,e.col,e.hurt,e.kos,e.guard,e.sh,e.frozen]=v;e.y=ys(e.y);e.block=!!e.block;e.out=!!e.out});
+        arrows=S0.A.map(a=>({x:a[0],y:ys(a[1]),vx:a[2],vy:a[3],by:me,t:0}));balls=S0.B.map(b=>({x:b[0],y:ys(b[1]),vx:b[2]}));marks=S0.M.map(m=>({x:m[0],y:ys(m[1]),r:m[2],t:m[3]}));rings=S0.R.map(q=>({x:q[0],y:ys(q[1]),r:q[2],t:q[3]}));
+        crates=S0.C.map(c=>({x:c[0],y:ys(c[1]),k:c[2]}));S0.N.forEach((cd,i)=>{if(cannons[i])cannons[i].cd=cd});slashes=S0.S.map(q=>({x:q[0],y:ys(q[1]),ang:q[2],arc:q[3],r:q[4],col:q[5],t:q[6],glow:!!q[7]}));
+        pops=S0.Q.map(p=>({x:p[0],y:ys(p[1]),txt:String(p[2]).replace(/^You\b/,net.friendName).replace(/knocked out you!/,'knocked out '+net.friendName+'!'),c:p[3],t:p[4]}));banner=S0.bn?{txt:S0.bn[0],t:S0.bn[1]}:null;
+        if(me.hp<lastHp)A.sfx('hit');lastHp=me.hp}
+      if(net.fin&&!done){done=true;const f=net.fin;
+        env.finish({place:f.place,score:f.kos,big:['','1st','2nd','3rd','4th'][f.place]||'',title:f.title,cleared:f.place===1,lines:[`Knockouts: ${f.kos} · hits landed: ${f.hits}`,`You ended with: ${WEP[f.wep].name}`,`&#127760; Online battle with ${A.esc(net.friendName)}`],
+          extra:`<ol class="stand">${f.rows.map(r=>`<li class="${r[0].startsWith('You')?'me':''}"><span>${A.esc(r[0])}</span><span>${r[1]}</span></li>`).join('')}</ol>`,gold:[0,45,25,12,4][f.place]+f.kos*10+Math.round(f.hits*1.5),delay:600})}
+      if(net.gone&&!done){done=true;env.finish({place:0,score:me.kos,big:'Connection lost',title:'Your friend left the game',lines:['The battle stopped because the connection was lost.'],gold:5,noBest:true,delay:300})}}
     return{
-      get dbg(){return{me,people,arrows,balls,marks,crates,cannons,masts,attack,end,halfW,dT,dB,cx,get t(){return t},get pre(){return pre}}},
+      get dbg(){return{me,people,friend,arrows,balls,marks,crates,cannons,masts,attack,end,halfW,dT,dB,cx,get t(){return t},get pre(){return pre}}},
       update(dt){tt+=dt;
+        if(guest){guestStep(dt);return}
+        if(net&&!done){snapT-=dt;if(snapT<=0){snapT=1/30;net.send({s:snap()})}}
         parts=A.stepParts(parts,dt,300);pops=pops.filter(p=>(p.t+=dt)<1.2);slashes=slashes.filter(s=>(s.t+=dt)<.18);if(banner&&(banner.t-=dt)<=0)banner=null;
         if(pre>0){pre-=dt;env.pressed();return}
         if(done){env.pressed();return}
         t+=dt;PW.update(dt,true);if(t>=TIME){end();return}
         const k=env.keys;if(env.pressed()&&!me.out)attack(me);
+        if(friend&&!friend.out&&!friend.ai&&net.atk>0){net.atk=0;attack(friend)}
+        if(net&&net.gone&&!friend.ai){friend.ai=RIVALS[0];pop(friend.x,friend.y-40,friend.name+' left, a CPU takes over','#fff')}
         for(const c of cannons)c.cd=Math.max(0,c.cd-dt);
         for(const e of people){if(e.out)continue;e.cd=Math.max(0,e.cd-dt);e.swing=Math.max(0,e.swing-dt);e.guard=Math.max(0,(e.guard||0)-dt);e.hurt=Math.max(0,e.hurt-dt);
           let mx=0,my=0;
           if(e.isMe){mx=(k.right?1:0)-(k.left?1:0);my=(k.down?1:0)-(k.up?1:0);const l=Math.hypot(mx,my);if(l){mx/=l;my/=l}e.block=!!k.pet&&e.sh>0}
+          else if(e.isFriend&&!e.ai){const q=net.in||{};mx=(q.r?1:0)-(q.l?1:0);my=(q.d?1:0)-(q.u?1:0);const l=Math.hypot(mx,my);if(l){mx/=l;my/=l}e.block=!!q.b&&e.sh>0}
           else{const m=cpu(e,dt);mx=m.mx;my=m.my}
           if(e.block)e.sh=Math.max(0,e.sh-dt*.45);else e.sh=Math.min(1,e.sh+dt*.25);
-          const f=PW.factor(e),sp=(e.isMe?140*st.speed:140*e.ai.pace)*Math.abs(f)*(f<0?-1:1)*(e.block?.45:1);
+          const f=PW.factor(e),sp=(e.isMe?140*st.speed:140*(e.ai?e.ai.pace:1))*Math.abs(f)*(f<0?-1:1)*(e.block?.45:1);
           if(e.frozen>0)mx=my=0;
           if(mx||my){if(!e.block)e.ang=Math.atan2(my,mx);if(mx)e.face=mx<0?-1:1}
           e.x+=(mx*sp+e.kx)*dt;e.y+=(my*sp+e.ky)*dt;e.kx*=Math.pow(.02,dt);e.ky*=Math.pow(.02,dt);clampDeck(e);
@@ -153,7 +186,7 @@ A.register({
           let c={x:cx+A.rnd(-hw,hw),y,k:r<.3?'heart':r<.82?['sword','spear','bow'][Math.floor(Math.random()*3)]:'blade'};
           if(!masts.some(m=>Math.hypot(m.x-c.x,m.y-c.y)<30))crates.push(c)}
         // end checks
-        if(me.out&&mode===0){end();return}
+        if(me.out&&mode===0&&(!friend||friend.out||friend.ai)){end();return}
         if(mode===1){if(!live().some(e=>e.team===0)||!live().some(e=>e.team===1)){end();return}}
         else if(live().length<=1){end();return}
       },

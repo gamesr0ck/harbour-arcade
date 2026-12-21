@@ -1,0 +1,53 @@
+// Online play with a friend on another device (peer to peer with PeerJS over WebRTC; no server of our own).
+// A game opts in with def.online:true and reads A.net (role 'host' or 'guest') inside create().
+// The host runs the real game and sends snapshots; the guest sends its buttons and draws the snapshots.
+(()=>{
+const A=Arcade,$=id=>document.getElementById(id);
+const PEER_SRC='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
+const loadPeer=()=>window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=PEER_SRC;s.onload=ok;s.onerror=()=>no(new Error('Could not load the online helper. Check the internet.'));document.head.appendChild(s)});
+const mkCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
+const pid=(game,code)=>'harbourarcade-'+game+'-'+code.toUpperCase();
+// Transports: PeerJS by default. Tests can set window.__netTransport with the same shape.
+const PEER={
+  host(game,onCode,onConn,onErr){let peer;loadPeer().then(()=>{const code=mkCode();peer=new Peer(pid(game,code));
+    peer.on('open',()=>onCode(code));peer.on('connection',c=>{c.on('open',()=>onConn(wrap(c,peer)))});peer.on('error',e=>onErr(e.type==='unavailable-id'?'That room name is taken, try again.':'Online error: '+(e.type||e.message)))}).catch(e=>onErr(e.message));
+    return()=>{try{peer&&peer.destroy()}catch(e){}}},
+  join(game,code,onConn,onErr){let peer;loadPeer().then(()=>{peer=new Peer();peer.on('open',()=>{const c=peer.connect(pid(game,code),{reliable:false});c.on('open',()=>onConn(wrap(c,peer)))});
+    peer.on('error',e=>onErr(e.type==='peer-unavailable'?'No game with that code. Check the code and that your friend is still hosting.':'Online error: '+(e.type||e.message)))}).catch(e=>onErr(e.message));
+    return()=>{try{peer&&peer.destroy()}catch(e){}}}};
+function wrap(c,peer){const t={send:o=>{try{c.open&&c.send(o)}catch(e){}},close:()=>{try{c.close();peer.destroy()}catch(e){}},onmsg:null,onclose:null};
+  c.on('data',d=>t.onmsg&&t.onmsg(d));c.on('close',()=>t.onclose&&t.onclose());c.on('error',()=>t.onclose&&t.onclose());return t}
+const T=()=>window.__netTransport||PEER;
+
+A.net=null;
+function connected(game,role,t){A.net={game,role,t,friendLook:null,friendName:'Friend',in:{},atk:0,atkSeen:0,snap:null,fin:null,gone:false,send:o=>t.send(o)};
+  t.onmsg=m=>{const N=A.net;if(!N)return;
+    if(m.hello){N.friendLook=m.hello.look;N.friendName=(m.hello.name||'Friend').slice(0,12);if(role==='host')A.open(game,true);else{status('Connected! Waiting for your friend to start the battle…');}}
+    else if(m.start&&role==='guest'){A.S.opt=Object.assign(A.S.opt||{},m.start.opts||{});hideLobby();A.open(game,true);A.runNow()}
+    else if(m.in&&role==='host'){N.in=m.in;if(m.in.atk>N.atkSeen){N.atk++;N.atkSeen=m.in.atk}}
+    else if(m.s&&role==='guest')N.snap=m.s;
+    else if(m.fin&&role==='guest')N.fin=m.fin};
+  t.onclose=()=>{if(A.net){A.net.gone=true}status('Your friend left the game.')};
+  t.send({hello:{look:A.S.look,name:A.S.name||'Friend'}});if(role==='host')hideLobby()}
+A.netEnd=()=>{if(A.net){try{A.net.send({bye:1});A.net.t.close()}catch(e){}A.net=null}};
+
+// ---------- lobby ----------
+const box=document.createElement('div');box.className='minibox netbox';box.hidden=true;
+box.innerHTML=`<div class="minicard"><h2 id="nettitle">Play online with a friend</h2><p class="sub">Both of you need the internet. One person hosts and the other joins with the code.</p>
+  <div class="row" id="netchoose"><button class="go" id="nethost">&#127968; Host a game</button><button class="alt" id="netjoinb">&#128279; Join a game</button></div>
+  <div id="netjoin" hidden><input class="fcode" id="netcode" placeholder="Type the 5-letter code" maxlength="5" autocomplete="off" style="text-transform:uppercase"><div class="row"><button class="go" id="netgo">Join</button></div></div>
+  <p id="netcodebig" class="netcode" hidden></p><p id="netstatus"></p><div class="row"><button class="alt" id="netcancel">Cancel</button></div></div>`;
+document.body.appendChild(box);
+let stop=null,lobbyGame=null;
+const status=t=>{$('netstatus').textContent=t};
+function hideLobby(){box.hidden=true}
+A.openLobby=game=>{lobbyGame=game;A.netEnd();box.hidden=false;$('netchoose').hidden=false;$('netjoin').hidden=true;$('netcodebig').hidden=true;status('');
+  $('nettitle').textContent='Play '+((A.games.find(g=>g.id===game)||{}).name||'')+' online'};
+$('nethost').onclick=()=>{$('netchoose').hidden=true;status('Making a room…');stop&&stop();
+  stop=T().host(lobbyGame,code=>{$('netcodebig').hidden=false;$('netcodebig').textContent=code;status('Tell your friend this code. They press Join a game and type it in. Waiting for them…')},
+    t=>{status('Your friend joined!');connected(lobbyGame,'host',t)},err=>status(err))};
+$('netjoinb').onclick=()=>{$('netchoose').hidden=true;$('netjoin').hidden=false;$('netcode').focus()};
+$('netgo').onclick=()=>{const c=$('netcode').value.trim().toUpperCase();if(c.length<5){status('The code has 5 letters.');return}status('Connecting…');stop&&stop();
+  stop=T().join(lobbyGame,c,t=>{status('Connected!');connected(lobbyGame,'guest',t)},err=>status(err))};
+$('netcancel').onclick=()=>{stop&&stop();stop=null;A.netEnd();hideLobby()};
+})();

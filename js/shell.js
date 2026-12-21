@@ -8,7 +8,7 @@ const pedge={ice:false,storm:false,turbo:false,zap:false,mega:false,ink:false,wh
 const keys={left:false,right:false,up:false,down:false,jump:false,pet:false},keys2={left:false,right:false,up:false,down:false,jump:false};
 const isTwo=()=>!!(def&&def.twoP&&A.S.two[def.id]&&!A.seq);
 // "Take turns": any game without a side-by-side 2-player mode can be played by two people one after the other
-const canTurns=()=>!!(def&&!def.twoP&&!A.seq);
+const canTurns=()=>!!(def&&!def.twoP&&!A.seq&&!(A.net&&A.net.game===def.id));
 const isTurns=()=>canTurns()&&!!(A.S.turns&&A.S.turns[def.id]);
 let turn=null;// {p:1|2, r1}
 // In 2-player games nobody gets upgrades or power-ups, so it is a fair fight.
@@ -58,6 +58,8 @@ A.open=(id,picked)=>{turn=null;
   card.innerHTML=`${tourHead()}<h2>${def.name}</h2><p>${def.blurb}</p><ul>${def.how.map(h=>`<li>${h}</li>`).join('')}${def.powers&&!two?powerLine():''}</ul>`
     +(best?`<p class="pbline">&#127941; Your best: <b>${A.esc(def.fmt(best))}</b></p>`:'')
     +(def.twoP&&!A.seq?`<div class="sizelbl">Who is playing?</div><div class="modes"><button data-two="0" aria-pressed="${!two}">Me vs CPU</button><button data-two="1" aria-pressed="${two}">2 players</button></div>`:'')
+    +(def.online&&!A.seq&&!netOn()?`<div class="modes"><button data-net="1">&#127760; Play online with a friend</button></div>`:'')
+    +(netOn()?`<p class="twohint netline">&#127760; Online with <b>${A.esc(A.net.friendName)}</b>. ${A.net.role==='host'?'Press Play to start the battle for both of you.':'Waiting for your friend to start the battle…'}</p>`:'')
     +(canTurns()?`<div class="sizelbl">Who is playing?</div><div class="modes"><button data-turns="0" aria-pressed="${!isTurns()}">Just me</button><button data-turns="1" aria-pressed="${isTurns()}">2 players: take turns</button></div>`:'')
     +(isTurns()?`<p class="twohint">Player 1 plays first, then Player 2 gets a turn with the same buttons. The best score wins! No upgrades or power-ups, so it's fair.</p>`:'')
     +(two?`<p class="twohint">Player 1 is you (${def.topdown||def.id==='pong'?'bottom':'left'}): arrow keys + Enter or M. Player 2 (${def.topdown||def.id==='pong'?'top':'right'}): W A S D + Space. Or use the buttons: Player 2's are above the game.</p>`:'')
@@ -79,6 +81,7 @@ A.open=(id,picked)=>{turn=null;
   $('introsw').onclick=()=>{A.S.intro=!A.S.intro;A.save();A.open(def.id,true)};
   if($('quitseq'))$('quitseq').onclick=()=>{A.seq=null;close()};
   for(const b of card.querySelectorAll('[data-bid]'))b.onclick=()=>{A.S.bid[def.id]=+b.dataset.bid;A.save();A.open(def.id,true)};
+  for(const b of card.querySelectorAll('[data-net]'))b.onclick=()=>A.openLobby(def.id);
   for(const b of card.querySelectorAll('[data-turns]'))b.onclick=()=>{A.S.turns=A.S.turns||{};A.S.turns[def.id]=b.dataset.turns==='1';A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-two]'))b.onclick=()=>{A.S.two[def.id]=b.dataset.two==='1';A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-auto]'))b.onclick=()=>{A.S.diffFun=A.S.diffFun||{};A.S.diffFun[def.id]=b.dataset.auto==='0';A.save();A.open(def.id,true)};
@@ -102,14 +105,17 @@ function intro(){
   card.querySelector('.intro').onclick=begin;
   clearTimeout(introT);introT=setTimeout(begin,3000)}
 function begin(){if(state!=='intro')return;clearTimeout(introT);state='menu';A.sfx('go');run()}
-const cpuNow=()=>def&&A.CPU_GAMES.includes(def.id)&&!isTwo()&&!isTurns()&&(!def.cpuIf||def.cpuIf());
+const netOn=()=>!!(A.net&&def&&A.net.game===def.id);
+const cpuNow=()=>def&&A.CPU_GAMES.includes(def.id)&&!isTwo()&&!isTurns()&&!netOn()&&(!def.cpuIf||def.cpuIf());
 const tixNow=()=>cpuNow()&&A.tixOn();
 let curBid=0,paid=false;
-function start(){if(tixNow()&&A.S.tickets<=0)return;if(A.needsGoldTix(def.id)&&A.S.goldTix<=0)return;if(A.S.intro&&state==='menu'){intro();return}run()}
-function run(){if(isTurns()&&!turn)turn={p:1};if(A.needsGoldTix(def.id)&&!(turn&&turn.p===2)){if(A.S.goldTix<=0){A.open(def.id,true);return}A.S.goldTix--;A.save();A.renderAll&&A.renderAll()}
+function start(){if(netOn()&&A.net.role==='guest')return;if(tixNow()&&A.S.tickets<=0)return;if(A.needsGoldTix(def.id)&&A.S.goldTix<=0)return;if(A.S.intro&&state==='menu'){intro();return}run()}
+function run(){if(netOn()){if(A.net.role==='guest'){if(!A.net.go)return;A.net.go=false;A.net.fin=null;A.net.snap=null}else{const o={};for(const k of def.netOpts||[])o[k]=A.opt(k);A.net.send({start:{opts:o}})}}
+  if(isTurns()&&!turn)turn={p:1};if(A.needsGoldTix(def.id)&&!(turn&&turn.p===2)){if(A.S.goldTix<=0){A.open(def.id,true);return}A.S.goldTix--;A.save();A.renderAll&&A.renderAll()}
   if(cpuNow()){if(A.tixOn()){if(A.S.tickets<=0){A.open(def.id,true);return}A.S.tickets--}curBid=A.seq?0:Math.min(A.S.bid[def.id]||0,A.S.gold);paid=true;A.save();A.renderAll&&A.renderAll()}else{curBid=0;paid=false}
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();resize();clearKeys();A.curId=def.id;inst=def.create(env);ov.hidden=true;state='play';acc=0;mathReset();last=performance.now();renderHud(true);cv.focus&&cv.focus();A.music('play')}
-function close(){clearTimeout(introT);turn=null;state='idle';inst=null;def=null;A.seq=null;clearKeys();play.hidden=true;hub.hidden=false;A.music('hub');A.refreshHub&&A.refreshHub()}
+A.runNow=()=>{if(A.net)A.net.go=true;run()};
+function close(){clearTimeout(introT);turn=null;if(netOn())A.netEnd();state='idle';inst=null;def=null;A.seq=null;clearKeys();play.hidden=true;hub.hidden=false;A.music('hub');A.refreshHub&&A.refreshHub()}
 $('back').onclick=()=>{if(state==='play'){pause();return}close()};
 $('gmute').onclick=()=>{A.setMute(!A.S.mute);renderMute()};
 function renderMute(){const b=$('gmute');b.innerHTML=A.S.mute?'&#128263;':'&#128266;';b.setAttribute('aria-label',A.S.mute?'Sound is off. Tap to turn it on':'Sound is on. Tap to mute');b.setAttribute('aria-pressed',String(!A.S.mute))}
@@ -175,7 +181,7 @@ function finish(r){
       <p class="earn"><i class="coin"></i>+${gold} gold${lucky?' (Golden touch ×2!)':''}${two?' (2-player game)':''}</p>${extra.lines.join('')}<p class="xpline">+${lvl.xp} XP &middot; Level ${li.lv} <span class="xpmini"><i style="width:${Math.round(li.into/li.need*100)}%"></i></span> ${li.into}/${li.need}</p>${lvl.to>lvl.from?`<p class="lvup"><b>Level up!</b> You are now level ${lvl.to} (+${lvl.gold} gold, +${lvl.to-lvl.from}% gold from games)</p>${(()=>{const un=A.unlocksBetween(lvl.from,lvl.to);return un.length?`<p class="lvup"><b>&#128275; New power-up${un.length>1?'s':''} in the shop:</b> ${un.map(u=>A.esc(u.name)).join(', ')}</p>`:''})()}`:''}${troph.map(t=>`<p class="troph"><b>Trophy!</b> ${t.name} (+${Math.round(t.gold*(1+.25*(A.S.upg.hunter||0)))} gold)</p>`).join('')}
       ${two||r.noBest?'':`<p class="hint">${nb&&prev>0?'&#127941; New personal best!':nb?'&#127941; First score set: '+A.esc(def.fmt(r.score)):'&#127941; Best: '+A.esc(def.fmt(Math.max(prev,r.score)))} &middot; You have ${A.S.gold} gold</p>`}
       <div class="row">${q&&!two?(last?'<button class="go" id="tohub">Back to the arcade</button><button class="alt" id="newtour">New tournament</button>':'<button class="go" id="next">Next game &#9654;</button><button class="alt" id="tohub">Quit</button>'):'<button class="go" id="again">Play again</button><button class="alt" id="tohub">Arcade</button>'}</div>`;
-    ov.hidden=false;if($('again'))$('again').onclick=run;$('tohub').onclick=close;
+    ov.hidden=false;if($('again'))$('again').onclick=run;$('tohub').onclick=close;if(netOn()&&A.net.role==='guest'&&$('again'))$('again').textContent='Your friend starts the next one';
     if($('next'))$('next').onclick=()=>A.open(q.list[q.i],true);if($('newtour'))$('newtour').onclick=()=>A.startTour();
     if(last)A.seq=null;
     armCard($('next')?'next':$('again')?'again':'tohub')},r.delay??900);
