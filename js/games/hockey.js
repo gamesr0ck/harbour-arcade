@@ -13,7 +13,7 @@ A.register({
   id:'hockey',name:'Lobster Hockey',tag:'Table hockey on the ice. 1v1, 2v2, shootouts and a tournament cup.',
   blurb:'Smack the lobster-shell puck into the other goal. Play 1 vs 1 against a rival who gets tougher each time you win, 2 vs 2 with Kai on your team, a goalie shootout where you take turns shooting and saving, or a tournament against four rivals for the cup. Try three pucks at once, or the crazy rink with a bumper, cracks and snow piles.',
   how:['Move your paddle with arrow keys or WASD','Tap Dash (Space) to dash. Hold it and let go for a big slap shot','You can only play in your own half','Shootout: when you are the goalie, stay in front of your goal and block!'],
-  pad:['left','up','down','right','jump'],jumpLabel:'Dash',topdown:true,powers:true,twoP:true,fmt:s=>s+(s===1?' goal':' goals'),
+  pad:['left','up','down','right','jump'],jumpLabel:'Dash',topdown:true,powers:true,twoP:true,online:'mirror',fmt:s=>s+(s===1?' goal':' goals'),
   opts:[{key:'hockeyMode',label:'Mode',items:MODES},{key:'hockeyPucks',label:'Pucks',items:['One puck','Three pucks']},{key:'hockeyRink',label:'Rink',items:['Classic rink','Crazy rink']}],
   thumb(c,w,h){c.fillStyle='#dff3f6';c.fillRect(0,0,w,h);c.strokeStyle='#c8553d';c.lineWidth=2;c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();c.beginPath();c.arc(w/2,h/2,14,0,7);c.stroke();
     c.fillStyle='#14303a';c.fillRect(w/2-25,0,50,4);c.fillRect(w/2-25,h-4,50,4);c.fillStyle='#c8553d';c.beginPath();c.arc(70,40,7,0,7);c.fill();
@@ -114,6 +114,12 @@ A.register({
       return[ix,iy]}
     const d1=[0,-1],d2=[0,1];let lastFlash=0;
     return{
+      // online: y is sent as a fraction of the rink so different screens line up
+      netGet(){const fy=y=>(y-top)/(bot-top);return{a:A.netPack(all,fy,['ai','look','name','isMe','ctrl']),p:A.netPack(pucks.map(P=>Object.assign({},P,{trail:undefined})),fy),goals,time,pre,flash,lamp,shake,banner,so:A.netPack(so),pops:A.netPack(pops,fy),mode,tourI}},
+      netSet(s){if(Math.abs(env.viewH-built)>2)build();const uy=f=>top+f*(bot-top),g0=goals[0]+goals[1];A.netUnpack(all,s.a,uy);
+        s.p.forEach((d,i)=>{const P=pucks[i];if(!P)return;A.netUnpack(P,d,uy);P.trail.push([P.x,P.y]);if(P.trail.length>10)P.trail.shift()});
+        goals=s.goals;time=s.time;pre=s.pre;flash=s.flash;lamp=s.lamp;shake=s.shake;banner=s.banner;A.netUnpack(so,s.so);pops=A.netUnpack([],s.pops,uy);mode=s.mode;tourI=s.tourI;if(goals[0]+goals[1]>g0)A.sfx('win')},
+      netTick(dt){parts=A.stepParts(parts,dt,300)},
       get dbg(){return{me,mate,foes,pucks,P:pucks[0],goals,so,get mode(){return mode},get tourI(){return tourI},get done(){return done}}},
       update(dt){
         parts=A.stepParts(parts,dt,0);pops=pops.filter(p=>(p.t+=dt)<1.2);flash=Math.max(0,flash-dt*2);lamp=lamp.map(l=>Math.max(0,l-dt));shake=Math.max(0,shake-dt);if(banner&&(banner.t+=dt)>1.8)banner=null;

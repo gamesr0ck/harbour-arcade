@@ -6,7 +6,7 @@ A.register({
   id:'sumo',name:'Crab Sumo',tag:'Shove the CPU out of the sandy ring. First to win 3 rounds is the champion!',
   blurb:'One on one sumo in a ring of rope. Push and dash into your rival to shove them over the edge, and don’t get pushed out yourself. First to win 3 rounds wins, and each win brings a tougher, heavier rival.',
   how:['Move with the arrow keys or WASD','Dash (Space or Shift) to shove hard','Stay inside the rope ring','Power-ups work here: a frozen rival can’t push back'],
-  pad:['left','up','down','right','jump'],jumpLabel:'Shove',topdown:true,powers:true,twoP:true,fmt:s=>s+(s===1?' round':' rounds'),
+  pad:['left','up','down','right','jump'],jumpLabel:'Shove',topdown:true,powers:true,twoP:true,online:'mirror',fmt:s=>s+(s===1?' round':' rounds'),
   thumb(c,w,h){c.fillStyle='#2a8a96';c.fillRect(0,0,w,h);c.fillStyle='#e9cf98';c.beginPath();c.ellipse(w/2,h/2+4,52,38,0,0,7);c.fill();c.strokeStyle='#c8553d';c.lineWidth=3;c.stroke();
     c.save();c.translate(44,h/2+16);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(78,h/2+16);A.drawAvatar(c,RIVALS[2].look,-1,0,false);c.restore()},
   create(env){A.tune(RIVALS);
@@ -45,6 +45,11 @@ A.register({
           if(rel>0){const pm=me.dashT>0?1.7:1,pc=cpu.dashT>0?1.7:1,fm=cpu.frozen>0?1.4:1,j=rel*1.1+40;me.vx-=dx*j*pc/me.mass;me.vy-=dy*j*pc/me.mass;cpu.vx+=dx*j*pm*fm/cpu.mass;cpu.vy+=dy*j*pm*fm/cpu.mass;A.puff(parts,(me.x+cpu.x)/2,(me.y+cpu.y)/2,6,'#e9cf98',110)}}
         for(const [i,b] of [[0,me],[1,cpu]]){if(Math.hypot(b.x-cx,(b.y-cy)*1.3)>RAD){A.puff(parts,b.x,b.y,18,'#bfe9ee',160);lose(i);return}}
       },
+      // online: y is sent from the ring centre
+      netGet(){const fy=y=>y-cy;return{m:A.netPack(me,fy,['ai','look','name','isMe','ctrl']),c:A.netPack(cpu,fy,['ai','look','name','isMe','ctrl']),wins,pre,between,round,pops:A.netPack(pops,fy),fall:fall?[fall.who===me?0:1,fall.t]:null}},
+      netSet(s){const uy=v=>v+cy,w0=wins[0]+wins[1];A.netUnpack(me,s.m,uy);A.netUnpack(cpu,s.c,uy);wins=s.wins;pre=s.pre;between=s.between;round=s.round;pops=A.netUnpack([],s.pops,uy);
+        fall=s.fall?{who:s.fall[0]?cpu:me,t:s.fall[1]}:null;if(wins[0]+wins[1]>w0){A.puff(parts,fall?fall.who.x:W/2,fall?fall.who.y:cy,18,'#bfe9ee',160);A.sfx('splash')}},
+      netTick(dt){parts=A.stepParts(parts,dt,300)},
       hud(){return two?[['P1',String(wins[0])],['P2',String(wins[1])]]:[['you',String(wins[0])],[R.name.toLowerCase(),String(wins[1])]]},
       draw(ctx,vh){
         const tt=performance.now()/1000;A.bgFill(ctx,'#2a8a96',W,vh);ctx.strokeStyle='#ffffff18';ctx.lineWidth=2;for(let y=20;y<vh;y+=26){ctx.beginPath();for(let x=0;x<=W;x+=10)ctx.lineTo(x,y+Math.sin(x*.05+tt*2+y)*3);ctx.stroke()}

@@ -12,27 +12,33 @@ A.register({
   id:'rush',name:'Boss Rush',tag:'Five bosses in a row: the Kraken, Crab King, Storm Gull, Ghost Ship and Leviathan.',
   blurb:'Fight five bosses one after another. Throw harpoons at each boss’s weak spot and dodge its attacks. Your hearts carry over from fight to fight, and you get one heart back after every boss you beat.',
   how:['Move with the arrow keys or A and D','Throw a harpoon straight up with Space, W or Up','Red marks show where an attack will land','Harpoons also pop the Ghost Ship’s wisps','Power-ups work on the bosses'],
-  pad:['left','right','jump'],jumpLabel:'Throw',powers:true,fmt:s=>s+' of 5 bosses',
+  pad:['left','right','jump'],jumpLabel:'Throw',powers:true,twoP:true,online:'mirror',fmt:s=>s+' of 5 bosses',
   thumb(c,w,h){c.fillStyle='#2b2a5c';c.fillRect(0,0,w,h);const cs=['#7a3b6e','#d9563c','#9aa7b4','#5a6478','#2a6f8f'];cs.forEach((col,i)=>{c.fillStyle=col;c.beginPath();c.arc(14+i*23,22+(i%2)*8,10,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(14+i*23,22+(i%2)*8,3.5,0,7);c.fill()});
     c.fillStyle='#6b4a36';c.fillRect(0,h-10,w,10);c.save();c.translate(60,h-10);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.fillStyle='#d8dde2';c.fillRect(59,44,2,20);
     c.fillStyle='#ff8fb1';c.font='400 14px "Lilita One",sans-serif';c.fillText('x5',94,62)},
   create(env){
-    const st=env.stats,MV=220*st.speed,MAXH=3+st.hearts;
-    const P={x:W/2,face:1,vx:0,hurt:0,cd:0,sq:0};
+    const two=env.two,guest=()=>A.net&&A.net.game==='rush'&&A.net.role==='guest';
+    // 2 players fight together and share the hearts (one extra heart for the team)
+    const st=env.stats,MV=220*(two?1:st.speed),MAXH=two?5:3+st.hearts;
+    const P={x:two?W/2-60:W/2,face:1,vx:0,hurt:0,cd:0,sq:0};
+    const Q=two?{x:W/2+60,face:-1,vx:0,hurt:0,cd:0,sq:0,frozen:0}:null,PL=two?[P,Q]:[P];
     const B={name:'',x:W/2,y:96,vx:50,hp:1,max:1,hit:0,atk:2,t:0};
     let idx=0,beaten=0,hearts=MAXH,harp=[],slams=[],drops=[],wisps=[],parts=[],pops=[],done=false,phase='pre',pt=2.2,t=0;
     const deck=()=>env.viewH-60,BD=()=>BOSSES[idx];
     function setup(){const b=BD();B.name=b.name;B.x=W/2;B.y=b.y;B.vx=b.sp;B.hp=B.max=Math.round(b.hp*(A.cpu().s>1?1.15:A.cpu().s<1?.85:1));B.hit=0;B.atk=2;B.t=0;slams=[];drops=[];wisps=[];harp=[];B.frozen=0;B.slow=0;B.ink=0}
     setup();
     const PW=A.makePowers(env,{me:P,rivals:[B],pos:e=>e===P?{x:P.x,y:deck()}:{x:B.x,y:B.y+30},cpuIce:0});
-    function hurt(){if(P.hurt>0||done)return;hearts--;P.hurt=1.2;A.sfx('hit');A.puff(parts,P.x,deck()-14,14,'#c46a8a',150);if(hearts<=0)end()}
-    function end(){if(done)return;done=true;phase='done';const all=beaten>=5;A.S.stat.rush=Math.max(A.S.stat.rush||0,beaten);
+    function hurt(who=P){if(who.hurt>0||done)return;hearts--;who.hurt=1.2;A.sfx('hit');A.puff(parts,who.x,deck()-14,14,'#c46a8a',150);if(hearts<=0)end()}
+    function end(){if(done)return;done=true;phase='done';const all=beaten>=5;
+      if(two){env.finish({place:0,score:0,big:all?'All 5!':beaten+' / 5',title:all?'Boss Rush cleared together!':beaten?`Your team beat ${beaten} boss${beaten>1?'es':''}`:'The Kraken wins',
+        lines:[all?`In ${Math.round(t)} seconds with ${hearts} heart${hearts===1?'':'s'} left`:`Stopped by the ${BD().name}`],gold:0,delay:1200});return}
+      A.S.stat.rush=Math.max(A.S.stat.rush||0,beaten);
       env.finish({place:all?1:beaten>=3?2:3,score:beaten,big:all?'All 5!':beaten+' / 5',title:all?'Boss Rush cleared!':beaten?`You beat ${beaten} boss${beaten>1?'es':''}`:'The Kraken wins',
         lines:[all?`In ${Math.round(t)} seconds with ${hearts} heart${hearts===1?'':'s'} left`:`Stopped by the ${BD().name}`],gold:35*beaten+(all?100+12*hearts:0),delay:1200})}
     function defeated(){beaten++;A.puff(parts,B.x,B.y+20,40,'#ffe48a',260);pops.push({x:W/2,y:B.y+60,t:0,txt:B.name+' defeated!'});A.sfx('win');
       if(beaten>=5){end();return}phase='between';pt=2.6;hearts=Math.min(MAXH,hearts+1)}
     function slam(x,w,warn){slams.push({x:A.clamp(x,w/2,W-w/2),w,warn,hit:0,col:BD().col,kind:BD().id})}
-    function attack(rage){const id=BD().id,r=Math.random(),aim=()=>Math.random()<.65?P.x:A.rnd(30,W-30);
+    function attack(rage){const id=BD().id,r=Math.random(),aim=()=>Math.random()<.65?PL[Math.random()*PL.length|0].x:A.rnd(30,W-30);
       if(id==='kraken'){if(r<.55)slam(aim(),60,.9/Math.sqrt(rage));else for(let i=0;i<(rage>1?3:2);i++)drops.push({x:B.x+A.rnd(-40,40),y:B.y+30,vx:A.rnd(-70,70),vy:A.rnd(-60,20),g:500,r:6,col:'#2b2140'})}
       else if(id==='crab'){if(r<.5)slam(aim(),80,1);else{const n=rage>1?7:5;for(let i=0;i<n;i++){const a=(i/(n-1)-.5)*1.6;drops.push({x:B.x,y:B.y+34,vx:Math.sin(a)*150,vy:Math.cos(a)*60,g:120,r:8,col:'#bfe9ee',bub:1})}}}
       else if(id==='gull'){if(r<.5)slam(aim(),46,.85);else for(let i=0;i<(rage>1?4:3);i++)drops.push({x:A.rnd(20,W-20),y:B.y+10-i*30,vx:0,vy:0,g:380,r:6,col:'#f4f1e8',egg:1})}
@@ -54,20 +60,29 @@ A.register({
         const k=env.keys,dir=(k.right?1:0)-(k.left?1:0),pf=P.frozen>0?0:PW.factor(P);
         if(dir){P.vx+=dir*2600*dt;P.face=dir}else P.vx*=Math.exp(-12*dt);P.vx=A.clamp(P.vx,-MV*Math.abs(pf),MV*Math.abs(pf));P.x=A.clamp(P.x+P.vx*dt,14,W-14);
         P.cd-=dt;if(env.pressed()&&P.cd<=0&&P.frozen<=0){P.cd=.33;P.sq=-.15;harp.push({x:P.x,y:deck()-30})}
+        if(Q){const k2=env.keys2||{},d2=(k2.right?1:0)-(k2.left?1:0);Q.hurt=Math.max(0,Q.hurt-dt);Q.sq*=Math.pow(.001,dt);
+          if(d2){Q.vx+=d2*2600*dt;Q.face=d2}else Q.vx*=Math.exp(-12*dt);Q.vx=A.clamp(Q.vx,-MV,MV);Q.x=A.clamp(Q.x+Q.vx*dt,14,W-14);
+          Q.cd-=dt;if(env.pressed2()&&Q.cd<=0){Q.cd=.33;Q.sq=-.15;harp.push({x:Q.x,y:deck()-30})}}
         for(const h of harp){h.y-=560*dt;
           for(const w of wisps)if(!w.dead&&Math.hypot(w.x-h.x,w.y-h.y)<16){w.dead=true;h.done=true;A.puff(parts,w.x,w.y,10,'#bfe9ee',120)}
           if(!h.done&&h.y<B.y+34){h.done=true;
             if(Math.abs(h.x-B.x)<bd.hw){B.hp--;B.hit=.25;A.sfx('hit');A.puff(parts,h.x,B.y+20,12,'#ffe48a',160);pops.push({x:h.x,y:B.y+50,t:.4,txt:'-1'});if(B.hp<=0){defeated();return}}
             else A.puff(parts,h.x,B.y+30,5,'#9aa7b4',80)}}
         harp=harp.filter(h=>!h.done&&h.y>-20);
-        for(const s of slams){if(s.warn>0){s.warn-=dt;continue}s.hit+=dt;if(s.hit<.45&&Math.abs(s.x-P.x)<s.w/2)hurt()}
+        for(const s of slams){if(s.warn>0){s.warn-=dt;continue}s.hit+=dt;for(const p of PL)if(s.hit<.45&&Math.abs(s.x-p.x)<s.w/2)hurt(p)}
         slams=slams.filter(s=>s.hit<.7);
         const D=deck();for(const b of drops){b.vy+=b.g*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x<b.r||b.x>W-b.r)b.vx=-b.vx;
-          if(Math.abs(b.x-P.x)<b.r+8&&b.y>D-30&&b.y<D){b.dead=true;hurt()}if(b.y>D){b.dead=true;A.puff(parts,b.x,D,5,b.col,60)}}
+          for(const p of PL)if(!b.dead&&Math.abs(b.x-p.x)<b.r+8&&b.y>D-30&&b.y<D){b.dead=true;hurt(p)}if(b.y>D){b.dead=true;A.puff(parts,b.x,D,5,b.col,60)}}
         drops=drops.filter(b=>!b.dead);
-        for(const w of wisps){w.t+=dt;const dx=P.x-w.x,dy=D-16-w.y,d=Math.hypot(dx,dy)||1,sp=(45+w.t*4)*Math.abs(f||.2);w.x+=dx/d*sp*dt;w.y+=dy/d*sp*dt;if(d<16){w.dead=true;hurt()}if(w.t>9)w.dead=true}
+        for(const w of wisps){w.t+=dt;const T=PL.reduce((a,b)=>Math.abs(b.x-w.x)<Math.abs(a.x-w.x)?b:a),dx=T.x-w.x,dy=D-16-w.y,d=Math.hypot(dx,dy)||1,sp=(45+w.t*4)*Math.abs(f||.2);w.x+=dx/d*sp*dt;w.y+=dy/d*sp*dt;if(d<16){w.dead=true;hurt(T)}if(w.t>9)w.dead=true}
         wisps=wisps.filter(w=>!w.dead);
       },
+      // online: y is sent as a fraction of the deck height
+      netGet(){const fy=y=>y/deck();return{PL:A.netPack(PL),B:A.netPack(B,fy),idx,beaten,hearts,phase,pt,t,h:A.netPack(harp,fy),sl:A.netPack(slams),dr:A.netPack(drops,fy),wi:A.netPack(wisps,fy),pops:A.netPack(pops,fy),done}},
+      netSet(s){const uy=f=>f*deck(),hp=B.hp,he=hearts;if(s.idx!==idx){idx=s.idx;setup()}A.netUnpack(PL,s.PL);A.netUnpack(B,s.B,uy);beaten=s.beaten;hearts=s.hearts;phase=s.phase;pt=s.pt;t=s.t;
+        harp=A.netUnpack([],s.h,uy);slams=A.netUnpack([],s.sl);drops=A.netUnpack([],s.dr,uy);wisps=A.netUnpack([],s.wi,uy);pops=A.netUnpack([],s.pops,uy);done=s.done;
+        if(B.hp<hp)A.sfx('hit');if(hearts<he)A.sfx('hit')},
+      netTick(dt){parts=A.stepParts(parts,dt,500)},
       hud(){return[['boss',(idx+1)+'/5'],['hp',Math.max(0,B.hp)+'/'+B.max],['hearts','♥'.repeat(Math.max(0,hearts))||'0']]},
       draw(ctx,vh){
         const tt=performance.now()/1000,D=deck(),bd=BD();
@@ -95,6 +110,7 @@ A.register({
         ctx.fillStyle='#6b4a36';ctx.fillRect(0,D,W,vh);A.tex(ctx,'wood',0,D,W,vh);ctx.fillStyle='#8a6247';ctx.fillRect(0,D,W,4);ctx.fillStyle='#4a3326';for(let x=20;x<W;x+=44)ctx.fillRect(x,D+4,5,vh);
         for(const h of harp){ctx.fillStyle='#d8dde2';ctx.fillRect(h.x-1,h.y,2,26);ctx.beginPath();ctx.moveTo(h.x-5,h.y+4);ctx.lineTo(h.x,h.y-6);ctx.lineTo(h.x+5,h.y+4);ctx.fill()}
         ctx.save();ctx.translate(P.x,D);if(P.hurt&&Math.floor(P.hurt*12)%2)ctx.globalAlpha=.4;A.drawAvatar(ctx,env.look,P.face,P.sq);ctx.restore();ctx.globalAlpha=1;
+        if(Q){ctx.save();ctx.translate(Q.x,D);if(Q.hurt&&Math.floor(Q.hurt*12)%2)ctx.globalAlpha=.4;A.drawAvatar(ctx,A.P2LOOK,Q.face,Q.sq);ctx.restore();ctx.globalAlpha=1;ctx.font='800 10px Nunito,sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffe48a';const lb=guest()?['P1','You']:A.net&&A.net.game==='rush'?['You','P2']:['P1','P2'];ctx.fillText(lb[0],P.x,D-44);ctx.fillText(lb[1],Q.x,D-44)}
         A.drawParts(ctx,parts);PW.draw(ctx);
         ctx.font='400 20px "Lilita One",sans-serif';for(const p of pops){ctx.globalAlpha=Math.max(0,1-p.t/1.4);ctx.lineWidth=4;ctx.strokeStyle='#0e2f3a';ctx.strokeText(p.txt,p.x,p.y+p.t*20);ctx.fillStyle='#ffe48a';ctx.fillText(p.txt,p.x,p.y+p.t*20)}ctx.globalAlpha=1;
         PW.drawBar(ctx,8,32);
