@@ -3,18 +3,44 @@
 // The host runs the real game and sends snapshots; the guest sends its buttons and draws the snapshots.
 (()=>{
 const A=Arcade,$=id=>document.getElementById(id);
-const PEER_SRC='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const loadPeer=()=>window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=PEER_SRC;s.onload=ok;s.onerror=()=>no(new Error('Could not load the online helper. Check the internet.'));document.head.appendChild(s)});
+// the helper library, from a second address if the first one is blocked
+const PEER_SRCS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
+const loadPeer=()=>window.Peer?Promise.resolve():PEER_SRCS.reduce((p,src)=>p.catch(()=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})),Promise.reject())
+  .catch(()=>{throw new Error('Could not load the online helper. Check the internet, or try another network.')});
 const mkCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
 const pid=(game,code)=>'harbourarcade-'+game+'-'+code.toUpperCase();
+// Connection helpers. A direct link (STUN) fails on many school, phone and home networks, so a TURN relay
+// is added too: the free Open Relay server (metered.ca), which uses time-limited logins made from a shared secret.
+const RELAY='staticauth.openrelay.metered.ca',RELAY_SECRET='openrelayprojectsecret';
+let iceCache=null;
+async function iceServers(){if(iceCache&&iceCache.until>Date.now())return iceCache.list;
+  const list=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:'+RELAY+':80'}];
+  try{const until=Math.floor(Date.now()/1000)+24*3600,username=until+':harbourarcade';
+    const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(RELAY_SECRET),{name:'HMAC',hash:'SHA-1'},false,['sign']);
+    const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(username)),credential=btoa(String.fromCharCode(...new Uint8Array(sig)));
+    list.push({urls:['turn:'+RELAY+':80','turn:'+RELAY+':80?transport=tcp','turn:'+RELAY+':443','turns:'+RELAY+':443?transport=tcp'],username,credential})}catch(e){}
+  iceCache={list,until:Date.now()+3600e3};return list}
+const peerOpts=async()=>({config:{iceServers:await iceServers()},debug:0});
+const peerErr=(e,what)=>{const t=e&&e.type;
+  if(t==='unavailable-id')return 'That room name is taken, try again.';
+  if(t==='peer-unavailable')return 'No game with that code. Check the code and that your friend is still hosting.';
+  if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed')return 'Can\u2019t reach the online server. Your network may block it: try another Wi-Fi or a phone hotspot.';
+  if(t==='browser-incompatible')return 'This browser can\u2019t play online. Try Chrome, Edge, Firefox or Safari.';
+  return 'Online error: '+(t||e&&e.message||what)};
 // Transports: PeerJS by default. Tests can set window.__netTransport with the same shape.
 const PEER={
-  host(game,onCode,onConn,onErr){let peer;loadPeer().then(()=>{const code=mkCode();peer=new Peer(pid(game,code));
-    peer.on('open',()=>onCode(code));peer.on('connection',c=>{c.on('open',()=>onConn(wrap(c,peer)))});peer.on('error',e=>onErr(e.type==='unavailable-id'?'That room name is taken, try again.':'Online error: '+(e.type||e.message)))}).catch(e=>onErr(e.message));
-    return()=>{try{peer&&peer.destroy()}catch(e){}}},
-  join(game,code,onConn,onErr){let peer;loadPeer().then(()=>{peer=new Peer();peer.on('open',()=>{const c=peer.connect(pid(game,code),{reliable:false});c.on('open',()=>onConn(wrap(c,peer)))});
-    peer.on('error',e=>onErr(e.type==='peer-unavailable'?'No game with that code. Check the code and that your friend is still hosting.':'Online error: '+(e.type||e.message)))}).catch(e=>onErr(e.message));
-    return()=>{try{peer&&peer.destroy()}catch(e){}}}};
+  host(game,onCode,onConn,onErr){let peer,dead=false;loadPeer().then(peerOpts).then(o=>{if(dead)return;const code=mkCode();peer=new Peer(pid(game,code),o);
+    peer.on('open',()=>onCode(code));peer.on('connection',c=>{c.on('open',()=>onConn(wrap(c,peer)))});peer.on('error',e=>onErr(peerErr(e)));
+    peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}).catch(e=>onErr(e.message));
+    return()=>{dead=true;try{peer&&peer.destroy()}catch(e){}}},
+  join(game,code,onConn,onErr){let peer,dead=false,ok=false,tries=0;
+    const attempt=o=>{if(dead)return;tries++;peer=new Peer(o);
+      // if the link doesn't open in time, try once more, then explain
+      const timer=setTimeout(()=>{if(ok||dead)return;try{peer.destroy()}catch(e){}if(tries<2){onErr('Still connecting… trying again');attempt(o)}else onErr('Couldn\u2019t connect to your friend. Make sure you both use the website (not a preview), then try again. Some school networks block online games: a phone hotspot usually works.')},15000);
+      peer.on('open',()=>{const c=peer.connect(pid(game,code),{reliable:true});c.on('open',()=>{ok=true;clearTimeout(timer);onConn(wrap(c,peer))})});
+      peer.on('error',e=>{clearTimeout(timer);onErr(peerErr(e))})};
+    loadPeer().then(peerOpts).then(attempt).catch(e=>onErr(e.message));
+    return()=>{dead=true;try{peer&&peer.destroy()}catch(e){}}}};
 function wrap(c,peer){const t={send:o=>{try{c.open&&c.send(o)}catch(e){}},close:()=>{try{c.close();peer.destroy()}catch(e){}},onmsg:null,onclose:null};
   c.on('data',d=>t.onmsg&&t.onmsg(d));c.on('close',()=>t.onclose&&t.onclose());c.on('error',()=>t.onclose&&t.onclose());return t}
 const T=()=>window.__netTransport||PEER;
