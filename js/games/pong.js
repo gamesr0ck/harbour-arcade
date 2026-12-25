@@ -6,7 +6,7 @@ A.register({
   id:'pong',name:'Crab Pong',tag:'Bat the pearl past the CPU crab. First to 5 points wins.',
   blurb:'Scuttle left and right to bat the pearl back. Where it hits your claws decides the angle, and every hit makes it faster. Let it past and your rival scores. First to 5 wins, and each win brings a tougher rival.',
   how:['Move with the arrow keys or A and D','Hit with the edge of your claws for a sharp angle','The pearl speeds up every hit','Power-ups and automatic upgrades work here'],
-  pad:['left','right'],powers:true,twoP:true,fmt:s=>s+(s===1?' point':' points'),
+  pad:['left','right'],powers:true,twoP:true,online:'mirror',fmt:s=>s+(s===1?' point':' points'),
   thumb(c,w,h){c.fillStyle='#e9cf98';c.fillRect(0,0,w,h);c.fillStyle='#e8466a';c.fillRect(10,6,w-20,h-12);c.fillStyle='#f4f1e8';c.fillRect(10,h/2-1,w-20,2);
     c.fillStyle='#d9563c';c.beginPath();c.roundRect(w/2-18,h-16,36,7,3);c.fill();c.fillStyle='#5b7fd1';c.beginPath();c.roundRect(40,9,36,7,3);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(70,50,4,0,7);c.fill()},
   create(env){A.tune(RIVALS);
@@ -25,6 +25,11 @@ A.register({
     let rally=0;
     return{
       get dbg(){return{me,cpu,B,pts}},
+      // online: y is sent as a fraction of the table so screens of different heights match
+      netGet(){const fy=y=>Math.round((y-TOP)/(BOT-TOP)*1000)/1000;return{m:[Math.round(me.x),me.w],c:[Math.round(cpu.x),cpu.w],b:[Math.round(B.x),fy(B.y),B.vx,B.vy],tr:B.tr.map(q=>[Math.round(q.x),fy(q.y)]),p:pts,pre,w:wait,h:hits}},
+      netSet(s){const uy=f=>TOP+f*(BOT-TOP),hit=s.b[3]*B.vy<0;[me.x,me.w]=s.m;[cpu.x,cpu.w]=s.c;B.x=s.b[0];B.y=uy(s.b[1]);B.vx=s.b[2];B.vy=s.b[3];B.tr=s.tr.map(([x,y])=>({x,y:uy(y)}));
+        if(s.p[0]+s.p[1]>pts[0]+pts[1])pops.push({x:W/2,y:H/2,t:0,txt:s.p[0]>pts[0]?'Player 1 scores':'Player 2 scores'});if(hit)A.puff(parts,B.x,B.y,5,'#fff',80);pts=s.p;pre=s.pre;wait=s.w;hits=s.h},
+      netTick(dt){t+=dt;parts=A.stepParts(parts,dt,200);pops=pops.filter(p=>(p.t+=dt)<1)},
       update(dt){
         t+=dt;parts=A.stepParts(parts,dt,200);pops=pops.filter(p=>(p.t+=dt)<1);
         if(pre>0){pre-=dt;return}

@@ -18,7 +18,7 @@ A.register({
   id:'swing',name:'Rope Swing',tag:'Swing through 4 worlds to the flag, or race the CPUs.',
   blurb:'Swing from rope to rope and let go at the right moment to fly to the next one. Bounce on trampolines, spin on rings, and hurry off old ropes before they snap. Grab coins and golden parrots, and press Jump in the air to do flips. Reach the flag at the end of each world.',
   how:['Press Space, W, Up or tap to let go','Press again in the air to flip (land a catch for a bonus)','Catch a rope near its bottom end for a Perfect catch','Rings spin you round: let go near the top','Old brown ropes snap after a moment','Trampolines bounce you high and forward'],
-  pad:['jump'],jumpLabel:'Let go / Flip',tapJump:true,fmt:s=>s+' pts',
+  pad:['jump'],jumpLabel:'Let go / Flip',tapJump:true,twoP:true,online:'mirror',fmt:s=>s+' pts',
   opts:[{key:'swingMode',label:'How do you want to play?',items:['Level to the flag','Race vs CPUs','Endless']},
         {key:'swingWorld',label:'Which world?',items:WORLDS.map(w=>w.name)}],
   cpuIf:()=>A.opt('swingMode')===1,
@@ -28,7 +28,8 @@ A.register({
     c.save();c.translate(38,78);A.drawAvatar(c,A.S.look,1,-.1,false);c.restore()},
   create(env){
     A.tune(RIVALS);
-    const st=env.stats,mode=A.opt('swingMode'),endless=mode===2,race=mode===1,w0=endless?0:A.opt('swingWorld');
+    const st=env.stats,two=env.two,mode=two?1:A.opt('swingMode'),endless=mode===2,race=mode===1,w0=endless?0:A.opt('swingWorld');
+    const guest=()=>A.net&&A.net.game==='swing'&&A.net.role==='guest';let finT=0;
     let items=[],cam=0,score=0,lives=race?99:3+st.hearts,done=false,parts=[],pops=[],t=0,coins=[],banner=null,best=0,tips={};
     const sea=()=>env.viewH-40;
     const pick=mix=>{let r=Math.random(),k;for(k in mix){r-=mix[k];if(r<=0)return k}return k};
@@ -52,12 +53,14 @@ A.register({
     for(let i=0;i<7;i++)add();
     if(!endless)while(items.length<=N)add();
     function swinger(name,look,ai,me){return{name,look,ai,me,i:0,hold:0,back:0,th:-.9,om:0,L:items[0].L,ra:0,x:0,y:0,vx:0,vy:0,rot:0,spinT:0,flips:0,snapT:0,heldT:0,splashT:0,fin:false,wait:ai?A.rnd(.2,.6):0,place:0}}
-    const me=swinger('You',env.look,null,true);
+    const me=swinger(two?'Player 1':'You',env.look,null,true);
     const cpus=race?RIVALS.map(r=>swinger(r.name,r.look,r,false)):[];
+    // 2 players always race: Player 2 takes the first CPU's place
+    let p2=null;if(two){p2=swinger('Player 2',A.P2LOOK,null,false);p2.isP2=true;cpus[0]=p2}
     const all=[me,...cpus];let finished=0;
     function place(s){s.x=0;s.y=0;const g=items[s.hold];if(g.k==='ring'){s.x=g.x+Math.cos(s.ra)*g.R;s.y=g.cy+Math.sin(s.ra)*g.R}else{s.x=g.x+Math.sin(s.th)*s.L;s.y=TOP+Math.cos(s.th)*s.L}}
     for(const s of all)place(s);
-    function boost(s){return s.me?Math.sqrt(st.jump)**.6:1}
+    function boost(s){return s.me&&!two?Math.sqrt(st.jump)**.6:1}
     function relVel(s){const g=items[s.hold],b=boost(s);
       if(g.k==='ring'){const v=g.sp*g.R*1.95*b;return[-Math.sin(s.ra)*v,Math.cos(s.ra)*v]}
       return[s.L*s.om*Math.cos(s.th)*b,-s.L*s.om*Math.sin(s.th)*b]}
@@ -70,8 +73,13 @@ A.register({
         const dx=x-g.x,dy=y-TOP;if(dy>20&&dy<=g.L+12&&Math.abs(dx)<24)return j}
       return -1}
     function pop(x,y,txt,c){pops.push({x,y,t:0,txt,c})}
+    // camera: follows you, or the middle of both players
+    const camX=()=>(two?(me.x+p2.x)/2:me.x)-W*(two?.5:.35);
     function finishRun(){
       if(done)return;done=true;
+      if(two){const rk=s=>s.fin?s.place:10+N-s.i,a=rk(me),b=rk(p2),order=[...all].sort((x,y)=>rk(x)-rk(y));
+        env.finish({place:0,score:0,big:'Rope '+Math.min(me.i,N)+' : '+Math.min(p2.i,N),title:a===b?"It's a tie!":a<b?'Player 1 wins!':'Player 2 wins!',
+          extra:`<ol class="stand">${order.map((c,i)=>`<li><span>${i+1}. ${c.name}</span><span>${c.fin?'flag':'rope '+Math.min(c.i,N)}</span></li>`).join('')}</ol>`,gold:0,delay:900});return}
       if(race){const rank=me.place||(1+cpus.filter(c=>c.fin).length);const gold=Math.round(score*.3)+[40,25,15,8][rank-1];
         env.finish({place:rank,score,big:['1st!','2nd','3rd','4th'][rank-1],title:rank===1?'Race winner!':'Race over',lines:[`${score} points`,`Rope ${Math.min(me.i,N)} of ${N}`],gold,delay:900,noBest:rank>1});return}
       const cleared=!endless&&me.fin;
@@ -92,7 +100,8 @@ A.register({
         if(endless){while(items.length<j+7)add();if(worldOf(j)!==worldOf(j-gained))banner={txt:'World: '+WORLDS[worldOf(j)].name,t:2.2}}}
       s.flips=0;s.spinT=0;s.rot=0;
       if(g.k==='flag'){s.fin=true;finished++;s.place=finished;
-        if(s.me){score+=50+(race?0:Math.max(0,lives)*20);A.puff(parts,s.x,s.y-30,30,'#ffd34a',200);banner={txt:race?(['You win!','2nd place','3rd place','4th place'][finished-1]):'Flag reached!',t:2};finishRun()}
+        if(two&&(s.me||s.isP2)){A.puff(parts,s.x,s.y-30,30,'#ffd34a',200);banner={txt:(s.me?'P1':'P2')+' reached the flag! '+['1st','2nd','3rd','4th'][finished-1],t:2};A.sfx('win')}
+        else if(s.me){score+=50+(race?0:Math.max(0,lives)*20);A.puff(parts,s.x,s.y-30,30,'#ffd34a',200);banner={txt:race?(['You win!','2nd place','3rd place','4th place'][finished-1]):'Flag reached!',t:2};finishRun()}
         else pop(s.x,s.y-40,s.name+' made it!','#ffb0a0')}
     }
     // look ahead: which item would letting go right now catch? -1 if none
@@ -130,12 +139,18 @@ A.register({
         for(const g of items){if(g.broken>0)g.broken-=dt;if(g.bounce>0)g.bounce-=dt}
         const pr=env.pressed();if(done)return;
         if(pr&&me.splashT<=0&&!me.fin){if(me.hold>=0)release(me);else if(me.spinT<=0){me.spinT=.45;me.flips++;A.sfx&&A.sfx('jump')}}
-        for(const c of cpus)cpuThink(c,dt);
+        if(two){const p=env.pressed2();if(p&&p2.splashT<=0&&!p2.fin){if(p2.hold>=0)release(p2);else if(p2.spinT<=0){p2.spinT=.45;p2.flips++;A.sfx&&A.sfx('jump')}}}
+        for(const c of cpus)if(c.ai)cpuThink(c,dt);
         for(const s of all)step(s,dt);
-        if(race&&!done&&cpus.length&&cpus.every(c=>c.fin)&&!me.fin)finishRun();
-        cam+=((me.x-W*.35)-cam)*Math.min(1,4*dt);
+        if(two){if(me.fin||p2.fin)finT+=dt;if(me.fin&&p2.fin||finT>15||all.every(s=>s.fin||s===me||s===p2)&&finT>5)finishRun()}
+        else if(race&&!done&&cpus.length&&cpus.every(c=>c.fin)&&!me.fin)finishRun();
+        cam+=(camX()-cam)*Math.min(1,4*dt);
       },
-      hud(){const h=[['points',String(score)]];if(!endless)h.push(['rope',Math.min(me.i,N)+'/'+N]);if(!race)h.push(['lives','♥'.repeat(Math.max(0,lives))]);
+      // online: the whole course is sent too, because it is made at random on the host
+      netGet(){return{s:A.netPack(all,null,['look','ai','name','me','isP2']),it:A.netPack(items),co:A.netPack(coins),finished,banner,pops,t}},
+      netSet(s){const f0=finished;A.netUnpack(all,s.s);items=A.netUnpack([],s.it);coins=A.netUnpack([],s.co);finished=s.finished;banner=s.banner;pops=s.pops;t=s.t;if(finished>f0)A.sfx('win')},
+      netTick(dt){parts=A.stepParts(parts,dt,300);cam+=(camX()-cam)*Math.min(1,4*dt)},
+      hud(){if(two)return[['P1','rope '+Math.min(me.i,N)+'/'+N],['P2','rope '+Math.min(p2.i,N)+'/'+N]];const h=[['points',String(score)]];if(!endless)h.push(['rope',Math.min(me.i,N)+'/'+N]);if(!race)h.push(['lives','♥'.repeat(Math.max(0,lives))]);
         else{const ahead=cpus.filter(c=>c.i>me.i).length;h.push(['place',['1st','2nd','3rd','4th'][ahead]])}return h},
       draw(ctx,vh){
         const tt=performance.now()/1000,wi=items[Math.min(me.i,items.length-1)].w,wd=WORLDS[wi],sy=sea();
@@ -176,7 +191,7 @@ A.register({
           ctx.save();ctx.translate(s.x,s.y);if(!s.me)ctx.globalAlpha=.85;
           if(s.hold>=0){const g=items[s.hold];ctx.rotate(g.k==='ring'?Math.sin(s.ra)*.3:-s.th*.5)}else if(s.rot)ctx.translate(0,-16),ctx.rotate(s.rot),ctx.translate(0,16);
           A.drawAvatar(ctx,s.look,s.vx<0&&s.hold<0?-1:1,0);ctx.restore();
-          if(!s.me){ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(s.name,s.x,s.y-46)}}
+          if(!s.me||two){const mineS=guest()?s.isP2:s.me;ctx.fillStyle=mineS?'#ffd34a':'#fff';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(two&&(s.me||s.isP2)?(mineS&&A.net&&A.net.game==='swing'?'You':s.me?'P1':'P2'):s.name,s.x,s.y-46)}}
         A.drawParts(ctx,parts);ctx.textAlign='center';ctx.font='400 18px "Lilita One",sans-serif';
         for(const p of pops){ctx.globalAlpha=Math.max(0,1-p.t/.9);ctx.lineWidth=4;ctx.strokeStyle='#0e2f3a';ctx.strokeText(p.txt,p.x,p.y-p.t*30);ctx.fillStyle=p.c||'#ffe48a';ctx.fillText(p.txt,p.x,p.y-p.t*30)}ctx.globalAlpha=1;
         ctx.restore();

@@ -17,7 +17,7 @@ A.register({
   id:'skysteps',name:'Sky Steps',tag:'Don\'t look down! Climb to space, pay for checkpoints with right answers',
   blurb:'A giant climb through Grassy Hills, Snowy Peaks, the Cloud Kingdom and Outer Space. Dodge birds, snowballs and meteors, bounce on springs and mushrooms, ride teleporters and jetpacks, climb ladders and find secret chests, then sneak past the robot boss to the rocket. If you fall, you go back to your last flag, and flags cost energy: press ❓ to answer questions for energy. Race the CPUs, your ghost or a friend!',
   how:['◀ ▶ move, Jump button jumps, hold ▲ on a ladder or rope to climb','Flags save your spot if you have enough ⚡ energy','❓ opens the questions for energy. Every 4 right = a power-up','Press ▼ at the bottom to open the hat and trail stand'],
-  pad:['left','up','down','right','jump','pet'],petLabel:'❓ Questions',topdown:true,grid:true,twoP:true,fmt:s=>s+' m',
+  pad:['left','up','down','right','jump','pet'],petLabel:'❓ Questions',topdown:true,grid:true,twoP:true,online:'mirror',fmt:s=>s+' m',
   cardBtns:A.quizCardBtns,opts:[...A.quizOpts(),{key:'skyHard',label:'Mode',items:['Normal','Hard (fewer flags)','Lava rising!']},{key:'skyCourse',label:'Course',items:['Classic','Daily climb (new every day)']}],
   thumb(c,w,h){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0a0a2a');g.addColorStop(1,'#bfe6ff');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#8a6a4a';[[10,h-12],[50,h-34],[20,h-56],[64,h-74]].forEach(([x,y])=>c.fillRect(x,y,34,7));c.fillStyle='#ff4d6d';c.fillRect(80,h-92,2,16);c.beginPath();c.moveTo(82,h-92);c.lineTo(94,h-88);c.lineTo(82,h-84);c.fill();c.font='14px sans-serif';c.fillText('🍄',8,h-60);c.fillText('🤖',w-26,22)},
   create(env){A.tune(SKR);const lv=A.opt('quizLv'),mode=A.opt('skyHard'),hard=mode===1,lavaMode=mode===2,daily=A.opt('skyCourse')===1,two=env.two,S=A.S;
@@ -43,7 +43,7 @@ A.register({
     for(let yy=-260;yy>-ZH;yy-=230)ENE.push({k:'bird',x:rnd()*W,y:yy-rnd()*60,dir:rnd()<.5?-1:1,sp:55+rnd()*40});
     const boss={x:W/2,y:-TOP-70,cd:2,hurt:0};
     const mkP=(id,look)=>({id,look,x:W/2+(id?30:-30)*(two?1:0),y:-10,vx:0,vy:0,on:null,lad:null,cp:P[0],jumps:0,dbl:0,spring:1,feather:0,energy:3,right:0,face:1,falls:0,best:0,coins:0,jet:0,stun:0,out:0,cam:-env.viewH*.6,petT:20,pp:{x:W/2,y:0},win:0});
-    const me=mkP(0,env.look),p2=two?mkP(1,{...env.look,body:'#5bc0eb',hat:'cap'}):null,PL=two?[me,p2]:[me];
+    const me=mkP(0,env.look),p2=two?mkP(1,A.net&&A.net.game==='skysteps'?A.P2LOOK:{...env.look,body:'#5bc0eb',hat:'cap'}):null,PL=two?[me,p2]:[me];
     const cpus=two?[]:SKR.map(r=>({...r,h:0,cp:0,t:2+rnd()*3,done:0}));
     let t=0,quiz=false,choose=null,hats=null,hpage=0,qb=QB(env,lv),prev={},prev2={},crect=null,done=false,pops=[],parts=[],pre=1.2,finishers=[],time=300,dj=false,dj2=false;
     let wind=0,windT=4,lava=260,shots=[],falls=[],fallT=2;const ghostRec=[],ghost=two?null:(SV.ghosts&&SV.ghosts[GKEY]);let recT=0;
@@ -95,6 +95,14 @@ A.register({
     function collect(p){for(const c of COINS){if(!c.got&&Math.abs(c.x-p.x)<16&&Math.abs(c.y-(p.y-14))<22){c.got=1;p.coins++;SV.coins++;A.sfx('coin')}}
       for(const it of ITEMS){if(!it.got&&Math.abs(it.x-p.x)<18&&Math.abs(it.y-(p.y-14))<24){it.got=1;p.jet=2.6;A.sfx('rare');pop('JETPACK!','#ffd27a')}}}
     return{
+      // online: players and moving things are sent; platform links (on / ladder / checkpoint) go as indexes
+      netGet(){return{L:PL.map(p=>Object.assign(A.netPack(p,null,['on','lad','cp','look','id','cam']),{onI:P.indexOf(p.on),ladI:LAD.indexOf(p.lad),cpI:P.indexOf(p.cp)})),
+        Pc:P.reduce((a,p,i)=>{if(p.cr||p.gone)a.push([i,Math.round(p.cr*100)/100,Math.round(p.gone*100)/100]);return a},[]),Cg:COINS.map(c=>c.got?1:0).join(''),Ig:ITEMS.map(c=>c.got?1:0).join(''),
+        E:A.netPack(ENE),b:A.netPack(boss),t,wind,lava,sh:A.netPack(shots),fa:A.netPack(falls),time,pre,pops:A.netPack(pops),fin:A.netPack(finishers)}},
+      netSet(s){s.L.forEach((d,i)=>{const p=PL[i];if(!p)return;A.netUnpack(p,d);p.on=d.onI>=0?P[d.onI]:null;p.lad=d.ladI>=0?LAD[d.ladI]:null;p.cp=d.cpI>=0?P[d.cpI]:P[0]});
+        for(const p of P){p.cr=0;p.gone=0}for(const[i,c,g]of s.Pc)if(P[i]){P[i].cr=c;P[i].gone=g}[...s.Cg].forEach((c,i)=>{if(COINS[i])COINS[i].got=+c});[...s.Ig].forEach((c,i)=>{if(ITEMS[i])ITEMS[i].got=+c});
+        A.netUnpack(ENE,s.E);A.netUnpack(boss,s.b);t=s.t;wind=s.wind;lava=s.lava;shots=s.sh;falls=s.fa;time=s.time;pre=s.pre;pops=s.pops;finishers=s.fin},
+      netTick(dt){for(const p of PL){const tc=p.y-(two?env.viewH*.33:env.viewH*.6);p.cam=p.cam==null?tc:p.cam+(tc-p.cam)*Math.min(1,5*dt)}},
       get dbg(){return{me,p2,cpus,P,MAIN,LAD,COINS,ITEMS,ENE,SV,boss,get shots(){return shots},get lava(){return lava},get quiz(){return quiz},get choose(){return choose},get Q(){return qb.Q},get wind(){return wind},open:()=>{quiz=true;clearHits()},close:()=>{quiz=false},
         answer:i=>{const ok=qb.answer(i);if(ok!=null)answered(ok)},pick:i=>{if(choose){boost(me,choose[i].id);choose=null}},warp:(x,y)=>{me.x=x;me.y=y;me.vx=me.vy=0;me.on=null;me.lad=null},pf,jump:()=>{dj=true},
         buyHat,openHats:()=>{hats=hatItems()},closeHats:()=>{hats=null}}},

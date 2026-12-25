@@ -17,17 +17,21 @@ A.register({
   id:'bowl',name:'Pier Bowling',tag:'Roll a coconut down the pier and knock over the bottle pins. Spin it, beat the CPUs, try the challenges.',
   blurb:'Lock your spot, lock your angle and roll. While it rolls, hold left or right to curve it. Play 5 frames, a full 10-frame game, take turns against Pip, Marlo and Juno, or try 6 pin challenges. Pick a bumpy, oily or crab lane, and roll special balls from the shop. Strikes earn 10 bonus points, spares 5.',
   how:['Press Space, Up or tap to lock your spot, press again to roll','While it rolls, hold ◀ or ▶ to spin it','Oily lanes curve more. Bumps bounce. Watch out for the crab!','Buy the bowling ball, pineapple and puffer ball in the shop'],
-  pad:['left','right','jump'],jumpLabel:'Roll',tapJump:true,fmt:s=>s+' pts',
+  pad:['left','right','jump'],jumpLabel:'Roll',tapJump:true,twoP:true,online:'mirror',fmt:s=>s+' pts',
   opts:[{key:'bowlMode',label:'Game',items:['5 frames','10 frames','vs CPUs','Pin challenges']},{key:'bowlLane',label:'Lane',items:LANES},{key:'bowlBall',label:'Ball',items:BALLS.map(b=>b.name+(b.id?' (shop)':''))}],
   cpuIf:()=>A.opt('bowlMode')===2,
   thumb(c,w,h){c.fillStyle='#2a6f8f';c.fillRect(0,0,w,h);c.fillStyle='#c79a6b';c.fillRect(25,0,70,h);c.strokeStyle='#a87d52';for(let x=35;x<95;x+=10){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}
     for(let r=0;r<4;r++)for(let i=0;i<=r;i++){c.fillStyle='#f4f1e8';c.beginPath();c.arc(60+(i-r/2)*11,10+r*9,4,0,7);c.fill();c.fillStyle='#c8553d';c.fillRect(60+(i-r/2)*11-4,10+r*9-1,8,2)}
     c.fillStyle='#6b4a36';c.beginPath();c.arc(60,h-14,8,0,7);c.fill()},
   create(env){
-    const st=env.stats,slow=1/Math.sqrt(st.speed),mode=A.opt('bowlMode'),laneT=A.opt('bowlLane');if(mode===2)A.tune(RIVALS);
+    const st=env.stats,two=env.two,slow=two?1:1/Math.sqrt(st.speed),laneT=A.opt('bowlLane');let mode=A.opt('bowlMode');if(two&&mode===3)mode=0;if(mode===2)A.tune(RIVALS);
+    const guest=()=>A.net&&A.net.game==='bowl'&&A.net.role==='guest';
     let BL=BALLS[A.opt('bowlBall')]||BALLS[0],noBall=false;if(BL.id&&!(A.S.upg[BL.id]>0)){noBall=BL.name;BL=BALLS[0]}
     const FRAMES=mode===1?10:5;
-    const bowlers=[{name:'You',look:env.look,isMe:true,score:0,lines:[],strikes:0}];if(mode===2)RIVALS.forEach(r=>bowlers.push({name:r.name,look:r.look,ai:r,score:0,lines:[],strikes:0}));
+    const bowlers=[{name:two?'Player 1':'You',look:env.look,isMe:true,score:0,lines:[],strikes:0}];
+    // 2 players take turns: Player 2 bowls right after you
+    if(two)bowlers.push({name:'Player 2',look:A.P2LOOK,isP2:true,score:0,lines:[],strikes:0});
+    const hum=b=>b&&(b.isMe||b.isP2),mine=b=>guest()?b&&b.isP2:b&&b.isMe,who=b=>mine(b)?'':(b.isMe?'P1':b.isP2?'P2':b.name)+': ';if(mode===2)RIVALS.forEach(r=>bowlers.push({name:r.name,look:r.look,ai:r,score:0,lines:[],strikes:0}));
     let cb=0,frame=0,roll=0,phase='pos',pos=.5,pdir=1,ang=0,adir=1,balls=[],pins=[],first=0,parts=[],pops=[],wait=0,done=false,t=0,banner=null,spinUsed=0,cpuT=0,cpuPlan=null;
     let ci=0,cRolls=0,passed=0,cres=[];
     const head=()=>150,foot=()=>env.viewH-70;
@@ -52,21 +56,23 @@ A.register({
         if(cRolls<=0||d.all){pops.push({t:0,txt:'Missed it!'});nextChallenge();return}
         pops.push({t:0,txt:knocked.length+' down · one more roll'});phase='pos';return}
       const b=B(),n=knocked.length;
-      if(roll===0){first=n;if(n===10){b.score+=20;b.strikes++;b.lines.push('X');bannerBig(b.isMe?'STRIKE!':b.name+': STRIKE!');nextBowler()}else{b.score+=n;pops.push({t:0,txt:(b.isMe?'':b.name+': ')+n+' down'});roll=1;phase=b.isMe?'pos':'cpu';cpuT=0}}
-      else{const tot=first+n;b.score+=n;if(tot===10){b.score+=5;b.lines.push(first+'/');bannerBig(b.isMe?'SPARE!':b.name+': SPARE!')}else{pops.push({t:0,txt:(b.isMe?'':b.name+': ')+n+' down'});b.lines.push(first+'-'+n)}nextBowler()}}
+      if(roll===0){first=n;if(n===10){b.score+=20;b.strikes++;b.lines.push('X');bannerBig(two||!b.isMe?who(b)+'STRIKE!':'STRIKE!');nextBowler()}else{b.score+=n;pops.push({t:0,txt:(two?who(b):b.isMe?'':b.name+': ')+n+' down'});roll=1;phase=hum(b)?'pos':'cpu';cpuT=0}}
+      else{const tot=first+n;b.score+=n;if(tot===10){b.score+=5;b.lines.push(first+'/');bannerBig(two||!b.isMe?who(b)+'SPARE!':'SPARE!')}else{pops.push({t:0,txt:(two?who(b):b.isMe?'':b.name+': ')+n+' down'});b.lines.push(first+'-'+n)}nextBowler()}}
     function nextChallenge(){ci++;cres=[];if(ci>=CHAL.length){done=true;env.finish({score:passed*10,noBest:true,big:passed+' / '+CHAL.length,title:passed===CHAL.length?'Challenge master!':'Challenges done',lines:['Passed '+passed+' of '+CHAL.length+' pin challenges'],gold:passed*12,delay:900});return}
       phase='wait2';wait=0}
     function nextBowler(){roll=0;cb++;if(cb>=bowlers.length){cb=0;frame++}
       if(frame>=FRAMES){done=true;const me=bowlers[0];
+        if(two){const p2=bowlers[1],order=[...bowlers].sort((a,b)=>b.score-a.score);env.finish({place:0,score:0,big:me.score+' : '+p2.score,title:me.score===p2.score?"It's a tie!":me.score>p2.score?'Player 1 wins!':'Player 2 wins!',
+          extra:`<ol class="stand">${order.map((c,i)=>`<li><span>${i+1}. ${c.name}</span><span>${c.score} pts</span></li>`).join('')}</ol>`,lines:[`Strikes: P1 ${me.strikes} · P2 ${p2.strikes}`],gold:0,delay:900});return}
         if(mode===2){const order=[...bowlers].sort((a,b)=>b.score-a.score),place=order.indexOf(me)+1;
           env.finish({place,score:me.score,big:['1st','2nd','3rd','4th'][place-1]+' place',title:place===1?'Bowling champ!':'Good game',extra:`<ol class="stand">${order.map((c,i)=>`<li class="${c===me?'me':''}"><span>${i+1}. ${c.name}</span><span>${c.score} pts</span></li>`).join('')}</ol>`,
             lines:[`${me.strikes} strike${me.strikes===1?'':'s'}`],gold:Math.round(me.score/2)+[30,15,8,3][place-1],delay:900});return}
         env.finish({score:me.score,big:me.score+' pts',title:me.strikes>=3?'Bowling champ!':'Game over',lines:['Frames: '+me.lines.join('  '),`${me.strikes} strike${me.strikes===1?'':'s'}`],gold:Math.round(me.score/(FRAMES/5)/2),delay:700});return}
-      rack();phase=B().isMe?'pos':'cpu';cpuT=0;cpuPlan=null}
+      rack();phase=hum(B())?'pos':'cpu';cpuT=0;cpuPlan=null}
     function cpuPlanFor(b){const live=pins.filter(p=>!p.down&&!p.gone);let tx=W/2;if(live.length){live.sort((a,c)=>c.y-a.y);const front=live.filter(p=>p.y>=live[0].y-30);tx=front.reduce((s,p)=>s+p.x,0)/front.length}
       const e=b.ai.jerr,x=A.clamp(tx+A.rnd(-1,1)*e*50,LX+BL.r,LX+LW-BL.r),a=A.rnd(-1,1)*e*.08;return{x,a,show:LX+BL.r+.5*(LW-2*BL.r)}}
-    function stepBall(b,h){const keys=env.keys;
-      if(B().isMe&&phase==='roll'){const sx=(keys.right?1:0)-(keys.left?1:0);if(sx&&spinUsed<1){const k=laneT===2?2:1;b.vx+=sx*260*k*h;spinUsed+=h*.9}}
+    function stepBall(b,h){const keys=B().isP2?env.keys2||{}:env.keys;
+      if(hum(B())&&phase==='roll'){const sx=(keys.right?1:0)-(keys.left?1:0);if(sx&&spinUsed<1){const k=laneT===2?2:1;b.vx+=sx*260*k*h;spinUsed+=h*.9}}
       if(laneT===2)b.vx+=Math.sin(b.y*.03)*30*h;
       b.x+=b.vx*h;b.y+=b.vy*h;b.rot+=b.vy*h*.05;
       if(b.x<LX+b.r||b.x>LX+LW-b.r){b.gutter=true;b.vx=0;b.x=A.clamp(b.x,LX+b.r,LX+LW-b.r)}
@@ -82,7 +88,7 @@ A.register({
         t+=dt;parts=A.stepParts(parts,dt,200);pops=pops.filter(p=>(p.t+=dt)<1.3);if(banner&&(banner.t+=dt)>(banner.long?2.6:1.5))banner=null;
         for(const q of bumps)q.hit=Math.max(0,q.hit-dt);
         if(laneT===3){crab.bonk=Math.max(0,(crab.bonk||0)-dt);if(!crab.bonk){crab.x+=crab.dir*crab.sp*dt;if(crab.x>LX+LW-20)crab.dir=-1;if(crab.x<LX+20)crab.dir=1}}
-        const pr=env.pressed();if(done)return;
+        const pr1=env.pressed(),pr2=two?env.pressed2():false,pr=B()&&B().isP2?pr2:pr1;if(done)return;
         if(phase==='wait2'){wait+=dt;if(wait>1.2){wait=0;startChallenge()}return}
         if(phase==='pos'){pos+=pdir*.9*slow*dt;if(pos>1){pos=1;pdir=-1}if(pos<0){pos=0;pdir=1}if(pr){phase='ang';ang=0;adir=1}}
         else if(phase==='ang'){ang+=adir*.5*slow*dt;if(Math.abs(ang)>.22){ang=Math.sign(ang)*.22;adir=-adir}if(pr)throwBall(LX+BL.r+pos*(LW-2*BL.r),ang)}
@@ -96,10 +102,17 @@ A.register({
             for(let i=0;i<pins.length;i++)for(let j=i+1;j<pins.length;j++){const a=pins[i],b=pins[j];if(a.gone||b.gone)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<PINR*2&&d>0){const nx=dx/d,ny=dy/d,o=(PINR*2-d)/2;a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o;
               const rv=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rv>0){a.vx-=nx*rv*.9;a.vy-=ny*rv*.9;b.vx+=nx*rv*.9;b.vy+=ny*rv*.9}if(rv>45){if(!a.down&&Math.hypot(a.vx,a.vy)>40)a.down=true;if(!b.down&&Math.random()<.85){b.down=true;b.vz=Math.min(180,rv*.3)}}}}}
           const moving=pins.some(p=>!p.gone&&(Math.hypot(p.vx,p.vy)>6||p.z>0));if(!balls.length&&!moving){wait+=dt;if(wait>.5){wait=0;phase='wait';settle()}}else wait=0}
-        else if(phase==='wait')phase=B().isMe?'pos':'cpu';
+        else if(phase==='wait')phase=hum(B())?'pos':'cpu';
       },
       hud(){if(mode===3)return[['challenge',Math.min(CHAL.length,ci+1)+'/'+CHAL.length],['passed',String(passed)]];
+        if(two)return[['frame',Math.min(FRAMES,frame+1)+'/'+FRAMES],['P1',String(bowlers[0].score)],['P2',String(bowlers[1].score)]];
         return[['frame',Math.min(FRAMES,frame+1)+'/'+FRAMES],['roll',String(roll+1)],['score',String(bowlers[0].score)]]},
+      // online: lane y is sent as a fraction between the pins and the foul line
+      netGet(){const fy=y=>(y-head())/(foot()-head());return{bw:bowlers.map(b=>[b.score,b.strikes,b.lines]),cb,frame,roll,phase,pos,ang,first,spinUsed,balls:A.netPack(balls,fy),pins:A.netPack(pins,fy),crab:[crab.x,crab.dir,crab.bonk||0],bumps:bumps.map(q=>q.hit),cp:cpuPlan?cpuPlan.show:null,pops,banner}},
+      netSet(s){const uy=f=>head()+f*(foot()-head()),dn=pins.filter(p=>p.down).length;s.bw.forEach((d,i)=>{const b=bowlers[i];if(b)[b.score,b.strikes,b.lines]=d});cb=s.cb;frame=s.frame;roll=s.roll;phase=s.phase;pos=s.pos;ang=s.ang;first=s.first;spinUsed=s.spinUsed;
+        balls=A.netUnpack([],s.balls,uy);pins=A.netUnpack([],s.pins,uy);[crab.x,crab.dir,crab.bonk]=s.crab;s.bumps.forEach((h,i)=>{if(bumps[i])bumps[i].hit=h});cpuPlan=s.cp!=null?{show:s.cp}:null;pops=s.pops;
+        const bn=banner;banner=s.banner;if(banner&&banner.big&&(!bn||bn.txt!==banner.txt))A.sfx('win');if(pins.filter(p=>p.down).length>dn)A.sfx('hit')},
+      netTick(dt){t+=dt;parts=A.stepParts(parts,dt,200)},
       draw(ctx,vh){const H=head(),F=foot();
         // pier, water and gutters
         const sea=ctx.createLinearGradient(0,0,0,vh);sea.addColorStop(0,'#1f5f7a');sea.addColorStop(1,'#2a8a96');ctx.fillStyle=sea;ctx.fillRect(0,0,W,vh);
@@ -126,13 +139,13 @@ A.register({
             ctx.fillStyle=p.red?'#e8402c':'#c8553d';ctx.fillRect(-3.5,-14,7,3);ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.ellipse(-3,-7,2,4,0,0,7);ctx.fill()}
           ctx.restore()}
         // balls
-        const me=B().isMe,bx=me?LX+BL.r+pos*(LW-2*BL.r):cpuPlan?cpuPlan.show:W/2;
+        const me=hum(B()),bx=me?LX+BL.r+pos*(LW-2*BL.r):cpuPlan?cpuPlan.show:W/2;
         const aiming=phase==='pos'||phase==='ang'||phase==='cpu';
         if(phase==='ang'){ctx.strokeStyle='#ffffffaa';ctx.setLineDash([6,6]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx,F);ctx.lineTo(bx+Math.sin(ang)*300,F-Math.cos(ang)*300);ctx.stroke();ctx.setLineDash([])}
         if(phase==='pos'){ctx.fillStyle='#ffffff40';ctx.fillRect(LX,F-2,LW,4)}
         for(const b of balls)drawBall(ctx,b.x,b.y,b.r,b.rot);
         if(aiming)drawBall(ctx,bx,F,BL.r,0);
-        if(aiming){ctx.save();ctx.translate(bx,F+40);A.drawAvatar(ctx,B().look,1,0);ctx.restore();if(!me){ctx.font='800 11px Nunito,sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(B().name+'’s turn',bx,F+58)}}
+        if(aiming){ctx.save();ctx.translate(bx,F+40);A.drawAvatar(ctx,B().look,1,0);ctx.restore();if(!mine(B())){ctx.font='800 11px Nunito,sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText((B().isMe?'P1':B().isP2?'P2':B().name)+'’s turn',bx,F+58)}}
         if(phase==='roll'&&me&&spinUsed<1&&balls.length){ctx.fillStyle='#0e2f3a99';ctx.fillRect(W/2-50,vh-24,100,8);ctx.fillStyle='#ffc93c';ctx.fillRect(W/2-50,vh-24,100*(1-spinUsed),8)}
         A.drawParts(ctx,parts);
         ctx.textAlign='center';for(const p of pops){if(p.t<0)continue;ctx.font=p.small?'400 22px "Lilita One",sans-serif':'400 30px "Lilita One",sans-serif';ctx.globalAlpha=Math.max(0,1-p.t/1.3);ctx.lineWidth=5;ctx.strokeStyle='#0e2f3a';ctx.strokeText(p.txt,W/2,vh*.5-p.t*20);ctx.fillStyle='#ffc93c';ctx.fillText(p.txt,W/2,vh*.5-p.t*20)}ctx.globalAlpha=1;

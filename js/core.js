@@ -146,7 +146,7 @@ A.GEM_SWAPS=[['30 pearls',1,()=>{S.pearls+=30}],['5 gold tickets',1,()=>{S.goldT
 // Gems: even rarer than pearls. +1 every 5th level, +1 every 5th trophy, +1 the first time you finish each big adventure game, or swap 20 pearls.
 A.PEARL_SWAPS=[['1 gem',20,()=>{S.gems++}],['1 gold ticket',1,()=>{S.goldTix++}],['100 gold',1,()=>{S.gold+=100}],['A mystery chest',3,()=>{S.chests++}],['10 tickets',1,()=>{S.tickets+=10}]];if(!S.bid)S.bid={};
 // Tickets (Gregory's idea): games without CPUs pay 5 tickets; a game against CPUs costs 1 ticket. You can bid gold: win (1st) and you take the pot, 3x your bid; lose and nothing happens.
-A.BIDS=[0,10,25,50,100,250];
+A.BIDS=[0,10,25,50,100,250,1000];A.RISKY=1000; // the 1000 bid is high stakes: lose and you lose it
 // Power-ups unlock as your climber levels up (Gregory asked). Anything already bought stays usable.
 (()=>{const L={meteor:42,dizzy:46,phoenix:30,jackpot:36,map:2,start:3,hook:3,air:4,bball:4,jet:5,double:6,pineball:7,hunter:8,puffball:10,ice:2,storm:3,shield:3,turbo:4,zap:5,mega:7,ink:9,whirl:11,deep:13,reflect:15};
   let ai=0,hi=0;for(const u of A.UPG){if(L[u.id])u.lv=L[u.id];else if(u.auto&&u.helper)u.lv=3+2*hi++;else if(u.auto)u.lv=5+ai++}})();
@@ -184,7 +184,7 @@ A.register=g=>A.games.push(g);
 // Trophies: checked after every game in shell.js. ev = {game, place, score, cleared}
 if(!S.trophies||typeof S.trophies!=='object')S.trophies={};if(!S.stat||typeof S.stat!=='object')S.stat={};
 S.stat=Object.assign({plays:0,wins:0,played:[],quests:0,chests:0,cups:0,daily:0,rush:0,duo:0,tours:0},S.stat);
-const CPU=A.CPU_GAMES=['sinkdock','lasertag','shipclash','climb','run','swing','catch','crane','bowl','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw','rush','petbrawl','pingpong','karts','tennis','football','battleship','quiztycoon','quizboat','blastgrid','quiztag','lavarise','knockdock','skysteps'];
+const CPU=A.CPU_GAMES=['party','sinkdock','lasertag','shipclash','climb','run','swing','catch','crane','bowl','raft','scramble','regatta','tug','sprint','snow','dive','paint','potato','crates','kraken','paintjump','king','hockey','cannon','soccer','hunt','coinrain','volley','pelican','trails','pong','keepaway','sumo','quickdraw','rush','petbrawl','pingpong','karts','tennis','football','battleship','quiztycoon','quizboat','blastgrid','quiztag','lavarise','knockdock','skysteps'];
 A.TROPHIES=[
   {id:'first',name:'First splash',desc:'Finish any game',gold:25,test:e=>true},
   {id:'win1',name:'Beat the CPUs',desc:'Win any game against CPUs',gold:50,test:e=>CPU.includes(e.game)&&e.place===1},

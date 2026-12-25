@@ -8,20 +8,22 @@ A.register({
   id:'quizboat',name:'Quiz Boat Race',tag:'Answer questions to row your boat. Pick boosts and race to the island!',
   blurb:'Four boats race to Treasure Island. Every right answer rows your boat forward, and a streak of right answers rows even further. A wrong answer makes you drop your oars for a moment. Every 4 right answers you choose a boost: bigger oars, a sail, a big wave, turbo and more.',
   how:['Answer with the arrow buttons (or tap an answer)','Every 4 right answers, pick a boost the same way','Streaks row further','Wrong answers make you wait a moment'],
-  pad:['left','up','down','right'],topdown:true,grid:true,fmt:s=>s+(s===1?' right answer':' right answers'),
+  pad:['left','up','down','right'],topdown:true,grid:true,online:true,netOpts:[],fmt:s=>s+(s===1?' right answer':' right answers'),
   cardBtns:A.quizCardBtns,opts:[...A.quizOpts()],
   thumb(c,w,h){c.fillStyle='#2a8a96';c.fillRect(0,0,w,h);c.fillStyle='#ecd59c';c.beginPath();c.ellipse(w+6,h/2,26,40,0,0,7);c.fill();c.fillStyle='#4f8a3e';c.beginPath();c.arc(w-6,h/2-14,9,0,7);c.fill();
     ['#ffc93c','#e8602c','#5b7fd1','#7b9e62'].forEach((col,i)=>{const x=20+i*14,y=12+i*18;c.fillStyle=col;c.beginPath();c.moveTo(x-12,y);c.lineTo(x+12,y);c.lineTo(x+8,y+6);c.lineTo(x-8,y+6);c.fill()})},
   create(env){A.tune(RIVALS);const lv=A.opt('quizLv');
     const mk=(name,look,col)=>({name,look,col,pos:0,target:0,power:40,sail:0,turbo:0,streak:0,smult:1,stop:0,right:0,best:0});
-    const me=mk('You',env.look,'#ffc93c'),cpus=RIVALS.map(r=>Object.assign(mk(r.name,r.look,r.boat),{ai:r,t:r.think})),all=[me,...cpus];
+    const net=A.net&&A.net.game==='quizboat'?A.net:null;
+    // Online: just you and your friend. Each of you answers on your own screen and the boats are shared.
+    const me=mk('You',env.look,'#ffc93c'),cpus=net?[mk(net.friendName,net.friendLook||A.P2LOOK,'#ff5ad8')]:RIVALS.map(r=>Object.assign(mk(r.name,r.look,r.boat),{ai:r,t:r.think})),all=[me,...cpus],friend=net?cpus[0]:null;
     let Q=A.quizMake(lv),fb=null,prev={},rects=null,done=false,pops=[],answered=0,choose=null,pre=1,splash=[];
     function row(p,ok){if(!ok){p.streak=0;p.stop=1.2;return 0}p.streak++;p.right++;p.best=Math.max(p.best,p.streak);let d=p.power*(1+Math.min(1,p.streak*.08*p.smult));if(p.turbo>0){d*=2;p.turbo--}p.target+=d;return Math.round(d)}
-    function boost(p,id){const lead=[...cpus].filter(c=>c!==p).sort((a,b)=>b.pos-a.pos)[0];
+    function boost(p,id){if(net&&p===me&&(id==='wave'||id==='anchor'))net.send({g:{fx:id}});const lead=[...cpus].filter(c=>c!==p).sort((a,b)=>b.pos-a.pos)[0];
       if(id==='oars')p.power*=1.3;else if(id==='sail')p.sail+=4;else if(id==='turbo')p.turbo+=3;else if(id==='streak')p.smult*=2;
       else if(id==='wave'){for(const q of all)if(q!==p){q.target=Math.max(0,q.target-60);q.pos=Math.max(0,q.pos-60)}if(p===me)pops.push({txt:'Big wave!',t:0,c:'#bfe9ee'})}
       else if(id==='anchor'){const tg=p===me?lead:me;if(tg){tg.stop=6;if(p===me)pops.push({txt:tg.name+' is anchored!',t:0,c:'#bfe9ee'})}}}
-    function finish(){if(done)return;done=true;const order=[...all].sort((a,b)=>b.pos-a.pos),place=order.indexOf(me)+1;
+    function finish(fromFriend){if(done)return;done=true;if(net&&!fromFriend&&me.pos>=DIST)net.send({g:{won:1}});if(fromFriend)friend.pos=Math.max(friend.pos,DIST,me.pos+1);const order=[...all].sort((a,b)=>b.pos-a.pos),place=order.indexOf(me)+1;
       env.finish({place,score:me.right,big:place===1?'First to the island!':['1st','2nd','3rd','4th'][place-1]+' place',title:place===1?'Treasure Island champion!':'Good race!',
         extra:`<ol class="stand">${order.map((c,i)=>`<li class="${c===me?'me':''}"><span>${i+1}. ${c.name}</span><span>${Math.round(Math.min(DIST,c.pos))} m</span></li>`).join('')}</ol>`,
         lines:[`Right answers: ${me.right} of ${answered}`,`Best streak: ${me.best}`],gold:me.right*2+[45,25,12,5][place-1],delay:1000})}
@@ -31,12 +33,14 @@ A.register({
       get dbg(){return{me,cpus,get Q(){return Q},get fb(){return fb},get choose(){return choose},answer:i=>pick(i),pickBoost:i=>{if(choose){boost(me,choose.pool[i].id);choose=null}}}},
       update(dt){pops=pops.filter(p=>(p.t+=dt)<1);splash=splash.filter(s=>(s.t+=dt)<.6);
         const k=env.keys;env.pressed();if(done){prev={...k};return}if(pre>0){pre-=dt;prev={...k};env.taps.length=0;return}
-        for(const p of all){if(p.stop>0)p.stop-=dt;else p.target+=p.sail*dt;const before=p.pos;p.pos+=(p.target-p.pos)*Math.min(1,3*dt);if(p.pos-before>.6&&Math.random()<.3)splash.push({p,t:0})}
-        for(const c of cpus){if(c.stop>0)continue;c.t-=dt;if(c.t<=0){c.t=c.ai.think*(.7+Math.random()*.6);row(c,Math.random()>c.ai.err);if(c.right&&c.right%4===0&&c.streak>0&&!c.gotB){c.gotB=1;boost(c,['oars','sail','turbo','wave','anchor'][Math.random()*5|0])}if(c.right%4)c.gotB=0}}
+        if(net){for(const m of A.netPeer('quizboat',dt,me,friend,['pos','target','stop','sail','right','streak','turbo']))if(m.fx)boost(friend,m.fx);else if(m.won){finish(true);return}
+          if(net.gone){pops.push({txt:'Your friend left',t:0,c:'#ff8fb1'});finish();return}}
+        for(const p of all){if(p===friend)continue;if(p.stop>0)p.stop-=dt;else p.target+=p.sail*dt;const before=p.pos;p.pos+=(p.target-p.pos)*Math.min(1,3*dt);if(p.pos-before>.6&&Math.random()<.3)splash.push({p,t:0})}
+        for(const c of cpus){if(!c.ai||c.stop>0)continue;c.t-=dt;if(c.t<=0){c.t=c.ai.think*(.7+Math.random()*.6);row(c,Math.random()>c.ai.err);if(c.right&&c.right%4===0&&c.streak>0&&!c.gotB){c.gotB=1;boost(c,['oars','sail','turbo','wave','anchor'][Math.random()*5|0])}if(c.right%4)c.gotB=0}}
         if(choose){const i=A.quizInput(env,prev,rects);if(i>=0){boost(me,choose.pool[i].id);pops.push({txt:choose.pool[i].name+'!',t:0,c:'#ffe48a'});choose=null}}
         else if(fb){fb.t-=dt;if(fb.t<=0){fb=null;Q=A.quizMake(lv)}env.taps.length=0}
         else if(me.stop<=0){const i=A.quizInput(env,prev,rects);if(i>=0)pick(i)}else env.taps.length=0;
-        prev={...k};if(all.some(p=>p.pos>=DIST))finish()},
+        prev={...k};if(net?me.pos>=DIST:all.some(p=>p.pos>=DIST))finish()},
       hud(){return[['to go',Math.max(0,Math.round(DIST-me.pos))+' m'],['streak',String(me.streak)]]},
       draw(ctx,vh){const tt=performance.now()/1000,top=210;
         ctx.fillStyle='#2a8a96';ctx.fillRect(0,0,W,top);ctx.fillStyle='#bfe9ee44';for(let i=0;i<30;i++)ctx.fillRect((i*53+tt*25)%W,(i*37)%top,10,2);

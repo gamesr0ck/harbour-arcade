@@ -25,12 +25,16 @@ A.register({
   id:'quiztag',name:'Quiz Tag',tag:'Tag! Answer questions to power up, then run (or chase)',
   blurb:'One player is IT. Bump someone to pass it on, and you can\'t tag back until you\'ve moved apart. Open the questions to earn power-ups (more speed, dashes, a tag shield or freezing whoever is IT), but you stand still while you answer! Whoever spends the least time as IT wins.',
   how:['Move with the arrows. Bump someone to pass IT','❓ opens the questions (you stand still!). Every 3 right answers, pick a power-up','Jump button = dash (if you have dashes)','The least time spent IT wins'],
-  pad:['left','up','down','right','jump','pet'],petLabel:'❓ Questions',jumpLabel:'💨 Dash',topdown:true,grid:true,twoP:true,fmt:s=>s+' s free',
+  pad:['left','up','down','right','jump','pet'],petLabel:'❓ Questions',jumpLabel:'💨 Dash',topdown:true,grid:true,twoP:true,online:true,netOpts:[],fmt:s=>s+' s free',
   cardBtns:A.quizCardBtns,opts:[...A.quizOpts()],
   thumb(c,w,h){c.fillStyle='#8fce7a';c.fillRect(0,0,w,h);c.fillStyle='#ff4d6d';c.beginPath();c.arc(w*.35,h*.55,11,0,7);c.fill();c.fillStyle='#ffc93c';c.beginPath();c.arc(w*.65,h*.45,11,0,7);c.fill();c.fillStyle='#fff';c.font='800 11px sans-serif';c.fillText('IT',w*.35-7,h*.55+4);c.font='16px sans-serif';c.fillText('❓',w-26,22)},
   create(env){A.tune(TAGR);const lv=A.opt('quizLv'),TIME=90;
     const mk=(name,look,col)=>({name,look,col,x:0,y:0,sp:1,dash:1,dt:0,shield:0,frozen:0,free:0,right:0,lock:null});
-    const me=mk('You',env.look,'#ffc93c'),cpus=TAGR.map(r=>Object.assign(mk(r.name,r.look,r.look.body),{ai:r,think:r.think*(.6+Math.random()*.6),ans:0}));const p2=env.two?Object.assign(mk('Player 2',A.P2LOOK,'#7fd3ff'),{dash:2}):null;if(p2)cpus.shift();const all=p2?[me,p2,...cpus]:[me,...cpus];
+    // Online: the host runs the game; the friend is player 2. Each player answers questions on their own screen and sends the power-ups they pick.
+    const qn=A.net&&A.net.game==='quiztag'?A.net:null,qg=qn&&qn.role==='guest';let snapT=0,sendT=0,atkN=0,sentAtk=0;
+    let me=mk('You',env.look,'#ffc93c');const cpus=TAGR.map(r=>Object.assign(mk(r.name,r.look,r.look.body),{ai:r,think:r.think*(.6+Math.random()*.6),ans:0}));
+    const p2=env.two||qn?Object.assign(mk(qn?qn.friendName:'Player 2',qn?qn.friendLook||A.P2LOOK:A.P2LOOK,qn?'#ff5ad8':'#7fd3ff'),{dash:qn?1:2}):null;if(p2)cpus.shift();const all=p2?[me,p2,...cpus]:[me,...cpus];
+    if(qg){const h=all[0];h.name=qn.friendName;h.look=qn.friendLook||A.P2LOOK;h.col='#ff5ad8';p2.name='You';p2.look=env.look;p2.col='#ffc93c';me=p2}
     let it=null,t=0,time=TIME,quiz=false,choose=null,qb=QB(env,lv),prev={},crect=null,done=false,pops=[],parts=[],pre=1.2,H=env.viewH;
     const ROCKS=[[.3,.3,26],[.7,.35,22],[.5,.6,30],[.22,.75,20],[.8,.72,24]];
     const place=()=>{H=env.viewH;const sp=[[.15,.15],[.85,.15],[.15,.9],[.85,.9]];all.forEach((p,i)=>{p.x=W*sp[i][0];p.y=H*sp[i][1]})};place();
@@ -40,16 +44,27 @@ A.register({
       p.x=A.clamp(p.x,R,W-R);p.y=A.clamp(p.y,R+30,H-R);for(const [rx,ry,rr] of ROCKS){const cx=rx*W,cy=ry*H,d=Math.hypot(p.x-cx,p.y-cy),m=rr+R;if(d<m&&d>0){p.x=cx+(p.x-cx)/d*m;p.y=cy+(p.y-cy)/d*m}}}
     function boost(p,id){if(id==='speed')p.sp*=1.15;else if(id==='dash')p.dash+=2;else if(id==='shield')p.shield=8;else if(id==='freeze'){if(it&&it!==p)it.frozen=4}
       if(p===me)pops.push({txt:TAGB.find(b=>b.id===id).name+'!',t:0})}
-    function end(){if(done)return;done=true;const order=[...all].sort((a,b)=>b.free-a.free),pl=order.indexOf(me)+1;
+    function end(){if(done)return;done=true;if(qn&&!qg)qn.send({fin:{end:1}});const order=[...all].sort((a,b)=>b.free-a.free),pl=order.indexOf(me)+1;
       env.finish({place:pl,score:Math.round(me.free),big:pl===1?'Tag champion!':['1st','2nd','3rd','4th'][pl-1]+' place',title:pl===1?'You win Quiz Tag!':'Good game!',
         extra:`<ol class="stand">${order.map((c,i)=>`<li class="${c===me?'me':''}"><span>${i+1}. ${c.name}</span><span>${Math.round(c.free)} s free</span></li>`).join('')}</ol>`,
         lines:[`Right answers: ${me.right}`],gold:me.right*2+[45,25,12,5][pl-1],delay:900})}
     function answered(ok){if(ok){me.right++;if(me.right%3===0){const pool=[...TAGB].sort(()=>Math.random()-.5);choose=pool}}else pops.push({txt:'Oops!',t:0,c:'#ff8fb1'});A.sfx(ok?'coin':'hit')}
     const clearHits=()=>{for(const k of ['up','down','left','right','jump','pet'])env.hit(k);env.taps.length=0};
+    const r1=v=>Math.round(v*10)/10;
+    function gStep(dt){t+=dt;pops=pops.filter(p=>(p.t+=dt)<1);parts=A.stepParts(parts,dt,120);
+      if(env.hit('pet')){quiz=!quiz;choose=null;clearHits()}
+      if(quiz){if(choose){const i=pickIn(env,prev,crect);if(i>=0){qn.send({g:{fx:choose[i].id}});pops.push({txt:choose[i].name+'!',t:0});choose=null}}else qb.step(dt,answered)}
+      else if(env.hit('jump'))atkN++;
+      const k=quiz?{}:env.keys;sendT-=dt;if(sendT<=0||atkN!==sentAtk){sendT=1/30;sentAtk=atkN;qn.send({in:{l:k.left?1:0,r:k.right?1:0,u:k.up?1:0,d:k.down?1:0,atk:atkN}})}
+      const S0=qn.snap;if(S0){qn.snap=null;const sy=H/S0.H;time=S0.time;pre=S0.pre;S0.P.forEach((v,i)=>{const p=all[i];if(!p)return;let d2,a2;[p.x,p.y,p.shield,p.frozen,p.free,d2,a2,p.dash]=v;p.y*=sy;p.dt=d2?.1:0;p.ans=a2?1:0});
+        const ni=all[S0.it]||null;if(ni&&ni!==it&&pre<=0){A.puff(parts,ni.x,ni.y,12,'#ff4d6d',120);A.sfx('hit');pops.push({txt:(ni===me?'You are':ni.name+' is')+' IT!',t:0,c:'#ff8fb1'});if(ni===me)quiz=false}it=ni}
+      if(qn.fin||qn.gone)end();prev={...env.keys}}
     return{
       get dbg(){return{me,cpus,get it(){return it},get quiz(){return quiz},get choose(){return choose},get Q(){return qb.Q},open:()=>{quiz=true;clearHits()},close:()=>{quiz=false},
         answer:i=>{const ok=qb.answer(i);if(ok!=null)answered(ok)},pick:i=>{if(choose){boost(me,choose[i].id);choose=null}}}},
-      update(dt){t+=dt;pops=pops.filter(p=>(p.t+=dt)<1);parts=A.stepParts(parts,dt,120);if(done)return;if(H!==env.viewH)H=env.viewH;
+      update(dt){if(qg){if(!done)gStep(dt);return}
+        if(qn&&!done){snapT-=dt;if(snapT<=0){snapT=1/30;qn.send({s:{H,time:r1(time),pre:r1(pre),it:all.indexOf(it),P:all.map(p=>[r1(p.x),r1(p.y),r1(p.shield),r1(p.frozen),r1(p.free),p.dt>0?1:0,p.ans>0?1:0,p.dash])}})}if(qn.gone){end();return}}
+        t+=dt;pops=pops.filter(p=>(p.t+=dt)<1);parts=A.stepParts(parts,dt,120);if(done)return;if(H!==env.viewH)H=env.viewH;
         if(pre>0){pre-=dt;env.taps.length=0;return}
         time-=dt;if(time<=0){end();return}
         for(const p of all){if(p!==it)p.free+=dt;p.shield=Math.max(0,p.shield-dt);p.frozen=Math.max(0,p.frozen-dt);p.dt=Math.max(0,p.dt-dt)}
@@ -57,7 +72,8 @@ A.register({
         if(env.hit('pet')){quiz=!quiz;choose=null;clearHits()}
         if(quiz){if(choose){const i=pickIn(env,prev,crect);if(i>=0){boost(me,choose[i].id);choose=null}}else qb.step(dt,answered)}
         else{const k=env.keys;move(me,(k.right?1:0)-(k.left?1:0),(k.down?1:0)-(k.up?1:0),dt);if(env.hit('jump')&&me.dash>0&&me.dt<=0){me.dash--;me.dt=.35;A.puff(parts,me.x,me.y,8,'#fff',80)}}
-        if(p2){const k2=env.keys2;move(p2,(k2.right?1:0)-(k2.left?1:0),(k2.down?1:0)-(k2.up?1:0),dt);if(env.pressed2()&&p2.dash>0&&p2.dt<=0){p2.dash--;p2.dt=.35;A.puff(parts,p2.x,p2.y,8,'#fff',80)}}
+        if(p2){let k2=env.keys2,j2;if(qn){const I=qn.in||{};k2={left:I.l,right:I.r,up:I.u,down:I.d};j2=qn.atk>0;qn.atk=0;for(const m of qn.q.splice(0))if(m.fx)boost(p2,m.fx)}else j2=env.pressed2();
+          move(p2,(k2.right?1:0)-(k2.left?1:0),(k2.down?1:0)-(k2.up?1:0),dt);if(j2&&p2.dash>0&&p2.dt<=0){p2.dash--;p2.dt=.35;A.puff(parts,p2.x,p2.y,8,'#fff',80)}}
         // cpus
         for(const c of cpus){if(c.ans>0){c.ans-=dt;if(c.ans<=0&&Math.random()>c.ai.err){c.right++;if(c.right%3===0)boost(c,c===it?['speed','freeze','dash'][Math.random()*3|0]:['speed','shield','dash'][Math.random()*3|0])}continue}
           c.think-=dt;if(c.think<=0&&(c!==it||Math.random()<.5)){c.think=c.ai.think*(1+Math.random());if(Math.hypot((it||me).x-c.x,(it||me).y-c.y)>140||c===it){c.ans=1.2;continue}}
@@ -97,16 +113,18 @@ A.register({
   id:'lavarise',name:'Lava Rise',tag:'The floor is lava! Answer questions to stack blocks higher',
   blurb:'Lava is rising! Every right answer stacks a block on your tower so you climb above it. A wrong answer costs you time. Every 4 right answers pick a boost: double blocks, cool the lava, steal blocks from the leader or a super stack. If the lava catches you, you\'re out. Be the last one standing!',
   how:['Answer with the arrow buttons (or tap)','Every right answer = 1 block higher','Every 4 right answers, pick a boost','Stay above the lava. Last one standing wins'],
-  pad:['left','up','down','right'],topdown:true,grid:true,fmt:s=>s+' blocks',
+  pad:['left','up','down','right'],topdown:true,grid:true,online:true,netOpts:[],fmt:s=>s+' blocks',
   cardBtns:A.quizCardBtns,opts:[...A.quizOpts()],
   thumb(c,w,h){c.fillStyle='#3a1a2a';c.fillRect(0,0,w,h);for(let i=0;i<4;i++){const n=2+((i*3)%4);for(let j=0;j<n;j++){c.fillStyle=['#ffc93c','#e8602c','#5b7fd1','#7b9e62'][i];c.fillRect(14+i*26,h-18-j*10,18,9)}}c.fillStyle='#ff6a1f';c.fillRect(0,h-14,w,14)},
   create(env){A.tune(LAVR);const lv=A.opt('quizLv');
     const mk=(name,look,col)=>({name,look,col,h:3,dbl:0,out:0,right:0,best:0,streak:0,vis:3});
-    const me=mk('You',env.look,'#ffc93c'),cpus=LAVR.map(r=>Object.assign(mk(r.name,r.look,r.look.body),{ai:r,t:r.think})),all=[me,...cpus];
+    const lnet=A.net&&A.net.game==='lavarise'?A.net:null;
+    // Online: just you and your friend, each answering on your own screen; towers are shared and boosts reach the other screen.
+    const me=mk('You',env.look,'#ffc93c'),cpus=lnet?[mk(lnet.friendName,lnet.friendLook||A.P2LOOK,'#ff5ad8')]:LAVR.map(r=>Object.assign(mk(r.name,r.look,r.look.body),{ai:r,t:r.think})),all=[me,...cpus],lf=lnet?cpus[0]:null;
     let lava=0,cool=0,t=0,qb=QB(env,lv),choose=null,prev={},crect=null,done=false,pops=[],parts=[],pre=1.2,outs=[],wait=0;
     const rate=()=>1/(4.5-Math.min(3.6,t/30));
     function add(p,n){p.h+=n*(p.dbl>0?2:1);if(p.dbl>0)p.dbl--}
-    function boost(p,id){if(id==='double')p.dbl+=4;else if(id==='cool')cool=6;else if(id==='jump')p.h+=3;else if(id==='steal'){const lead=all.filter(q=>q!==p&&!q.out).sort((a,b)=>b.h-a.h)[0];if(lead){const k=Math.min(2,Math.max(0,Math.floor(lead.h-lava-1)));lead.h-=k;p.h+=k}}
+    function boost(p,id){if(lnet&&p===me&&(id==='cool'||id==='steal'))lnet.send({g:{fx:id}});if(id==='double')p.dbl+=4;else if(id==='cool')cool=6;else if(id==='jump')p.h+=3;else if(id==='steal'){const lead=all.filter(q=>q!==p&&!q.out).sort((a,b)=>b.h-a.h)[0];if(lead){const k=Math.min(2,Math.max(0,Math.floor(lead.h-lava-1)));lead.h-=k;p.h+=k}}
       if(p===me)pops.push({txt:LAVB.find(b=>b.id===id).name+'!',t:0})}
     function answered(ok){if(ok){me.right++;me.streak++;me.best=Math.max(me.best,me.streak);add(me,1);A.sfx('coin');if(me.right%4===0)choose=[...LAVB].sort(()=>Math.random()-.5)}else{me.streak=0;wait=1;A.sfx('hit');pops.push({txt:'Wrong! Wait...',t:0,c:'#ff8fb1'})}}
     function end(){if(done)return;done=true;const alive=all.filter(p=>!p.out).sort((a,b)=>b.h-a.h),order=[...alive,...[...outs].reverse()],pl=order.indexOf(me)+1;
@@ -117,9 +135,10 @@ A.register({
       get dbg(){return{me,cpus,get lava(){return lava},get Q(){return qb.Q},get choose(){return choose},answer:i=>{const ok=qb.answer(i);if(ok!=null)answered(ok)},pick:i=>{if(choose){boost(me,choose[i].id);choose=null}}}},
       update(dt){t+=dt;pops=pops.filter(p=>(p.t+=dt)<1);parts=A.stepParts(parts,dt,120);if(done)return;if(pre>0){pre-=dt;env.taps.length=0;return}
         if(cool>0)cool-=dt;else lava+=rate()*dt;
-        for(const c of cpus){if(c.out)continue;c.t-=dt;if(c.t<=0){c.t=c.ai.think*(.7+Math.random()*.6);if(Math.random()>c.ai.err){c.right++;add(c,1);if(c.right%4===0)boost(c,['double','jump','steal','cool'][Math.random()*4|0])}else c.t+=1}}
+        if(lnet){for(const m of A.netPeer('lavarise',dt,me,lf,['h','out','right','dbl']))if(m.fx)boost(lf,m.fx);if(lnet.gone&&!lf.out){lf.out=1;outs.push(lf);pops.push({txt:'Your friend left',t:0,c:'#ff8fb1'})}}
+        for(const c of cpus){if(c.out||!c.ai)continue;c.t-=dt;if(c.t<=0){c.t=c.ai.think*(.7+Math.random()*.6);if(Math.random()>c.ai.err){c.right++;add(c,1);if(c.right%4===0)boost(c,['double','jump','steal','cool'][Math.random()*4|0])}else c.t+=1}}
         if(!me.out){if(choose){const i=pickIn(env,prev,crect);if(i>=0){boost(me,choose[i].id);choose=null}}else if(wait>0){wait-=dt;env.taps.length=0;qb.step(dt,()=>{})}else qb.step(dt,answered)}
-        for(const p of all){p.vis+=(p.h-p.vis)*Math.min(1,8*dt);if(!p.out&&lava>=p.h){p.out=1;outs.push(p);A.puff(parts,0,0,1,'#000',1);pops.push({txt:(p===me?'You are':p.name+' is')+' out!',t:0,c:'#ff8f5a'});A.sfx(p===me?'lose':'splash')}}
+        for(const p of all){p.vis+=(p.h-p.vis)*Math.min(1,8*dt);if(p===lf&&p.out&&!outs.includes(p)){outs.push(p);pops.push({txt:p.name+' is out!',t:0,c:'#ff8f5a'});A.sfx('splash')}if(p!==lf&&!p.out&&lava>=p.h){p.out=1;outs.push(p);A.puff(parts,0,0,1,'#000',1);pops.push({txt:(p===me?'You are':p.name+' is')+' out!',t:0,c:'#ff8f5a'});A.sfx(p===me?'lose':'splash')}}
         const alive=all.filter(p=>!p.out);if(me.out||alive.length<=1)end();prev={...env.keys}},
       hud(){return[['height',Math.floor(me.h)+''],['lava',Math.floor(lava)+'']]},
       draw(ctx,vh){const top=vh*.46,bs=Math.min(22,top/14),base=Math.max(0,lava-3),y0=top-10,Y=hh=>y0-(hh-base)*bs;
@@ -248,12 +267,16 @@ A.register({
   id:'knockdock',name:'Knock Dock',tag:'Bump rivals off a shrinking dock! Answer questions for power-ups',
   blurb:'Four players on a round dock in the sea. Run at a rival and push them into the water to score a knockout. Open the questions to earn power-ups like a mega push, heavy boots, fast feet and a bubble shield, but you stand still while you answer! The dock shrinks as time runs out. Most knockouts in 2 minutes wins.',
   how:['Move with the arrows','Jump button = PUSH the closest rival','❓ opens the questions. Every 2 right answers, pick a power-up','Knock rivals into the sea. Don\'t fall in yourself!'],
-  pad:['left','up','down','right','jump','pet'],jumpLabel:'💥 Push',petLabel:'❓ Questions',topdown:true,grid:true,twoP:true,fmt:s=>s+' KOs',
+  pad:['left','up','down','right','jump','pet'],jumpLabel:'💥 Push',petLabel:'❓ Questions',topdown:true,grid:true,twoP:true,online:true,netOpts:[],fmt:s=>s+' KOs',
   cardBtns:A.quizCardBtns,opts:[...A.quizOpts()],
   thumb(c,w,h){c.fillStyle='#2a8ab0';c.fillRect(0,0,w,h);c.fillStyle='#b88a5a';c.beginPath();c.ellipse(w/2,h/2,w*.36,h*.36,0,0,7);c.fill();c.fillStyle='#ffc93c';c.beginPath();c.arc(w*.45,h*.5,8,0,7);c.fill();c.fillStyle='#e8602c';c.beginPath();c.arc(w*.85,h*.5,8,0,7);c.fill();c.fillStyle='#fff';c.font='14px sans-serif';c.fillText('💥',w*.6,h*.45)},
   create(env){A.tune(KNR);const lv=A.opt('quizLv'),TIME=120;
     const mk=(name,look,col)=>({name,look,col,x:0,y:0,vx:0,vy:0,face:0,pow:1,heavy:1,sp:1,shield:0,cd:0,out:0,ko:0,falls:0,last:null,lastT:0,right:0,swing:0});
-    const me=mk('You',env.look,'#ffc93c'),cpus=KNR.map(r=>Object.assign(mk(r.name,r.look,r.look.body),{ai:r,think:r.think*(.5+Math.random()),ans:0}));const p2=env.two?mk('Player 2',A.P2LOOK,'#7fd3ff'):null;if(p2)cpus.shift();const all=p2?[me,p2,...cpus]:[me,...cpus];
+    // Online: like Quiz Tag, the host runs the dock and the friend is player 2.
+    const kn=A.net&&A.net.game==='knockdock'?A.net:null,kg=kn&&kn.role==='guest';let snapT=0,sendT=0,atkN=0,sentAtk=0;
+    let me=mk('You',env.look,'#ffc93c');const cpus=KNR.map(r=>Object.assign(mk(r.name,r.look,r.look.body),{ai:r,think:r.think*(.5+Math.random()),ans:0}));
+    const p2=env.two||kn?mk(kn?kn.friendName:'Player 2',kn?kn.friendLook||A.P2LOOK:A.P2LOOK,kn?'#ff5ad8':'#7fd3ff'):null;if(p2)cpus.shift();const all=p2?[me,p2,...cpus]:[me,...cpus];
+    if(kg){const h=all[0];h.name=kn.friendName;h.look=kn.friendLook||A.P2LOOK;h.col='#ff5ad8';p2.name='You';p2.look=env.look;p2.col='#ffc93c';me=p2}
     let t=0,time=TIME,quiz=false,choose=null,qb=QB(env,lv),prev={},crect=null,done=false,pops=[],parts=[],pre=1.2;
     const C=()=>({x:W/2,y:env.viewH*.4}),RAD=()=>Math.max(105,175-(TIME-time)*.6);
     const spawn=(p,i)=>{const c=C(),a=i*Math.PI/2+Math.PI/4;p.x=c.x+Math.cos(a)*RAD()*.5;p.y=c.y+Math.sin(a)*RAD()*.5;p.vx=p.vy=0;p.out=0;p.shield=Math.max(p.shield,1.5)};all.forEach(spawn);
@@ -262,14 +285,26 @@ A.register({
       if(tg&&Math.hypot(tg.x-p.x,tg.y-p.y)<46){if(tg.shield>0){pops.push({txt:'Blocked!',t:0,c:'#7fd3ff'});return}const d=Math.hypot(tg.x-p.x,tg.y-p.y)||1,f=330*p.pow/tg.heavy;tg.vx+=(tg.x-p.x)/d*f;tg.vy+=(tg.y-p.y)/d*f;tg.last=p;tg.lastT=3;A.puff(parts,(tg.x+p.x)/2,(tg.y+p.y)/2,10,'#ffe48a',140);A.sfx('hit')}}
     function answered(ok){if(ok){me.right++;A.sfx('coin');if(me.right%2===0)choose=[...KNB].sort(()=>Math.random()-.5)}else{A.sfx('hit');pops.push({txt:'Oops!',t:0,c:'#ff8fb1'})}}
     const clearHits=()=>{for(const k of ['up','down','left','right','jump','pet'])env.hit(k);env.taps.length=0};
-    function end(){if(done)return;done=true;const order=[...all].sort((a,b)=>b.ko-a.ko||a.falls-b.falls),pl=order.indexOf(me)+1;
+    function end(){if(done)return;done=true;if(kn&&!kg)kn.send({fin:{end:1}});const order=[...all].sort((a,b)=>b.ko-a.ko||a.falls-b.falls),pl=order.indexOf(me)+1;
       env.finish({place:pl,score:me.ko,big:pl===1?'Dock champion!':['1st','2nd','3rd','4th'][pl-1]+' place',title:pl===1?'You win Knock Dock!':'Good brawl!',
         extra:`<ol class="stand">${order.map((c,i)=>`<li class="${c===me?'me':''}"><span>${i+1}. ${c.name}</span><span>${c.ko} KOs · ${c.falls} falls</span></li>`).join('')}</ol>`,
         lines:[`Right answers: ${me.right}`],gold:me.right*2+me.ko*4+[45,25,12,5][pl-1],delay:900})}
+    const r1=v=>Math.round(v*10)/10;
+    function gStep(dt){t+=dt;pops=pops.filter(p=>(p.t+=dt)<1);parts=A.stepParts(parts,dt,150);
+      if(env.hit('pet')){quiz=!quiz;choose=null;clearHits()}
+      if(quiz){if(choose){const i=pickIn(env,prev,crect);if(i>=0){kn.send({g:{fx:choose[i].id}});pops.push({txt:choose[i].name+'!',t:0});choose=null}}else qb.step(dt,answered)}
+      else if(env.hit('jump'))atkN++;
+      const k=quiz?{}:env.keys;sendT-=dt;if(sendT<=0||atkN!==sentAtk){sendT=1/30;sentAtk=atkN;kn.send({in:{l:k.left?1:0,r:k.right?1:0,u:k.up?1:0,d:k.down?1:0,atk:atkN}})}
+      const S0=kn.snap;if(S0){kn.snap=null;const c=C();time=S0.time;pre=S0.pre;S0.P.forEach((v,i)=>{const p=all[i];if(!p)return;const wasOut=p.out,f0=p.falls;let a2,li;[p.x,p.y,p.out,p.ko,p.falls,p.shield,p.swing,a2,li]=v;p.x+=c.x;p.y+=c.y;p.ans=a2?1:0;
+          if(p.falls>f0&&!wasOut){A.puff(parts,p.x,p.y,16,'#bfe9ff',150);A.sfx('splash');const by=all[li];pops.push({txt:by?by.name+' knocked out '+(p===me?'you':p.name)+'!':(p===me?'You':p.name)+' fell in!',t:0,c:by===me?'#ffe48a':'#bfe9ff'});if(p===me)quiz=false}
+          if(p.swing>.15&&!p.sw0)A.sfx('hit');p.sw0=p.swing>.15})}
+      if(kn.fin||kn.gone)end();prev={...env.keys}}
     return{
       get dbg(){return{me,cpus,get quiz(){return quiz},get choose(){return choose},get Q(){return qb.Q},open:()=>{quiz=true;clearHits()},close:()=>{quiz=false},push:()=>push(me),
         answer:i=>{const ok=qb.answer(i);if(ok!=null)answered(ok)},pick:i=>{if(choose){boost(me,choose[i].id);choose=null}},R:RAD,C}},
-      update(dt){t+=dt;pops=pops.filter(p=>(p.t+=dt)<1);parts=A.stepParts(parts,dt,150);if(done)return;if(pre>0){pre-=dt;env.taps.length=0;return}
+      update(dt){if(kg){if(!done)gStep(dt);return}
+        if(kn&&!done){snapT-=dt;if(snapT<=0){snapT=1/30;const c0=C();kn.send({s:{time:r1(time),pre:r1(pre),P:all.map(p=>[r1(p.x-c0.x),r1(p.y-c0.y),r1(p.out),p.ko,p.falls,r1(p.shield),r1(p.swing),p.ans>0?1:0,p.out&&p.fby!=null?p.fby:-1])}})}if(kn.gone){end();return}}
+        t+=dt;pops=pops.filter(p=>(p.t+=dt)<1);parts=A.stepParts(parts,dt,150);if(done)return;if(pre>0){pre-=dt;env.taps.length=0;return}
         time-=dt;if(time<=0){end();return}const c=C(),R=RAD();
         for(const p of all){p.cd=Math.max(0,p.cd-dt);p.shield=Math.max(0,p.shield-dt);p.swing=Math.max(0,p.swing-dt);p.lastT=Math.max(0,p.lastT-dt);if(p.lastT<=0)p.last=null}
         if(env.hit('pet')){quiz=!quiz;choose=null;clearHits()}
@@ -277,7 +312,8 @@ A.register({
         if(quiz){if(choose){const i=pickIn(env,prev,crect);if(i>=0){boost(me,choose[i].id);choose=null}}else qb.step(dt,answered)}
         else{const k=env.keys;ax=(k.right?1:0)-(k.left?1:0);ay=(k.down?1:0)-(k.up?1:0);if(env.hit('jump'))push(me)}
         const acc=(p,x,y)=>{if(p.out)return;const l=Math.hypot(x,y);if(l){p.vx+=x/l*620*p.sp*dt;p.vy+=y/l*620*p.sp*dt}};acc(me,ax,ay);
-        if(p2&&!p2.out){const k2=env.keys2;acc(p2,(k2.right?1:0)-(k2.left?1:0),(k2.down?1:0)-(k2.up?1:0));if(env.pressed2())push(p2)}
+        if(p2&&kn){for(const m of kn.q.splice(0))if(m.fx)boost(p2,m.fx)}
+        if(p2&&!p2.out){let k2=env.keys2,j2;if(kn){const I=kn.in||{};k2={left:I.l,right:I.r,up:I.u,down:I.d};j2=kn.atk>0;kn.atk=0}else j2=env.pressed2();acc(p2,(k2.right?1:0)-(k2.left?1:0),(k2.down?1:0)-(k2.up?1:0));if(j2)push(p2)}
         for(const q of cpus){if(q.out)continue;if(q.ans>0){q.ans-=dt;if(q.ans<=0&&Math.random()>q.ai.err){q.right++;if(q.right%2===0)boost(q,KNB[Math.random()*4|0].id)}continue}
           q.think-=dt;if(q.think<=0){q.think=q.ai.think*(1+Math.random());q.ans=1.1;continue}
           const dc=Math.hypot(q.x-c.x,q.y-c.y);let tx,ty;
@@ -285,7 +321,7 @@ A.register({
           acc(q,(tx||0)*q.ai.pace,(ty||0)*q.ai.pace)}
         for(const p of all){if(p.out){p.out-=dt;if(p.out<=0){spawn(p,all.indexOf(p));p.out=0}continue}
           const fr=Math.pow(.04,dt);p.vx*=fr;p.vy*=fr;const mx=170*p.sp;const v=Math.hypot(p.vx,p.vy);if(v>mx&&p.lastT<=2.6){p.vx*=mx/v;p.vy*=mx/v}p.x+=p.vx*dt;p.y+=p.vy*dt;
-          if(Math.hypot(p.x-c.x,p.y-c.y)>R+4){p.out=2;p.falls++;A.puff(parts,p.x,p.y,16,'#bfe9ff',150);A.sfx('splash');if(p.last){p.last.ko++;pops.push({txt:p.last.name+' knocked out '+(p===me?'you':p.name)+'!',t:0,c:p.last===me?'#ffe48a':'#ff8fb1'})}else pops.push({txt:(p===me?'You':p.name)+' fell in!',t:0,c:'#bfe9ff'});if(p===me)quiz=false}}
+          if(Math.hypot(p.x-c.x,p.y-c.y)>R+4){p.out=2;p.falls++;p.fby=p.last?all.indexOf(p.last):null;A.puff(parts,p.x,p.y,16,'#bfe9ff',150);A.sfx('splash');if(p.last){p.last.ko++;pops.push({txt:p.last.name+' knocked out '+(p===me?'you':p.name)+'!',t:0,c:p.last===me?'#ffe48a':'#ff8fb1'})}else pops.push({txt:(p===me?'You':p.name)+' fell in!',t:0,c:'#bfe9ff'});if(p===me)quiz=false}}
         for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];if(a.out||b.out)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<26&&d>0){const o=(26-d)/2;a.x-=dx/d*o;a.y-=dy/d*o;b.x+=dx/d*o;b.y+=dy/d*o}}
         prev={...env.keys}},
       hud(){return[['time',fmtT(Math.max(0,time))],['KOs',String(me.ko)]]},

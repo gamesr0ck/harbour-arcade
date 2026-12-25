@@ -6,7 +6,7 @@ A.register({
   id:'pingpong',name:'Pier Ping Pong',tag:'Real table tennis on the pier: hit it over the net so it bounces on their side. First to 7.',
   blurb:'Stand at your end of the table and swing when the ball comes to you. It has to clear the net and bounce once on the other side. Swing early to hit it short, late to hit it long. Miss, hit the net or hit it off the table and your rival scores. First to 7 wins, and each win brings a tougher rival.',
   how:['Move with the arrow keys or A and D','Swing with Space or M when the ball is near you','Early swing = short shot, late swing = long shot','Serve by pressing Swing'],
-  pad:['left','right','jump'],jumpLabel:'Swing',powers:true,twoP:true,fmt:s=>s+(s===1?' point':' points'),
+  pad:['left','right','jump'],jumpLabel:'Swing',powers:true,twoP:true,online:'mirror',fmt:s=>s+(s===1?' point':' points'),
   thumb(c,w,h){c.fillStyle='#ffb07a';c.fillRect(0,0,w,h);c.fillStyle='#6b4a36';c.fillRect(0,h-14,w,14);c.fillStyle='#2a7f8f';c.fillRect(14,h-34,w-28,6);c.fillStyle='#f4f1e8';c.fillRect(14,h-34,w-28,1.5);c.fillRect(w/2-1,h-46,2,12);
     c.fillStyle='#4a3326';c.fillRect(20,h-28,3,14);c.fillRect(w-23,h-28,3,14);c.fillStyle='#fff';c.beginPath();c.arc(72,30,3.5,0,7);c.fill();c.strokeStyle='#fff8';c.setLineDash([2,3]);c.beginPath();c.moveTo(40,44);c.quadraticCurveTo(58,14,72,30);c.stroke();c.setLineDash([]);
     c.save();c.translate(12,h-14);A.drawAvatar(c,A.S.look,1,0,false);c.restore();c.save();c.translate(w-12,h-14);A.drawAvatar(c,RIVALS[1].look,-1,0,false);c.restore()},
@@ -40,6 +40,11 @@ A.register({
       if(reach){const timing=A.clamp((p.side?(p.x-B.x):(B.x-p.x))/38*.5+.5+(B.vy>0?.2:-.1),0,1);strike(p,timing)}}
     return{
       get dbg(){return{me,cpu,B,pts}},
+      // online: y is sent from the floor line
+      netGet(){const fy=y=>y-FL;return{P:A.netPack(P,fy,['ai','look','name','isMe','ctrl']),B:A.netPack(B,fy),pts,server,pre,pause,rally,best,pops:A.netPack(pops,fy)}},
+      netSet(s){const uy=v=>v+FL,l0=B.last,p0=pts[0]+pts[1];A.netUnpack(P,s.P,uy);A.netUnpack(B,s.B,uy);pts=s.pts;server=s.server;pre=s.pre;pause=s.pause;rally=s.rally;best=s.best;pops=A.netUnpack([],s.pops,uy);
+        if(B.last!==l0&&B.live)A.sfx('click');if(pts[0]+pts[1]>p0)A.sfx('coin')},
+      netTick(dt){parts=A.stepParts(parts,dt,300)},
       update(dt){
         parts=A.stepParts(parts,dt,300);pops=pops.filter(p=>(p.t+=dt)<1.1);
         if(pre>0){pre-=dt;env.pressed();env.pressed2();return}
