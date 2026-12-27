@@ -7,7 +7,7 @@ const UPS=[
   {id:'rate',name:'Fast loader',desc:l=>`${(6+l*.7).toFixed(1)} sailors a second`},
   {id:'pow',name:'Tough crew',desc:l=>`${l*8}% wear armour`},
   {id:'champ',name:'Champion',desc:l=>`${champHp(l)} strength`},
-  {id:'base',name:'Strong wall',desc:l=>`${5+l} hearts`}];
+  {id:'base',name:'Strong wall',desc:l=>`${3+l} hearts`}];
 const MAXUP=8,upCost=l=>Math.round(30*Math.pow(1.45,l)/5)*5;
 const champHp=l=>12+l*5;
 const CANNONS=[{name:'Classic',lv:1,off:[0],k:1},{name:'Twin',lv:5,off:[-13,13],k:.6},{name:'Triple',lv:10,off:[-24,0,24],k:.46}];
@@ -24,7 +24,7 @@ const LAY=[
   {g:[[60,.55,70,5],[180,.35,90,2],[300,.55,70,3]],w:[[120,.5,18,90],[240,.5,18,90]],t:[90,270]},
   {g:[[100,.3,100,2],[260,.3,100,2],[180,.62,90,4]],s:[[90,.5,20,30,1.4],[270,.5,20,30,-1.4]],b:[[180,.42,80]],t:[180]},
   {g:[[290,.28,90,3],[70,.6,90,3]],w:[[230,.46,190,18]],b:[[70,.36,80]],t:[180]},
-  {g:[[180,.36,70,5,120,1.5],[70,.64,80,2],[290,.64,80,2]],s:[[180,.54,24,0,1]],t:[80,280]}];
+  {g:[[180,.36,92,5,80,.9],[70,.64,80,2],[290,.64,80,2]],s:[[180,.54,24,0,1]],t:[80,280]}];
 const WORLDS=[
   {name:'Old Pier',a:'#b98a57',b:'#a87a49',line:'#7d5630',sea:'#2a7f9e',plank:1},
   {name:'Sandbar',a:'#ecd59b',b:'#e4c988',line:'#cfae69',sea:'#2fa3b5'},
@@ -33,11 +33,11 @@ const WORLDS=[
 const save=()=>{const S=A.S;if(!S.crew||typeof S.crew!=='object')S.crew={};const c=S.crew;c.v=1;c.lv=c.lv||1;c.up=Object.assign({rate:0,pow:0,champ:0,base:0},c.up);c.cn=c.cn|0;c.ch=c.ch|0;return c};
 // Everything about level n. Layouts repeat in a different order while the numbers grow, so there is always a next level.
 function level(n,hard){
-  const boss=n%5===0,count=n<3?1:n<9?2:3,m=[1,.75,1.35][hard],stages=[];
+  const boss=n%5===0,count=n<3?1:n<9?2:3,m=[1,.65,1.4][hard],stages=[],e=n<=15?2+n*.85:14.75+(n-15)*.45;// e: how tough it is; climbs fast at first, then slowly, so late levels stay beatable with upgrades
   for(let i=0;i<count;i++){const L=LAY[n<=3?(n-1+i)%3:(n*3+i*7)%LAY.length];
-    const hp=Math.round((85+n*20+i*20)*m/L.t.length);
-    stages.push({L,hp,flip:n>3&&(n+i)%2===1,boss:boss&&i===count-1?Math.round((60+n*10)*m):0,
-      every:Math.max(2.6,4.1-n*.05),wave:Math.round((5+n*1.05+i)*m),big:n>=3?Math.round((6+n*.7)*m):0})}
+    const hp=Math.round((110+e*34+i*30)*m/L.t.length);
+    stages.push({L,hp,flip:n>3&&(n+i)%2===1,boss:boss&&i===count-1?Math.round((90+e*20)*m):0,
+      every:Math.max(2.1,3.6-e*.07),wave:Math.round((8+e*1.7+i*2)*m),big:n>=2?Math.round((9+e*1.3)*m):0,fast:n>=2?Math.min(.35,.08+e*.012):0,shell:n>=4?Math.min(.5,.02+e*.02):0,mend:n>=6,trap:n>=3?Math.min(130,80+n*2):0})}
   return{n,boss,stages,world:WORLDS[Math.floor((n-1)/5)%WORLDS.length]}}
 
 // Crowds are drawn from small pre-drawn pictures, so hundreds of characters stay smooth.
@@ -52,13 +52,14 @@ const sailor=(col,f,armour)=>sprite('s'+col+f+(armour?1:0),22,28,c=>{const st=f?
   ell(c,0,-17,5,4.8,'#f3c79b');
   if(armour){c.fillStyle='#ffd34a';c.beginPath();c.arc(0,-18,5.4,Math.PI,0);c.fill();c.fillRect(-6,-18.6,12,1.8);c.fillStyle='#fff4c2';c.fillRect(-3,-21.5,2,2.5)}
   else{c.fillStyle='#fff';c.beginPath();c.roundRect(-5.4,-22,10.8,4.4,2);c.fill();c.fillStyle=col;c.fillRect(-5,-18.4,10,1.3)}});
-const crab=(f,kind)=>sprite('c'+kind+f,34,26,c=>{const st=f?1.5:-1.5,col=kind==='boss'?'#8d2f7a':kind==='big'?'#a92c3f':'#e2513a',dk=A.shade(col,-.3);
+const crab=(f,kind)=>sprite('c'+kind+f,34,26,c=>{const st=f?1.5:-1.5,col=kind==='boss'?'#8d2f7a':kind==='big'?'#a92c3f':kind==='run'?'#ff9a1f':kind==='shell'?'#5f7f9e':'#e2513a',dk=A.shade(col,-.3);
   ell(c,0,0,11,2.8,'#00000033');c.strokeStyle=dk;c.lineWidth=1.8;c.lineCap='round';c.beginPath();for(const s of[-1,1])for(let i=0;i<3;i++){c.moveTo(s*6,-5);c.lineTo(s*(9+i*1.4),-1+(i%2?st:-st)*.7-i)}c.stroke();
   for(const s of[-1,1]){c.lineWidth=2.4;c.beginPath();c.moveTo(s*7,-9);c.lineTo(s*11,-13);c.stroke();ell(c,s*12,-15.5,3.6,4,col);c.fillStyle=dk;c.beginPath();c.moveTo(s*12,-15);c.lineTo(s*12-1.6,-20.5);c.lineTo(s*12+1.6,-20.5);c.fill()}
   ell(c,0,-7.5,9,6.6,col);ell(c,-2,-10,4.6,2,'#ffffff44');
   for(const s of[-1,1]){c.fillStyle=dk;c.fillRect(s*3-.7,-16,1.4,4);ell(c,s*3,-16.5,2.3,2.4,'#fff');ell(c,s*3,-15.8,1.1,1.2,'#1b1b22')}
   c.strokeStyle='#1b1b22';c.lineWidth=1.1;c.beginPath();c.arc(0,-3.6,2.6,Math.PI*1.15,Math.PI*1.85);c.stroke();
-  if(kind!=='sm'){c.fillStyle=kind==='boss'?'#ffd34a':'#5a6470';c.beginPath();if(kind==='boss'){c.moveTo(-6,-17.5);c.lineTo(-6,-22.5);c.lineTo(-3,-19.8);c.lineTo(0,-22.8);c.lineTo(3,-19.8);c.lineTo(6,-22.5);c.lineTo(6,-17.5)}else c.arc(0,-12.6,5.4,Math.PI,0);c.fill()}});
+  if(kind==='shell'){c.fillStyle='#d9e2ea';c.beginPath();c.arc(0,-9.5,7,Math.PI,0);c.fill();c.strokeStyle='#8fa3b5';c.lineWidth=1;c.beginPath();for(const q of[-3.5,0,3.5]){c.moveTo(q*.4,-9.5);c.lineTo(q,-15.6)}c.stroke()}
+  if(kind==='big'||kind==='boss'){c.fillStyle=kind==='boss'?'#ffd34a':'#5a6470';c.beginPath();if(kind==='boss'){c.moveTo(-6,-17.5);c.lineTo(-6,-22.5);c.lineTo(-3,-19.8);c.lineTo(0,-22.8);c.lineTo(3,-19.8);c.lineTo(6,-22.5);c.lineTo(6,-17.5)}else c.arc(0,-12.6,5.4,Math.PI,0);c.fill()}});
 const champ=(ch,col,f)=>sprite('h'+ch+col+f,40,48,c=>{const st=f?2:-2;ell(c,0,0,13,3.6,'#00000040');
   if(ch===1){c.fillStyle='#4f7f9c';c.beginPath();c.moveTo(-12,-14);c.lineTo(-18,-8+st);c.lineTo(-10,-7);c.moveTo(12,-14);c.lineTo(18,-8-st);c.lineTo(10,-7);c.fill();
     c.fillStyle='#5f93b3';c.beginPath();c.moveTo(0,-43);c.quadraticCurveTo(18,-22,10,-2);c.lineTo(-10,-2);c.quadraticCurveTo(-18,-22,0,-43);c.fill();ell(c,0,-11,7.5,9,'#e6f1f6');
@@ -77,7 +78,7 @@ function label(c,txt,x,y,s,col='#fff'){font(c,s);c.textAlign='center';c.lineJoin
 A.register({
   id:'crew',name:'Crew Cannon',tag:'Multiply your crew through the gates and smash the crab fort!',
   blurb:'Fire a stream of little sailors up the pier. Every sailor who runs through a gate gets multiplied, so aim for the big numbers, build a huge crowd and flatten the crab fort. Beat a level to open the next one. There is a boss every 5 levels.',
-  how:['Hold Fire and move left and right, or drag on the board','Send your crew through the ×2, ×3 and ×5 gates','When the meter is full, press Champion (or let go of the board)','Don\'t let crabs reach your cannon: each one costs a heart'],
+  how:['Hold Fire and move left and right, or drag on the board','Send your crew through the ×2, ×3 and ×5 gates','When the meter is full, press Champion (or let go of the board)','Don\'t let crabs reach your cannon: each one costs a heart. Orange crabs run fast!','Red ÷2 gates take away half your crew, so go around them'],
   pad:['left','right','up','down','jump','pet'],jumpLabel:'Fire',petLabel:'Champion',topdown:true,grid:true,drag:true,fmt:s=>s>=1000?(s-1000)+' points':'level '+s,
   opts:[{key:'crewMove',label:'The battle moves',items:['Only while I press','All the time']},{key:'crewHard',label:'Difficulty',items:['Normal','Easy','Hard']}],
   thumb(c,w,h){c.fillStyle='#2a7f9e';c.fillRect(0,0,w,h);c.fillStyle='#b98a57';c.fillRect(10,0,w-20,h);c.fillStyle='#a87a49';for(let y=0;y<h;y+=16)c.fillRect(10,y,w-20,8);
@@ -90,23 +91,23 @@ A.register({
     const up=fair?{rate:3,pow:2,champ:2,base:0}:sv.up,cn=()=>fair?CANNONS[0]:CANNONS[sv.cn]||CANNONS[0],ci=()=>fair?0:sv.ch;
     let state=turns?'fight':'prep',lvN=turns?6:sv.lv,lv=level(lvN,hard),row=4,rects=[];
     let si=0,st,forts=[],gates=[],walls=[],saws=[],pads=[],mobs=[],foes=[],parts=[],pops=[];
-    let cx=W/2,fireT=0,meter=0,recoil=0,waveT=2,waveN=0,hearts=5,maxH=5,t=0,anim=0,grace=0,trans=0,done=false,sent=0,peak=0,smashed=0,held=false,bossOut=false,msg='',msgT=0,idle=0,bg=null,bgKey='',built=0,LEN=400,by=0;
+    let cx=W/2,fireT=0,meter=0,recoil=0,waveT=2,waveN=0,hearts=3,maxH=3,t=0,anim=0,grace=0,trans=0,done=false,sent=0,peak=0,smashed=0,held=false,bossOut=false,callT=2,msg='',msgT=0,idle=0,bg=null,bgKey='',built=0,LEN=400,by=0;
     const Y=d=>by-d;
     const measure=()=>{built=env.viewH;by=built-62;LEN=Math.max(200,by-88)};measure();
     function setup(i){si=i;st=lv.stages[i];const L=st.L,fx=x=>st.flip?W-x:x;
       forts=L.t.map(x=>({x:fx(x),hp:st.hp,max:st.hp,hurt:0,dead:0}));
-      gates=(L.g||[]).map(([x,f,w,m,a=0,s=1])=>({x0:fx(x),x:fx(x),f,w,m,a,s,pulse:0}));walls=(L.w||[]).map(([x,f,w,h])=>({x:fx(x),f,w,h}));
+      gates=(L.g||[]).map(([x,f,w,m,a=0,s=1])=>({x0:fx(x),x:fx(x),f,w,m,a,s,pulse:0}));if(st.trap)gates.push({x0:W/2,x:W/2,f:.8,w:st.trap,m:.5,a:110,s:.9,pulse:0});walls=(L.w||[]).map(([x,f,w,h])=>({x:fx(x),f,w,h}));
       saws=(L.s||[]).map(([x,f,r,a,s])=>({x0:fx(x),x:fx(x),f,r,a,s}));pads=(L.b||[]).map(([x,f,w])=>({x:fx(x),f,w}));
-      mobs=[];foes=[];waveT=1.6;waveN=0;bossOut=false;say(lv.stages.length>1?`Fort ${i+1} of ${lv.stages.length}`:'Level '+lv.n)}
+      mobs=[];foes=[];waveT=1.6;waveN=0;bossOut=false;callT=2;say(lv.stages.length>1?`Fort ${i+1} of ${lv.stages.length}`:'Level '+lv.n)}
     const say=s=>{msg=s;msgT=1.5};
-    function begin(){lv=level(lvN,hard);state='fight';maxH=hearts=5+up.base+(fair?0:Math.min(2,env.stats.hearts||0));meter=0;setup(0);A.sfx('go')}
+    function begin(){lv=level(lvN,hard);state='fight';maxH=hearts=3+up.base+(fair?0:Math.min(2,env.stats.hearts||0));meter=0;setup(0);A.sfx('go')}
     if(turns)begin();else setup(0);msgT=0;if(turns)msgT=1.5;
     const mob=(x,d,o)=>({x,d,vx:0,hp:1,r:6,mask:0,boost:0,ph:Math.random()*2,sp:68,...o});
     // One more sailor, unless the board is full: then the strength goes to a sailor who is already there.
     function addMob(m){if(mobs.length<CAP)mobs.push(m);else{const o=mobs[Math.random()*mobs.length|0];if(o.hp<4)o.hp+=m.hp}}
     function shoot(){const c=cn();for(const o of c.off){const tough=Math.random()<up.pow*.08;addMob(mob(A.clamp(cx+o+A.rnd(-3,3),14,W-14),16,{hp:tough?2:1,arm:tough}));sent++}recoil=1;meter=Math.min(1,meter+c.off.length/(95-up.champ*4));A.sfx('click')}
     function launch(){if(meter<1)return;meter=0;const ch=ci();mobs.push(mob(cx,18,{hp:champHp(up.champ),r:15,champ:1,ch,sp:ch===1?96:58}));recoil=2;A.sfx('boom');say(CHAMPS[ch].name+'!');msgT=.8;A.puff(parts,cx,Y(20),16,'#ffffff',140)}
-    function spawnFoe(x,d,kind){const big=kind==='big',boss=kind==='boss',hp=boss?st.boss:big?st.big:1;foes.push({x,d,kind,hp,max:hp,r:boss?30:big?15:7,sp:boss?15:big?26:36,ph:Math.random()*2,hurt:0})}
+    function spawnFoe(x,d,kind,lane){const big=kind==='big',boss=kind==='boss',hp=boss?st.boss:big?st.big:kind==='shell'?3:1;foes.push({x,d,kind,lane:kind==='run'?(cx>W/2?A.rnd(24,90):A.rnd(W-90,W-24)):lane,hp,max:hp,r:boss?30:big?15:7,sp:boss?17:big?28:kind==='run'?74:40,ph:Math.random()*2,hurt:0})}
     function burst(m){if(m.champ&&m.ch===2&&!m.split){m.split=1;for(let i=0;i<10;i++)addMob(mob(m.x+A.rnd(-22,22),m.d+A.rnd(-14,10),{mask:m.mask}))}}
     function hitFort(f,n){if(f.dead)return;f.hp-=n;f.hurt=.12;smashed+=n;if(f.hp<=0){f.hp=0;f.dead=.01;A.sfx('boom');A.puff(parts,f.x,Y(LEN)-14,40,'#ffb347',240);A.puff(parts,f.x,Y(LEN)-14,24,'#8a7f96',180);pops.push({x:f.x,y:Y(LEN)-24,t:0,txt:'Smashed!',s:20})}}
     function end(win){if(done)return;done=true;A.sfx(win?'win':'lose');
@@ -158,8 +159,11 @@ A.register({
       for(const g of gates){g.x=A.clamp(g.x0+Math.sin(t*g.s)*g.a,g.w/2+8,W-g.w/2-8)}for(const s of saws)s.x=A.clamp(s.x0+Math.sin(t*s.s)*s.a,s.r+8,W-s.r-8);
       // crab waves come out of the forts that still stand
       const alive=forts.filter(f=>!f.dead);
-      if(alive.length&&(waveT-=dt)<=0){waveT=st.every;waveN++;const n=Math.max(1,Math.round(st.wave/alive.length));for(const f of alive){for(let i=0;i<n;i++)if(foes.length<90)spawnFoe(A.clamp(f.x+A.rnd(-34,34),12,W-12),LEN-6-Math.random()*22,'sm');if(st.big&&waveN%3===0)spawnFoe(f.x,LEN-8,'big')}}
+      if(alive.length&&(waveT-=dt)<=0){waveT=st.every;waveN++;const n=Math.max(1,Math.round(st.wave/alive.length));for(const f of alive){const lane=A.rnd(34,W-34);for(let i=0;i<n;i++)if(foes.length<150)spawnFoe(A.clamp(f.x+A.rnd(-34,34),12,W-12),LEN-6-Math.random()*22,Math.random()<st.fast?'run':Math.random()<st.shell?'shell':'sm',lane+A.rnd(-26,26));if(st.big&&waveN%2===0)spawnFoe(f.x,LEN-8,'big',lane)}}
       if(st.boss&&!bossOut&&!alive.length){bossOut=true;spawnFoe(W/2,LEN-4,'boss');say('The Crab King!');A.sfx('alarm')}
+      // from level 6 a fort that nobody is hitting patches itself up; the Crab King keeps calling helpers
+      if(st.mend)for(const f of alive){f.calm=f.hurt>0?0:(f.calm||0)+dt;if(f.calm>3&&f.hp<f.max){const n=Math.min(f.max-f.hp,f.max*.02*dt);f.hp+=n;smashed-=n}}
+      const boss=bossOut&&foes.find(c=>c.kind==='boss');if(boss&&(callT-=dt)<=0){callT=3.2;for(let i=0;i<Math.min(14,5+lv.n*.5);i++)if(foes.length<150)spawnFoe(A.clamp(boss.x+A.rnd(-60,60),12,W-12),boss.d-A.rnd(0,24),i%4===0?'run':'sm',A.rnd(30,W-30))}
       grid.clear();for(const m of mobs){const k=key(m.x,m.d),a=grid.get(k);a?a.push(m):grid.set(k,[m])}
       const king=bossOut?foes.find(c=>c.kind==='boss'):null;
       // the crew
@@ -171,7 +175,7 @@ A.register({
         const cx0=m.x/cell|0,cd0=m.d/cell|0;for(let ix=cx0-1;ix<=cx0+1;ix++)for(let id=cd0-1;id<=cd0+1;id++){const a=grid.get((ix+40)*1000+id+40);if(!a)continue;for(let i=0;i<a.length&&i<12;i++){const o=a[i];if(o===m)continue;const dx=m.x-o.x,dd=m.d-o.d,rr=(m.r+o.r)*.8,q=dx*dx+dd*dd;if(q<rr*rr&&o.r>=m.r){const l=Math.sqrt(q)||1,p=(rr-l)*5*dt;m.x+=(q?dx/l:Math.random()-.5)*p;m.d+=(dd/l)*p*.5}}}
         m.x+=m.vx*dt;m.d+=king&&d0>king.d+10?-sp*dt:sp*dt;m.x=A.clamp(m.x,m.r+6,W-m.r-6);
         for(const w of walls)block(m,w,1,sp,dt);
-        for(let i=0;i<gates.length;i++){const g=gates[i],gd=g.f*LEN;if(!(m.mask&1<<i)&&d0<gd&&m.d>=gd&&Math.abs(m.x-g.x)<g.w/2){m.mask|=1<<i;g.pulse=1;A.sfx('coin');
+        for(let i=0;i<gates.length;i++){const g=gates[i],gd=g.f*LEN;if(!(m.mask&1<<i)&&d0<gd&&m.d>=gd&&Math.abs(m.x-g.x)<g.w/2){m.mask|=1<<i;g.pulse=1;if(g.m<1){if(m.champ)m.hp*=.5;else if(Math.random()<.5){m.hp=0;A.puff(parts,m.x,Y(m.d),2,'#ff5a5a',70)}continue}A.sfx('coin');
           for(let k=1;k<g.m;k++)added.push(mob(A.clamp(m.x+A.rnd(-g.w*.35,g.w*.35),12,W-12),m.d+A.rnd(-8,10),{hp:m.champ?champHp(up.champ):m.arm?2:1,arm:m.arm,champ:m.champ,ch:m.ch,r:m.r,sp:m.sp,mask:m.mask}))}}
         for(const p of pads)if(Math.abs(m.d-p.f*LEN)<9&&Math.abs(m.x-p.x)<p.w/2)m.boost=.9;
         for(const s of saws){const dx=m.x-s.x,dd=m.d-s.f*LEN;if(dx*dx+dd*dd<(s.r+m.r*.5)**2){if(m.champ){m.hp-=12*dt}else m.hp=0;if(m.hp<=0)A.puff(parts,m.x,Y(m.d),3,'#ffffff',70)}}
@@ -184,9 +188,9 @@ A.register({
         for(let ix=cx0-R;ix<=cx0+R;ix++)for(let id=cd0-R;id<=cd0+R;id++){const a=grid.get((ix+40)*1000+id+40);if(!a)continue;for(const m of a){if(m.hp<=0||c.hp<=0)continue;const dx=c.x-m.x,dd=c.d-m.d,q=dx*dx+dd*dd,rr=c.r+m.r;
           if(q<td){td=q;tx=m.x}
           if(q<rr*rr){fight=true;if(c.hp>1&&m.hp>2){const n=22*dt;c.hp-=n;m.hp-=n}else{const n=Math.min(c.hp,m.hp);c.hp-=n;m.hp-=n}c.hurt=.08;if(c.kind==='boss')smashed+=1;if(m.hp<=0){burst(m);A.puff(parts,m.x,Y(m.d),2,col,80)}}
-          else if(!m.champ&&q<2400)m.x+=A.clamp(dx,-1,1)*34*dt}}
-        if(c.hp<=.01){c.hp=0;const b=c.kind!=='sm';A.puff(parts,c.x,Y(c.d),b?18:4,'#e2513a',b?170:90);if(b){pops.push({x:c.x,y:Y(c.d)-20,t:0,txt:c.kind==='boss'?'Crab King beaten!':'Crunch!',s:16});A.sfx('boom')}continue}
-        if(!fight){if(tx!=null&&td<3000)c.x+=A.clamp(tx-c.x,-1,1)*18*dt;c.d-=sp*dt}else c.d-=sp*.25*dt;
+          else if(!m.champ&&q<2400)m.x+=A.clamp(dx,-1,1)*20*dt}}
+        if(c.hp<=.01){c.hp=0;const b=c.r>7;A.puff(parts,c.x,Y(c.d),b?18:4,'#e2513a',b?170:90);if(b){pops.push({x:c.x,y:Y(c.d)-20,t:0,txt:c.kind==='boss'?'Crab King beaten!':'Crunch!',s:16});A.sfx('boom')}continue}
+        if(!fight){if(c.lane!=null)c.x+=A.clamp((c.lane-c.x)*2,-sp*1.1,sp*1.1)*dt;c.d-=sp*dt}else c.d-=sp*.25*dt;
         c.x=A.clamp(c.x,c.r+4,W-c.r-4);for(const w of walls)if(c.r<20)block(c,w,-1,sp,dt);
         if(c.d<=14){const n=c.kind==='boss'?99:c.kind==='big'?3:1;c.hp=0;hearts=Math.max(0,hearts-n);A.sfx('hit');A.puff(parts,c.x,Y(14),12,'#ff5a5a',130);pops.push({x:A.clamp(c.x,40,W-40),y:Y(40),t:0,txt:n===1?'-1 heart':n>9?'Stomped!':`-${n} hearts`,s:16,c:'#ffb0a8'})}}
       mobs=mobs.filter(m=>m.hp>0);foes=foes.filter(c=>c.hp>0);peak=Math.max(peak,mobs.length);
@@ -211,11 +215,11 @@ A.register({
       ctx.fillStyle='#241b30';ctx.beginPath();ctx.roundRect(-13,-20,26,24,[13,13,0,0]);ctx.fill();for(const s of[-5,5]){ell(ctx,s,-8,2.4,2.8,'#ffd34a');ell(ctx,s,-7.4,1,1.4,'#241b30')}
       const k=f.hp/f.max;if(k<.66){ctx.strokeStyle='#241b30';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-30,-32);ctx.lineTo(-22,-20);ctx.lineTo(-27,-10);if(k<.33){ctx.moveTo(30,-34);ctx.lineTo(20,-22);ctx.lineTo(27,-12);ctx.moveTo(-40,-44);ctx.lineTo(-34,-30)}ctx.stroke()}
       ctx.fillStyle='#14303a';ctx.beginPath();ctx.roundRect(-29,-61,58,19,7);ctx.fill();ctx.fillStyle=k>.5?'#e2513a':'#ff8a3c';ctx.beginPath();ctx.roundRect(-27,-59,Math.max(4,54*k),15,5);ctx.fill();label(ctx,String(Math.ceil(f.hp)),0,-46.5,14);ctx.restore()}
-    function drawGate(ctx,g){const y=Y(g.f*LEN),w=g.w,c=g.m>=4?'#ff8a3c':g.m===3?'#a86bff':'#2fa8ff',s=1+g.pulse*.12;
+    function drawGate(ctx,g){const y=Y(g.f*LEN),w=g.w,c=g.m<1?'#e0344c':g.m>=4?'#ff8a3c':g.m===3?'#a86bff':'#2fa8ff',s=1+g.pulse*.12;
       if(g.a){ctx.strokeStyle='#00000026';ctx.lineWidth=3;ctx.setLineDash([5,6]);ctx.beginPath();ctx.moveTo(Math.max(12,g.x0-g.a-w/2),y+3);ctx.lineTo(Math.min(W-12,g.x0+g.a+w/2),y+3);ctx.stroke();ctx.setLineDash([])}
       const gr=ctx.createLinearGradient(0,y-28,0,y+4);gr.addColorStop(0,c+'e6');gr.addColorStop(1,c+'70');ctx.fillStyle=gr;ctx.fillRect(g.x-w/2,y-26,w,29);if(g.pulse>0){ctx.fillStyle=`rgba(255,255,255,${g.pulse*.45})`;ctx.fillRect(g.x-w/2,y-26,w,29)}
       ctx.fillStyle='#ffffffb0';ctx.fillRect(g.x-w/2,y-28,w,2.5);for(const q of[-1,1]){ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.roundRect(g.x+q*w/2-3,y-32,6,38,3);ctx.fill();ell(ctx,g.x+q*w/2,y-33,4.4,4.4,c)}
-      label(ctx,'×'+g.m,g.x,y-4,22*s)}
+      label(ctx,g.m<1?'÷2':'×'+g.m,g.x,y-4,22*s)}
     function drawBattle(ctx,vh){
       ctx.drawImage(ground(vh),0,0,W,Math.ceil(vh));
       const slide=trans>0?(1-Math.abs(trans-.8)/.8)*40:0;ctx.save();ctx.translate(0,slide);
@@ -224,7 +228,7 @@ A.register({
       for(const w of walls)items.push([Y(w.f*LEN)+w.h/2,()=>{const y=Y(w.f*LEN),a=w.x-w.w/2,b=y-w.h/2;ctx.fillStyle='#00000033';ctx.fillRect(a+3,b+5,w.w,w.h);ctx.fillStyle='#8c5a34';ctx.beginPath();ctx.roundRect(a,b-9,w.w,w.h+9,5);ctx.fill();ctx.fillStyle='#b27a4a';ctx.beginPath();ctx.roundRect(a,b-9,w.w,w.h,5);ctx.fill();ctx.strokeStyle='#6d4425';ctx.lineWidth=2;ctx.strokeRect(a+3,b-6,w.w-6,w.h-6)}]);
       for(const s of saws)items.push([Y(s.f*LEN)+2,()=>{const y=Y(s.f*LEN);ell(ctx,s.x,y+6,s.r,s.r*.5,'#00000033');ctx.save();ctx.translate(s.x,y);ctx.rotate(t*5*(s.s<0?-1:1));ctx.fillStyle='#8896a3';ctx.beginPath();for(let i=0;i<20;i++){const an=i*Math.PI/10,r=i%2?s.r*.74:s.r*1.05;ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r)}ctx.fill();ell(ctx,0,0,s.r*.6,s.r*.6,'#c3ced6');ell(ctx,0,0,s.r*.2,s.r*.2,'#4a5660');ctx.restore()}]);
       for(const m of mobs)items.push([Y(m.d),()=>m.champ?put(ctx,champ(m.ch,col,m.ph%2<1?0:1),m.x,Y(m.d)):put(ctx,sailor(col,m.ph%2<1?0:1,m.arm),m.x,Y(m.d),.82)]);
-      for(const c of foes)items.push([Y(c.d),()=>{const z=c.kind==='boss'?3.1:c.kind==='big'?1.6:.78,y=Y(c.d);if(c.hurt>0)ctx.globalAlpha=.75;put(ctx,crab(c.ph%2<1?0:1,c.kind),c.x,y+(c.kind==='boss'?8:0),z);ctx.globalAlpha=1;if(c.kind!=='sm'){const w=c.kind==='boss'?70:26,yy=y-(c.kind==='boss'?72:40);ctx.fillStyle='#14303a';ctx.fillRect(c.x-w/2,yy,w,6);ctx.fillStyle='#ff5a4a';ctx.fillRect(c.x-w/2+1,yy+1,(w-2)*Math.max(0,c.hp/c.max),4)}}]);
+      for(const c of foes)items.push([Y(c.d),()=>{const z=c.kind==='boss'?3.1:c.kind==='big'?1.6:.78,y=Y(c.d);if(c.hurt>0)ctx.globalAlpha=.75;put(ctx,crab(c.ph%2<1?0:1,c.kind),c.x,y+(c.kind==='boss'?8:0),z);ctx.globalAlpha=1;if(c.r>7){const w=c.kind==='boss'?70:26,yy=y-(c.kind==='boss'?72:40);ctx.fillStyle='#14303a';ctx.fillRect(c.x-w/2,yy,w,6);ctx.fillStyle='#ff5a4a';ctx.fillRect(c.x-w/2+1,yy+1,(w-2)*Math.max(0,c.hp/c.max),4)}}]);
       items.sort((a,b)=>a[0]-b[0]);for(const i of items)i[1]();ctx.restore();
       // your wall and cannon
       const wy=by+16;ctx.fillStyle='#14303a55';ctx.fillRect(0,wy-3,W,6);ctx.fillStyle='#c8553d';ctx.fillRect(7,wy,W-14,9);ctx.fillStyle='#f4f1e8';for(let x=7;x<W-14;x+=34)ctx.fillRect(x,wy,17,9);
@@ -237,7 +241,7 @@ A.register({
       if(state==='fight'&&mobs.length>25)label(ctx,String(mobs.length),cx,by-12,18,'#fff')}
     return{
       canMath:()=>state==='prep'||trans>0||(calm&&!mobs.length)||!calm,
-      get dbg(){return{get state(){return state},get mobs(){return mobs},get foes(){return foes},get forts(){return forts},get gates(){return gates},get hearts(){return hearts},get lv(){return lv},get si(){return si},get t(){return t},get meter(){return meter},set meter(v){meter=v},get cx(){return cx},get peak(){return peak},get done(){return done},get LEN(){return LEN},begin,sv,setLevel(n){lvN=n;lv=level(n,hard)}}},
+      get dbg(){return{get state(){return state},get mobs(){return mobs},get foes(){return foes},get forts(){return forts},get gates(){return gates},get hearts(){return hearts},get lv(){return lv},get si(){return si},get t(){return t},get meter(){return meter},set meter(v){meter=v},get cx(){return cx},launch,get peak(){return peak},get done(){return done},get LEN(){return LEN},begin,sv,setLevel(n){lvN=n;lv=level(n,hard)}}},
       update(dt){anim+=dt;parts=A.stepParts(parts,dt,260);pops=pops.filter(p=>(p.t+=dt)<1.1);msgT-=dt;recoil=Math.max(0,recoil-dt*9);
         for(const g of gates)g.pulse=Math.max(0,g.pulse-dt*4);for(const f of forts)f.hurt-=dt;
         if(Math.abs(env.viewH-built)>1){const o=LEN;measure();for(const m of mobs.concat(foes))m.d*=LEN/o}
