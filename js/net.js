@@ -52,14 +52,15 @@ function connected(game,role,t){A.net={game,role,t,friendLook:null,friendName:'F
   let nMsg=0,since=Date.now();
   t.onmsg=raw=>{const N=A.net;if(!N||!raw||typeof raw!=='object')return;const now=Date.now();if(now-since>1000){since=now;nMsg=0}if(++nMsg>240)return;
     const m=SAFE.clean(raw);if(m.fin&&typeof m.fin==='object'){m.fin.extra=SAFE.table(raw.fin.extra);m.fin.lines=(Array.isArray(m.fin.lines)?m.fin.lines:[]).slice(0,12).map(x=>String(x).slice(0,200));for(const k of['big','title'])m.fin[k]=String(m.fin[k]==null?'':m.fin[k]).slice(0,120)}
-    if(m.hello){N.friendLook=SAFE.look(A,m.hello.look);N.friendName=SAFE.text(m.hello.name,12)||'Friend';if(role==='host')A.open(game,true);else{status('Connected! Waiting for your friend to start the battle…');}}
+    if(m.hello){N.friendLook=SAFE.look(A,m.hello.look);N.friendName=SAFE.text(m.hello.name,12)||'Friend';if(game==='trade'){hideLobby();if(!N.met){N.met=1;A.tradeOpen()}}else if(role==='host')A.open(game,true);else{status('Connected! Waiting for your friend to start the battle…');}}
+    else if(game==='trade'){if(m.bye)A.tradeGone();else if(m.trade)A.tradeMsg(m.trade)}
     else if(m.start&&role==='guest'){N.q=[];N.goneShown=0;const d=A.games.find(g=>g.id===game),op=m.start.opts||{};A.S.opt=A.S.opt||{};for(const o of d&&d.opts||[]){const v=op[o.key];if(Number.isInteger(v)&&v>=0&&v<(o.multi?1<<o.items.length:o.items.length))A.S.opt[o.key]=v}
       const z=m.start.size;if(d&&d.sizeKey&&d.sizes&&Number.isInteger(z)&&z>=0&&z<d.sizes.length){A.S.size=A.S.size||{};A.S.size[d.sizeKey]=z}hideLobby();A.open(game,true);A.runNow()}
     else if(m.in&&role==='host'){N.in=m.in;if(m.in.atk>N.atkSeen){N.atk++;N.atkSeen=m.in.atk}}
     else if(m.s&&role==='guest')N.snap=m.s;
     else if(m.fin&&role==='guest')N.fin=m.fin
     else if(m.g&&typeof m.g==='object'&&N.q.length<400)N.q.push(m.g)};  // turn-based games: their own messages, read by the game
-  t.onclose=()=>{if(A.net){A.net.gone=true}status('Your friend left the game.')};
+  t.onclose=()=>{if(A.net){A.net.gone=true;if(game==='trade')A.tradeGone()}status('Your friend left the game.')};
   t.send({hello:{look:A.S.look,name:A.S.name||'Friend'}});if(role==='host')hideLobby()}
 // Score-sharing games: each player plays on their own screen. Sends my fields 10 times a second, copies the friend's onto their racer,
 // and returns the other messages (power-ups, a win) for the game to handle.
@@ -88,9 +89,10 @@ let stop=null,lobbyGame=null;
 const status=t=>{$('netstatus').textContent=t};
 function hideLobby(){box.hidden=true}
 A.openLobby=game=>{lobbyGame=game;A.netEnd();box.hidden=false;$('netchoose').hidden=false;$('netjoin').hidden=true;$('netcodebig').hidden=true;status('');
-  $('nettitle').textContent='Play '+((A.games.find(g=>g.id===game)||{}).name||'')+' online'};
+  $('nethost').innerHTML=game==='trade'?'&#127968; Start a trade':'&#127968; Host a game';$('netjoinb').innerHTML=game==='trade'?'&#128279; Join a trade':'&#128279; Join a game';
+  $('nettitle').textContent=game==='trade'?'Trade with a friend':'Play '+((A.games.find(g=>g.id===game)||{}).name||'')+' online'};
 $('nethost').onclick=()=>{$('netchoose').hidden=true;status('Making a room…');stop&&stop();
-  stop=T().host(lobbyGame,code=>{$('netcodebig').hidden=false;$('netcodebig').textContent=code;status('Tell your friend this code. They press Join a game and type it in. Waiting for them…')},
+  stop=T().host(lobbyGame,code=>{$('netcodebig').hidden=false;$('netcodebig').textContent=code;status('Tell your friend this code. They press '+(lobbyGame==='trade'?'Join a trade':'Join a game')+' and type it in. Waiting for them…')},
     t=>{status('Your friend joined!');connected(lobbyGame,'host',t)},err=>status(err))};
 $('netjoinb').onclick=()=>{$('netchoose').hidden=true;$('netjoin').hidden=false;$('netcode').focus()};
 $('netgo').onclick=()=>{const c=$('netcode').value.trim().toUpperCase();if(c.length<5){status('The code has 5 letters.');return}status('Connecting…');stop&&stop();

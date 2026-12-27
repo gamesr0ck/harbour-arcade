@@ -28,7 +28,7 @@ const Save={note:'',
     const old=get(OLD),mark=get(NEW+'-m');if(!old)return null;
     if(mark&&mark!==mac(old)){Save.note='refused';return null}
     try{d=JSON.parse(old)}catch(e){return null}if(!d||typeof d!=='object')return null;put(NEW+'-m',mac(old));return d},
-  store(S){const raw=seal(JSON.stringify(S));if(put(NEW,raw)&&Date.now()-backAt>300e3){backAt=Date.now();put(NEW+'-b',raw)}}};
+  store(S,both){const raw=seal(JSON.stringify(S));if(put(NEW,raw)&&(both||Date.now()-backAt>300e3)){backAt=Date.now();put(NEW+'-b',raw)}}};
 
 // ---------- things other players send ----------
 const BAD=new Set(['__proto__','constructor','prototype']);

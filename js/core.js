@@ -43,7 +43,8 @@ A.opt=k=>(S.opt&&S.opt[k])|0;
 A.optOn=(k,i)=>!((A.opt(k)>>i)&1);
 A.boardSize=k=>Math.max(0,Math.min(2,(S.size&&S.size[k])|0));
 A.applyPad=()=>document.body.classList.toggle('padoff',!S.pad);
-A.save=()=>{try{SAFE.Save.store(S)}catch(e){}};
+// both=true also refreshes the backup copy, so an old backup can't undo a trade
+A.save=both=>{try{SAFE.Save.store(S,both===true)}catch(e){}};
 
 A.UPG=[
   {id:'jump',name:'Spring boots',desc:'Jump higher, and dash harder on the raft',cost:[40,90,160,250,360,480,620,800]},
@@ -324,6 +325,7 @@ A.TROPHIES=[
   {id:'duo',name:'Couch buddies',desc:'Play a 2-player game',gold:40,test:()=>S.stat.duo>=1},
   {id:'crew5',name:'Crew captain',desc:'Beat the first Crab King (level 5) in Crew Cannon',gold:80,test:e=>e.game==='crew'&&e.cleared&&e.score>=5&&e.score<1000},
   {id:'crew15',name:'Mighty mob',desc:'Beat level 15 in Crew Cannon',gold:150,test:e=>e.game==='crew'&&e.cleared&&e.score>=15&&e.score<1000},
+  {id:'trade1',name:'Fair trader',desc:'Finish a trade with a friend',gold:50,test:()=>(S.stat.trades||0)>=1},
   {id:'max',name:'Fully charged',desc:'Max out any upgrade',gold:150,test:()=>A.UPG.some(u=>S.upg[u.id]>=u.cost.length)}
 ];
 A.checkTrophies=ev=>{S.stat.plays++;if(!S.stat.played.includes(ev.game))S.stat.played.push(ev.game);if(CPU.includes(ev.game)&&ev.place===1)S.stat.wins++;

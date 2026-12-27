@@ -218,6 +218,15 @@ Loaded last. It wraps `A.afterGame` (stickers `S.stk`, per-game plays/wins `S.ac
 
 Every game without `twoP` (and not in a tournament) shows "Just me / 2 players: take turns" on its start card (`S.turns[id]`). In turns mode the shell runs the game twice: Player 1, then Player 2 (`env.look` is `A.P2LOOK`, `env.stats` is FAIR). `finish` hands off to `turnFinish`, which compares place (CPU games) then score. No tickets, bids, records or game gold; both players share +10 gold and 15 XP.
 
+## Trading (`js/trade.js`)
+
+Two friends swap things over the same direct link as online games (lobby id `'trade'`, `A.openLobby('trade')`; `net.js` passes `{trade:…}` messages to `A.tradeMsg`). Ways in: Shop > Trade, and Profile > Friends.
+
+- Things are named by where they are kept: `o:` + key in `S.owned`, `h:` + furniture, `s:` + sticker. `info()` decides what can be traded: bought things and chest furniture. Free, level-locked and `earn` items can't. Up to 6 things and 1,000 gold a side.
+- Each player must confirm 10 times (`NEED`), at least 0.7 s apart. Any change sets both counts to 0. A confirm carries the exact deal, including each side's `rev`, so one still on its way never counts for a later deal.
+- When both counts reach 10 each side checks again and swaps its own save once, then writes the backup save too, so an old backup can't undo the trade.
+- There is no server: a friend's claim to own something can't be proven, and a link that drops during the very last confirm can leave one side unfinished.
+
 ## Online play (`js/net.js`)
 
 Peer to peer with PeerJS (loaded on demand from jsDelivr, public PeerJS cloud broker; no server of our own). A game opts in with `online:true` (and `netOpts` for the start-card options the host shares). The start card shows "Play online with a friend", which opens the lobby (`A.openLobby(id)`): Host shows a 5-letter code (peer id `harbourarcade-<game>-<CODE>`), Join types it. `A.net` = `{game, role:'host'|'guest', friendLook, friendName, in, atk, snap, fin, gone, send}`. The host runs the real game, reads the guest's buttons from `A.net.in`/`A.net.atk` and sends snapshots (`{s}`) about 30 times a second plus the guest's result (`{fin}`); the guest only sends buttons (`{in}`) and draws snapshots. Pressing Play on the host sends `{start}` and the guest starts via `A.runNow()`. Online matches use no tickets or bids. Tests can replace the transport with `window.__netTransport` (see /tmp/t/tnet.js style: two pages bridged with exposeFunction). Only Ship Clash uses it so far.
