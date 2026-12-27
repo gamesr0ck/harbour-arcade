@@ -2,12 +2,13 @@
 // A game opts in with def.online:true and reads A.net (role 'host' or 'guest') inside create().
 // The host runs the real game and sends snapshots; the guest sends its buttons and draws the snapshots.
 (()=>{
-const A=Arcade,$=id=>document.getElementById(id);
-// the helper library, from a second address if the first one is blocked
+const A=Arcade,SAFE=ArcadeSafe,$=id=>document.getElementById(id);
+// the helper library, from a second address if the first one is blocked; the browser refuses it if the file isn't exactly the one we expect
+const PEER_SUM='sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu';
 const PEER_SRCS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
-const loadPeer=()=>window.Peer?Promise.resolve():PEER_SRCS.reduce((p,src)=>p.catch(()=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})),Promise.reject())
+const loadPeer=()=>window.Peer?Promise.resolve():PEER_SRCS.reduce((p,src)=>p.catch(()=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.integrity=PEER_SUM;s.crossOrigin='anonymous';s.onload=ok;s.onerror=no;document.head.appendChild(s)})),Promise.reject())
   .catch(()=>{throw new Error('Could not load the online helper. Check the internet, or try another network.')});
-const mkCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
+const mkCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');
 const pid=(game,code)=>'harbourarcade-'+game+'-'+code.toUpperCase();
 // Connection helpers. A direct link (STUN) fails on many school, phone and home networks, so a TURN relay
 // is added too: the free Open Relay server (metered.ca), which uses time-limited logins made from a shared secret.
@@ -30,7 +31,7 @@ const peerErr=(e,what)=>{const t=e&&e.type;
 // Transports: PeerJS by default. Tests can set window.__netTransport with the same shape.
 const PEER={
   host(game,onCode,onConn,onErr){let peer,dead=false;loadPeer().then(peerOpts).then(o=>{if(dead)return;const code=mkCode();peer=new Peer(pid(game,code),o);
-    peer.on('open',()=>onCode(code));peer.on('connection',c=>{c.on('open',()=>onConn(wrap(c,peer)))});peer.on('error',e=>onErr(peerErr(e)));
+    peer.on('open',()=>onCode(code));let taken=false;peer.on('connection',c=>{c.on('open',()=>{if(taken){c.close();return}taken=true;onConn(wrap(c,peer))})});peer.on('error',e=>onErr(peerErr(e)));
     peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}).catch(e=>onErr(e.message));
     return()=>{dead=true;try{peer&&peer.destroy()}catch(e){}}},
   join(game,code,onConn,onErr){let peer,dead=false,ok=false,tries=0;
@@ -43,17 +44,21 @@ const PEER={
     return()=>{dead=true;try{peer&&peer.destroy()}catch(e){}}}};
 function wrap(c,peer){const t={send:o=>{try{c.open&&c.send(o)}catch(e){}},close:()=>{try{c.close();peer.destroy()}catch(e){}},onmsg:null,onclose:null};
   c.on('data',d=>t.onmsg&&t.onmsg(d));c.on('close',()=>t.onclose&&t.onclose());c.on('error',()=>t.onclose&&t.onclose());return t}
-const T=()=>window.__netTransport||PEER;
+const T=()=>SAFE.dev&&window.__netTransport||PEER;
 
 A.net=null;
 function connected(game,role,t){A.net={game,role,t,friendLook:null,friendName:'Friend',in:{},q:[],atk:0,atkSeen:0,snap:null,fin:null,gone:false,send:o=>t.send(o)};
-  t.onmsg=m=>{const N=A.net;if(!N)return;
-    if(m.hello){N.friendLook=m.hello.look;N.friendName=(m.hello.name||'Friend').slice(0,12);if(role==='host')A.open(game,true);else{status('Connected! Waiting for your friend to start the battle…');}}
-    else if(m.start&&role==='guest'){N.q=[];N.goneShown=0;A.S.opt=Object.assign(A.S.opt||{},m.start.opts||{});if(m.start.size!=null){const d=A.games.find(g=>g.id===game);if(d&&d.sizeKey){A.S.size=A.S.size||{};A.S.size[d.sizeKey]=m.start.size}}hideLobby();A.open(game,true);A.runNow()}
+  // Never trust the other side: count messages, clean the data, and only accept what this game can use
+  let nMsg=0,since=Date.now();
+  t.onmsg=raw=>{const N=A.net;if(!N||!raw||typeof raw!=='object')return;const now=Date.now();if(now-since>1000){since=now;nMsg=0}if(++nMsg>240)return;
+    const m=SAFE.clean(raw);if(m.fin&&typeof m.fin==='object'){m.fin.extra=SAFE.table(raw.fin.extra);m.fin.lines=(Array.isArray(m.fin.lines)?m.fin.lines:[]).slice(0,12).map(x=>String(x).slice(0,200));for(const k of['big','title'])m.fin[k]=String(m.fin[k]==null?'':m.fin[k]).slice(0,120)}
+    if(m.hello){N.friendLook=SAFE.look(A,m.hello.look);N.friendName=SAFE.text(m.hello.name,12)||'Friend';if(role==='host')A.open(game,true);else{status('Connected! Waiting for your friend to start the battle…');}}
+    else if(m.start&&role==='guest'){N.q=[];N.goneShown=0;const d=A.games.find(g=>g.id===game),op=m.start.opts||{};A.S.opt=A.S.opt||{};for(const o of d&&d.opts||[]){const v=op[o.key];if(Number.isInteger(v)&&v>=0&&v<(o.multi?1<<o.items.length:o.items.length))A.S.opt[o.key]=v}
+      const z=m.start.size;if(d&&d.sizeKey&&d.sizes&&Number.isInteger(z)&&z>=0&&z<d.sizes.length){A.S.size=A.S.size||{};A.S.size[d.sizeKey]=z}hideLobby();A.open(game,true);A.runNow()}
     else if(m.in&&role==='host'){N.in=m.in;if(m.in.atk>N.atkSeen){N.atk++;N.atkSeen=m.in.atk}}
     else if(m.s&&role==='guest')N.snap=m.s;
     else if(m.fin&&role==='guest')N.fin=m.fin
-    else if(m.g)N.q.push(m.g)};  // turn-based games: their own messages, read by the game
+    else if(m.g&&typeof m.g==='object'&&N.q.length<400)N.q.push(m.g)};  // turn-based games: their own messages, read by the game
   t.onclose=()=>{if(A.net){A.net.gone=true}status('Your friend left the game.')};
   t.send({hello:{look:A.S.look,name:A.S.name||'Friend'}});if(role==='host')hideLobby()}
 // Score-sharing games: each player plays on their own screen. Sends my fields 10 times a second, copies the friend's onto their racer,

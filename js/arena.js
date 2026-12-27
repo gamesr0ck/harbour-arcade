@@ -2,7 +2,7 @@
 // profile card, achievements, sticker book, friend codes, pet house, holiday events, dock mini-games,
 // and weather / day-night on the main screen.
 (()=>{
-const A=Arcade,S=A.S,$=id=>document.getElementById(id);
+const A=Arcade,SAFE=ArcadeSafe,S=A.S,$=id=>document.getElementById(id);
 const esc=A.esc;
 S.ar=Object.assign({pts:0,best:0,streak:0,bestStreak:0,wins:0,won:[],sp:0,season:1,spGot:0,cupWeek:-1,cupWins:0,top1:0,ranksGot:[]},S.ar||{});
 S.ach=S.ach||{};S.stk=S.stk||{};S.friends=S.friends||[];S.petH=S.petH||{};S.ev=S.ev||{};S.dock=S.dock||{};
@@ -126,7 +126,7 @@ const ownedPets=()=>A.PETS.filter(p=>p.id!=='none'&&(S.owned.includes('p:'+p.id)
 
 // ---------- friend codes ----------
 const codeOf=look=>'HA-'+btoa(unescape(encodeURIComponent(JSON.stringify({b:look.body,h:look.hat,f:look.face,c:look.coat,p:look.pet})))).replace(/=+$/,'');
-const parseCode=c=>{try{const s=c.trim().replace(/^HA-/i,'');const o=JSON.parse(decodeURIComponent(escape(atob(s))));if(!o||typeof o.b!=='string')return null;return{body:o.b,hat:o.h||'none',face:o.f||'plain',coat:o.c,pet:o.p||'none'}}catch(e){return null}};
+const parseCode=c=>{try{const s=c.trim().replace(/^HA-/i,'');const o=JSON.parse(decodeURIComponent(escape(atob(s))));if(!o||typeof o.b!=='string')return null;return SAFE.look(A,{body:o.b,hat:o.h,face:o.f,coat:o.c,pet:o.p})}catch(e){return null}};
 
 // ---------- screen ----------
 const sec=document.createElement('section');sec.id='xs';sec.className='hub tscreen';sec.hidden=true;

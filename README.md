@@ -1,6 +1,6 @@
 # Harbour Arcade
 
-A small browser arcade built around Tide Climb. Pick a game, earn gold by playing well, then spend it on hats and upgrades for your climber. Progress is saved in the browser (localStorage key `harbour-arcade-v1`).
+A small browser arcade built around Tide Climb. Pick a game, earn gold by playing well, then spend it on hats and upgrades for your climber. Progress is saved in the browser (sealed, in localStorage key `harbour-arcade-v2`).
 
 ## Play
 

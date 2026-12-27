@@ -7,11 +7,12 @@ This document describes how the Harbour Arcade code is put together: the files, 
 - A static site: one `index.html`, one stylesheet, plain JavaScript files loaded with `<script>` tags. No build step, no framework, no dependencies, no server code. Opening `index.html` from disk works.
 - Everything hangs off one global, `window.Arcade` (called `A` inside every file). Each file is an IIFE that reads from and adds to `A`.
 - All drawing is done on `<canvas>` with the 2D context. All sound is generated with Web Audio at run time (no audio files).
-- Progress is a single JSON object kept in `localStorage` under `harbour-arcade-v1`.
+- Progress is a single JSON object, sealed and kept in `localStorage` under `harbour-arcade-v2` (see [Safety](#safety-jssafejs-jslockjs)).
 - 81 games live in `js/games/*.js`, one per file, each calling `Arcade.register({...})`. The original Tide Climb runs unchanged in an iframe from `classic/index.html`.
 
 ```
 index.html ─┬─ css/arcade.css
+            ├─ js/safe.js       sealed saves, cleaning of data from other players (first)
             ├─ js/core.js       state, save, catalogue data, drawing helpers, CPU tuning, powers, trophies, levels
             ├─ js/quiz.js       question banks and quiz UI helpers
             ├─ js/theme.js      arcade themes (names, colours, per-game recolour)
@@ -194,6 +195,15 @@ One shared module in `core.js` handles every upgrade that affects opponents or h
 ## Testing
 
 There is no test runner in the repo. Games are checked headlessly with Playwright by loading `index.html` from `file://` and driving `window.__arc` (`start`, `begin`, `run`, `tick(dt)`, `press()`, `keys`, `inst`, `state`). Most games expose a `dbg` getter with their internal state so a bot can play them. Because `__arc.keys` bypasses the keyboard mapping, test key mapping with real key presses. The harbour has its own hooks on `A.__explore`.
+
+## Safety (`js/safe.js`, `js/lock.js`)
+
+Everything runs in the player's browser from a public repository, so this makes cheating harder, not impossible. A determined person with developer tools can still get around it, and only a server could stop that.
+
+- **Sealed saves.** `ArcadeSafe.Save` scrambles the save and signs it. `harbour-arcade-v2` is the save, `-b` the last good copy (refreshed on load and every 5 minutes), `-m` the fingerprint of the old plain save when it was read. A changed save is refused and the last good copy comes back. The old `harbour-arcade-v1` save is read once and never written or deleted. Someone who deletes every `v2` key can still get one plain `v1` save accepted.
+- **No shared names.** `lock.js` loads last and removes `Arcade`, `ArcadeSafe` and `__arc` from the page, so every file must keep its own `const A=Arcade` at load time. From `file://` they stay, for tests, and only there is `__netTransport` honoured.
+- **Online data.** `net.js` runs every message through `SAFE.clean` (no markup, no `__proto__` keys, size limits), rebuilds result tables with `SAFE.table`, checks looks and options against the catalogues, limits messages per second, and lets one friend into a room. PeerJS must match a fixed fingerprint (`PEER_SUM`): update it together with the version.
+- **Codes.** Friend codes go through `SAFE.look`; Game Maker codes are checked in `decode`.
 
 ## Hosting
 

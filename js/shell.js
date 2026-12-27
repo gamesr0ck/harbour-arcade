@@ -172,7 +172,7 @@ function mathDraw(){if(!mathQ||state!=='play')return;ctx.save();ctx.fillStyle='#
   ctx.fillStyle='#bfe9ee';ctx.font='800 13px Nunito,sans-serif';ctx.fillText('Right answer = +3 bonus gold',W/2,70);
   mathRects=A.drawQuiz(ctx,mathQ,20,88,W-40,Math.min(300,viewH-150),mathFb);ctx.fillStyle='#ffe48a';ctx.font='800 12px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Tap an answer, or use the arrows',W/2,viewH-16);ctx.restore()}
 function finish(r){
-  if(state!=='play')return;if(mirrorOn()){const g=A.net.role==='guest';if(!g&&!r.netLocal)A.net.send({fin:r});r=mirrorNames(r,g)}state='over';
+  if(state!=='play')return;for(const k of['gold','score'])if(k in r)r[k]=Number.isFinite(+r[k])?+r[k]:0;r.gold=Math.min(5000,r.gold||0);if(mirrorOn()){const g=A.net.role==='guest';if(!g&&!r.netLocal)A.net.send({fin:r});r=mirrorNames(r,g)}state='over';
   if(isTurns()&&turn){turnFinish(r);return}
   const two=isTwo(),cpuG=A.CPU_GAMES.includes(def.id);let gold,lucky=false,nb=false,prev=A.S.best[def.id]||0,lvl,troph=[],extra={lines:[],gold:0,chests:0};
   if(two){gold=10;A.S.gold+=gold;A.S.stat.duo++;lvl=A.gainXP(15);troph=A.checkTrophies({game:def.id,place:0,score:0});}
