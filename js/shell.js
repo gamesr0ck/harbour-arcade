@@ -17,7 +17,7 @@ const isTurns=()=>canTurns()&&!!(A.S.turns&&A.S.turns[def.id]);
 let turn=null;// {p:1|2, r1}
 // In 2-player games nobody gets upgrades or power-ups, so it is a fair fight.
 const FAIR=()=>{const s=A.stats(),o={};for(const k in s)o[k]=0;o.jump=o.speed=o.luck=1;return o};
-const HIT={};const env={hit(k){const e=HIT[k];HIT[k]=false;return!!e},taps:[],keys,keys2,W,get viewH(){return viewH},get two(){return isTwo()},pressed(){const e=edge;edge=false;return e},pressed2(){const e=edge2;edge2=false;return e},used(k){const e=pedge[k];pedge[k]=false;return e},finish,get stats(){return isTwo()||isTurns()?FAIR():A.stats()},get look(){return turn&&turn.p===2?A.P2LOOK:mirrorOn()&&A.net.role==='guest'?(A.net.friendLook||P2DEF):A.S.look},get best(){return A.S.best[def.id]||0}};
+const HIT={};const env={hit(k){const e=HIT[k];HIT[k]=false;return!!e},taps:[],ptr:{down:false,x:0,y:0},keys,keys2,W,get turns(){return isTurns()},get viewH(){return viewH},get two(){return isTwo()},pressed(){const e=edge;edge=false;return e},pressed2(){const e=edge2;edge2=false;return e},used(k){const e=pedge[k];pedge[k]=false;return e},finish,get stats(){return isTwo()||isTurns()?FAIR():A.stats()},get look(){return turn&&turn.p===2?A.P2LOOK:mirrorOn()&&A.net.role==='guest'?(A.net.friendLook||P2DEF):A.S.look},get best(){return A.S.best[def.id]||0}};
 const P2DEF={body:'#5b7fd1',hat:'cap',face:'smile'};
 // Player 2's look: the friend's climber when playing a mirror game online (your own on the friend's screen).
 Object.defineProperty(A,'P2LOOK',{get(){if(mirrorOn())return A.net.role==='guest'?A.S.look:(A.net.friendLook||P2DEF);return P2DEF}});
@@ -46,13 +46,18 @@ function buildPad(){
   bindKeys(pad,keys,false);
   pad2.innerHTML=two?'<div class="plbl">Player 2</div>'+padHTML(def.pad,def.jumpLabel,def.petLabel):'';pad2.hidden=!two;bindKeys(pad2,keys2,true);
 }
+// Games with drag:true also get env.ptr: whether a finger or the mouse is held on the board, and where
+function dragTo(e){const r=cv.getBoundingClientRect(),k=W/r.width;env.ptr.x=(e.clientX-r.left)*k;env.ptr.y=(e.clientY-r.top)*k}
+cv.addEventListener('pointermove',e=>{if(env.ptr.down)dragTo(e)});
+for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,()=>{env.ptr.down=false});
 cv.addEventListener('pointerdown',e=>{if(state==='intro'){e.preventDefault();begin();return}
   if(mathQ&&state==='play'){const r=cv.getBoundingClientRect(),k=W/r.width,x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;e.preventDefault();if(mathRects)mathRects.forEach((b,i)=>{if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)mathAnswer(i)});return}
+  if(def&&def.drag&&state==='play'){dragTo(e);env.ptr.down=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}}
   if(def&&def.grid&&state==='play'){const r=cv.getBoundingClientRect(),k=W/r.width;env.taps.push({x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k});e.preventDefault();return}
   if(def&&def.tapJump&&state==='play'){e.preventDefault();edge=true;keys.jump=true;jumpSound()}});
 addEventListener('pointerup',()=>{if(def&&def.tapJump)keys.jump=false});
 
-function clearKeys(){for(const k in HIT)HIT[k]=false;for(const k in keys)keys[k]=false;for(const k in keys2)keys2[k]=false;edge=edge2=false;for(const k in pedge)pedge[k]=false;env.taps.length=0;for(const b of document.querySelectorAll('.pad .on'))b.classList.remove('on')}
+function clearKeys(){for(const k in HIT)HIT[k]=false;for(const k in keys)keys[k]=false;for(const k in keys2)keys2[k]=false;edge=edge2=false;for(const k in pedge)pedge[k]=false;env.taps.length=0;env.ptr.down=false;for(const b of document.querySelectorAll('.pad .on'))b.classList.remove('on')}
 function renderHud(force){if(!inst)return;const h=inst.hud();const k=JSON.stringify(h);if(!force&&k===hudKey)return;hudKey=k;
   statsEl.innerHTML=h.map(([l,v])=>`<div class="stat"><b>${A.esc(v)}</b><span>${A.esc(l)}</span></div>`).join('')}
 
@@ -109,7 +114,7 @@ function powerLine(){const st=A.stats(),p=[];if(st.ice)p.push(`E: ice blast ×${
 // How-to-play picture: the game's picture, its buttons and the two most important tips, for 3 seconds (tap to skip).
 function intro(){
   state='intro';clearKeys();const two=localTwo();
-  const keysPic=def.grid?'<span class="kk wide">Tap the squares</span>':(def.pad.length?def.pad.map(k=>`<span class="kk${k==='jump'?' wide':''}">${k==='jump'?(def.jumpLabel||'Jump'):k==='pet'&&def.petLabel?def.petLabel:LABEL[k][0]}</span>`).join(''):'')+(def.tapJump?'<span class="kk wide">or tap the game</span>':'');
+  const keysPic=def.grid&&!def.drag?'<span class="kk wide">Tap the squares</span>':(def.pad.length?def.pad.map(k=>`<span class="kk${k==='jump'?' wide':''}">${k==='jump'?(def.jumpLabel||'Jump'):k==='pet'&&def.petLabel?def.petLabel:LABEL[k][0]}</span>`).join(''):'')+(def.tapJump?'<span class="kk wide">or tap the game</span>':def.drag?'<span class="kk wide">or drag on the board</span>':'');
   card.innerHTML=`<div class="intro"><div class="ilbl">How to play</div><canvas id="ithumb"></canvas><h2>${def.name}</h2><div class="ikeys">${keysPic}</div><ul>${def.how.slice(0,2).map(h=>`<li>${h}</li>`).join('')}</ul>${two?'<p class="twohint">Player 2 uses the buttons above the game, or W A S D + Space</p>':''}<div class="ibar"><i></i></div><div class="hint">Tap or press any button to start now</div></div>`;
   ov.hidden=false;const c=$('ithumb'),d=Math.min(devicePixelRatio||1,2);c.width=240*d;c.height=172*d;const x=c.getContext('2d');x.setTransform(d*2,0,0,d*2,0,0);try{def.thumb(x,120,86)}catch(e){}
   card.querySelector('.intro').onclick=begin;

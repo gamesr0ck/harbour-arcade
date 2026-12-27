@@ -322,6 +322,8 @@ A.TROPHIES=[
   {id:'reefdeep',name:'Deep diver',desc:'Reach floor 10 in Reef Base Escape endless',gold:100,test:e=>e.game==='reefescape'&&A.opt('reefMode')===2&&e.score>=10},
   {id:'roofrace',name:'Roof champion',desc:'Win a Rooftop Dash race against the CPUs',gold:80,test:e=>e.game==='run'&&e.place===1},
   {id:'duo',name:'Couch buddies',desc:'Play a 2-player game',gold:40,test:()=>S.stat.duo>=1},
+  {id:'crew5',name:'Crew captain',desc:'Beat the first Crab King (level 5) in Crew Cannon',gold:80,test:e=>e.game==='crew'&&e.cleared&&e.score>=5&&e.score<1000},
+  {id:'crew15',name:'Mighty mob',desc:'Beat level 15 in Crew Cannon',gold:150,test:e=>e.game==='crew'&&e.cleared&&e.score>=15&&e.score<1000},
   {id:'max',name:'Fully charged',desc:'Max out any upgrade',gold:150,test:()=>A.UPG.some(u=>S.upg[u.id]>=u.cost.length)}
 ];
 A.checkTrophies=ev=>{S.stat.plays++;if(!S.stat.played.includes(ev.game))S.stat.played.push(ev.game);if(CPU.includes(ev.game)&&ev.place===1)S.stat.wins++;

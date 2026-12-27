@@ -100,6 +100,8 @@ The shell turns keyboard, on-screen pad buttons, pointer taps and a second playe
 - `env.hit(key)`: a latch for quick taps of any key, cleared on read. Use it for menu-style input so a tap between frames is never missed.
 - `env.used(power)`: a power key (ice, storm, turbo, zap, mega, ink, whirl) was pressed.
 - `env.taps`: pointer taps in game units, for games with `grid:true`.
+- `env.ptr`: `{down,x,y}`, whether a finger or the mouse is held on the board and where (game units), for games with `drag:true`.
+- `env.turns`: true in a take-turns match, for games that skip saved progress there.
 
 Mapping rules worth knowing:
 
@@ -158,6 +160,7 @@ Optional definition fields the shell understands:
 | `cpuIf()` | Hide the CPU difficulty picker when the chosen option has no CPUs |
 | `cardBtns:[{label,run,showIf}]` | Extra buttons on the start card (for example the question editor) |
 | `grid`, `gridKeys` | Tap input on the board, and Q/W/E, A/S/D, Z/X/C as a 3×3 keypad |
+| `drag:true` | Tracks a held finger or mouse on the board in `env.ptr` (Crew Cannon) |
 | `tapJump` | Any tap on the canvas is Jump |
 | `jumpLabel`, `petLabel` | Labels for the Jump and `pet` pad buttons |
 | `themed:true`, `themeBlurb` | The game handles themes itself, so the shell does not apply the theme colour filter |
