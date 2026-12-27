@@ -34,7 +34,11 @@ function bindKeys(root,K,two){
     const off=()=>{K[k]=false;btn.classList.remove('on')};
     btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointercancel',off);
     btn.addEventListener('lostpointercapture',off);btn.addEventListener('contextmenu',e=>e.preventDefault())}}
-function padHTML(list,lbl,pl){return list.map(k=>k==='pet'?`<button data-k="pet" class="petb" aria-label="${pl||'Pet attack'}">${pl||LABEL.pet[0]}</button>`:k==='jump'?`<button data-k="jump" class="jump">${lbl||'Jump'}</button>`:`<button data-k="${k}" aria-label="${LABEL[k][1]}">${LABEL[k][0]}</button>`).join('')}
+// game-controller layout: arrows in a cross on the left, action buttons on the right
+const ARROWS=['up','left','right','down'];
+function padHTML(list,lbl,pl){const btn=k=>k==='pet'?`<button data-k="pet" class="petb" aria-label="${pl||'Pet attack'}">${pl||LABEL.pet[0]}</button>`:k==='jump'?`<button data-k="jump" class="jump">${lbl||'Jump'}</button>`:`<button data-k="${k}" class="ar-${k}" aria-label="${LABEL[k][1]}">${LABEL[k][0]}</button>`;
+  const ar=list.filter(k=>ARROWS.includes(k)),act=list.filter(k=>!ARROWS.includes(k)),cross=ar.includes('up')||ar.includes('down');
+  return (ar.length?`<div class="dpad${cross?' cross':' lr'}">${ar.map(btn).join('')}</div>`:'')+(act.length?`<div class="acts${act.length===1?' one':''}">${act.map(btn).join('')}</div>`:'')}
 function buildPad(){
   const two=localTwo(),st=A.stats(),pw=def.powers&&!isTwo()?['ice','storm','turbo','zap','mega','ink','whirl'].filter(k=>st[k]>0):[],PN={ice:'Ice',storm:'Storm',turbo:'Turbo',zap:'Zap',mega:'Mega',ink:'Ink',whirl:'Whirl'};
   pad.innerHTML=(two?'<div class="plbl">Player 1</div>':'')+(pw.length?`<div class="pwrow">${pw.map(k=>`<button data-p="${k}" class="pw">${PN[k]}</button>`).join('')}</div>`:'')+padHTML(def.pad,def.jumpLabel,def.petLabel);

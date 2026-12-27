@@ -347,3 +347,20 @@ body{background:radial-gradient(120% 60% at 50% -10%,light-dark(#fff6e0,#1d3d4a)
 .stk .sbuy{min-height:36px;padding:6px 12px;font-size:14px}.stk.s0[style] canvas{filter:none;opacity:1}
 .bcover{width:96px;height:69px;border-radius:6px 12px 12px 6px;display:flex;align-items:center;justify-content:center;color:#fff;font:900 13px Nunito,sans-serif;text-align:center;box-shadow:inset 6px 0 0 #0003,0 3px 6px #0003;padding:4px}
 .modes button[data-bid="1000"]{background:linear-gradient(#ff7a7a,#d93a3a);color:#fff}
+/* controller layout: arrow cross on the left, action buttons on the right */
+.pad{align-items:center;justify-content:space-between}
+.pad .dpad{display:grid;gap:6px;flex:none}
+.pad .dpad.cross{grid-template-columns:repeat(3,60px);grid-template-rows:repeat(3,46px);grid-template-areas:". up ." "left . right" ". down ."}
+.pad .dpad.lr{grid-template-columns:repeat(2,76px);grid-template-rows:64px;grid-template-areas:"left right"}
+.pad .dpad button{min-height:0;height:100%;width:100%;flex:none;padding:0}
+.pad .ar-up{grid-area:up}.pad .ar-left{grid-area:left}.pad .ar-right{grid-area:right}.pad .ar-down{grid-area:down}
+.pad .dpad.cross:not(:has(.ar-up)){grid-template-rows:0 46px 46px}
+.pad .dpad.cross:not(:has(.ar-down)){grid-template-rows:46px 46px 0}
+.pad .acts{flex:1;display:flex;flex-direction:column;gap:8px;max-width:170px;margin-left:auto}
+.pad .acts button{flex:none;min-height:58px;border-radius:999px}
+.pad .acts.one{align-items:flex-end}
+.pad .acts.one button{width:104px;height:104px;min-height:104px;border-radius:50%;font-size:19px}
+.pad .acts .jump{background:linear-gradient(180deg,#ff8a5c,#e8602c);box-shadow:inset 0 1px 0 #ffffff55,inset 0 -4px 0 #0003}
+.pad .acts .petb{background:linear-gradient(180deg,#d98aa8,#b45a7c)}
+.pad .acts button.on{background:linear-gradient(180deg,#ffe48a,#ffc93c)}
+.pad2 .dpad.cross{grid-template-rows:repeat(3,38px)}.pad2 .acts.one button{width:84px;height:84px;min-height:84px}
