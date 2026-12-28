@@ -1,7 +1,8 @@
 // Crew Cannon: fire a crew of little sailors up the pier, through gates that multiply them, and smash the crab forts at the far end.
 // A crowd battler: hold Fire (or drag on the board), aim for the gates, launch the champion when its meter is full.
 // The rules run on a flat board (x across, d = distance from the cannon); P(x,d) places that on screen, either tilted behind the cannon or flat.
-// Progress and upgrades live in S.crew {v, lv (highest level open), up:{rate,pow,champ,base}, cards (same ids), cn (cannon), ch (champion)}.
+// Progress and upgrades live in S.crew {v, lv (highest level open), up:{rate,pow,champ,base}, cards (same ids), cn (cannon), ch (champion),
+// bricks, shields, flags (raids left), stars, harb (harbours finished), b (6 building steps), log (attacks), inc (attack going on now), next (battles until one)}.
 (()=>{
 const A=Arcade,W=A.W,CAP=320;
 const UPS=[
@@ -31,7 +32,18 @@ const WORLDS=[
   {name:'Sandbar',a:'#ecd59b',b:'#e4c988',line:'#cfae69',sea:'#2fa3b5'},
   {name:'Ice Shelf',a:'#dff1f7',b:'#cfe7f0',line:'#a9cfdf',sea:'#31648c'},
   {name:'Lava Cove',a:'#6d5a63',b:'#625059',line:'#4a3b44',sea:'#d8552b'}];
-const save=()=>{const S=A.S;if(!S.crew||typeof S.crew!=='object')S.crew={};const c=S.crew;c.v=1;c.lv=c.lv||1;c.up=Object.assign({rate:0,pow:0,champ:0,base:0},c.up);c.cards=Object.assign({rate:0,pow:0,champ:0,base:0},c.cards);c.cn=c.cn|0;c.ch=c.ch|0;return c};
+const save=()=>{const S=A.S;if(!S.crew||typeof S.crew!=='object')S.crew={};const c=S.crew;c.v=1;c.lv=c.lv||1;c.up=Object.assign({rate:0,pow:0,champ:0,base:0},c.up);c.cards=Object.assign({rate:0,pow:0,champ:0,base:0},c.cards);c.cn=c.cn|0;c.ch=c.ch|0;
+  for(const [k,v] of [['bricks',20],['shields',1],['flags',2],['stars',0],['harb',0],['next',1],['raids',0],['revs',0]])if(!Number.isFinite(c[k]))c[k]=v;if(!Array.isArray(c.b)||c.b.length!==6)c.b=[0,0,0,0,0,0];if(!Array.isArray(c.log))c.log=[];return c};
+// ---------- harbours: build yours, raid the computer captains, take revenge ----------
+const RIV=[['Rusty Rex','#e07b2c'],['Salty Sue','#e0489a'],['Inky Ivan','#6a4fd0'],['Foggy Finn','#5c7f8f'],['Pearl Pia','#c79bd8'],['Mossy Mo','#4d9a3f'],['Stormy Stella','#c22f4e'],['Barnacle Bill','#8a6a3a']].map(([name,col],i)=>({i,name,col}));
+const BLD=['Sea wall','Lighthouse','Market','Crane','Fish cafe','Statue'],STEPS=3,MAXSH=3,MAXFL=5;
+const TIERS=[['Deckhand',0,'#b7c4cc'],['Bronze',25,'#d08a4e'],['Silver',70,'#c9d6e0'],['Gold',140,'#ffcf3a'],['Diamond',240,'#7fe0ff'],['Champion',380,'#ff8a5c'],['Legend',560,'#e39bff']];
+const tierOf=n=>{let k=0;TIERS.forEach((q,i)=>{if(n>=q[1])k=i});return k};
+const stepCost=(c,i)=>15+c.b[i]*10+Math.min(10,c.harb)*8;
+// (Layout 3 has one small gate near the front, too little to beat three targets with.) Raids are one battle: three targets of a captain, or (def) their landing camp, which is closed until you have held out for a while
+function mission(kind,r,n,hard){const l=level(n,hard),last=l.stages[Math.min(1,l.stages.length-1)],q=last.L===LAY[3]&&n>3?l.stages[0]:last,all=q.hp*q.L.t.length,def=kind==='def',k=A.clamp((n-2)/6,0,1),t=def?[180]:[72,180,288];
+  return{n,boss:false,kind,rival:RIV[r],world:WORLDS[r%WORLDS.length],stages:[{...q,L:{...q.L,t},hp:Math.round(all*(def?.7+k*.8:1.05+k*.55)/t.length),wave:Math.round(q.wave*(def?1.15+k*.75:1+k*.25)),boss:0,mend:false,hold:def?25:0,every:q.every*(def?.8:1)}]}}
+let backTo='';// the page to come back to after a raid
 // Everything about level n. Layouts repeat in a different order while the numbers grow, so there is always a next level.
 function level(n,hard){
   const boss=n%5===0,count=n<3?1:n<9?2:3,m=[1,.65,1.4][hard],stages=[],e=n<=15?2.3+n*1.1:18.8+(n-15)*.6;// e: how tough it is; climbs fast at first, then slowly, so late levels stay beatable with upgrades
@@ -80,7 +92,7 @@ function label(c,txt,x,y,s,col='#fff'){font(c,s);c.textAlign='center';c.lineJoin
 A.register({
   id:'crew',name:'Crew Cannon',tag:'Multiply your crew through the gates and smash the crab fort!',
   blurb:'Fire a stream of little sailors up the pier. Every sailor who runs through a gate gets multiplied, so aim for the big numbers, build a huge crowd and flatten the crab fort. Beat a level to open the next one. There is a boss every 5 levels.',
-  how:['Hold Fire and move left and right, or drag on the board','Send your crew through the ×2, ×3 and ×5 gates','When the meter is full, press Champion (or let go of the board)','Smash crabs to load the rockets, then press ▲ for a rocket barrage','Don\'t let crabs reach your cannon: each one costs a heart. Orange crabs run fast!','Red ÷2 gates take away half your crew, so go around them','Every win gives a card pack: 3 cards of a kind make an upgrade free'],
+  how:['Hold Fire and move left and right, or drag on the board','Send your crew through the ×2, ×3 and ×5 gates','When the meter is full, press Champion (or let go of the board)','Smash crabs to load the rockets, then press ▲ for a rocket barrage','Don\'t let crabs reach your cannon: each one costs a heart. Orange crabs run fast!','Red ÷2 gates take away half your crew, so go around them','Every win gives a card pack: 3 cards of a kind make an upgrade free','Win bricks to build My harbour. Computer captains will raid it: counterattack, or take revenge later!'],
   pad:['left','right','up','down','jump','pet'],jumpLabel:'Fire',petLabel:'Champion',topdown:true,grid:true,drag:true,fmt:s=>s>=1000?(s-1000)+' points':'level '+s,
   opts:[{key:'crewView',label:'View',items:['Behind the cannon','Flat']},{key:'crewMove',label:'The battle moves',items:['Only while I press','All the time']},{key:'crewHard',label:'Difficulty',items:['Normal','Easy','Hard']}],
   thumb(c,w,h){c.fillStyle='#2a7f9e';c.fillRect(0,0,w,h);c.fillStyle='#b98a57';c.fillRect(10,0,w-20,h);c.fillStyle='#a87a49';for(let y=0;y<h;y+=16)c.fillRect(10,y,w-20,8);
@@ -91,6 +103,7 @@ A.register({
   create(env){
     const sv=save(),turns=!!env.turns,fair=turns,hard=A.opt('crewHard'),calm=A.opt('crewMove')===0,col=BLUE,flat=A.opt('crewView')===1;
     const up=fair?{rate:3,pow:2,champ:2,base:0}:sv.up,cn=()=>fair?CANNONS[0]:CANNONS[sv.cn]||CANNONS[0],ci=()=>fair?0:sv.ch;
+    let page=backTo||'main',foc=0,job=null,holdT=0,side=1,note='',noteT=0;
     let state=turns?'fight':'prep',lvN=turns?6:sv.lv,lv=level(lvN,hard),row=4,rects=[];
     let si=0,st,forts=[],gates=[],walls=[],saws=[],pads=[],mobs=[],foes=[],parts=[],pops=[];
     let next=null,rockets=[],ult=0,cx=W/2,fireT=0,meter=0,recoil=0,waveT=2,waveN=0,hearts=3,maxH=3,t=0,anim=0,grace=0,trans=0,done=false,sent=0,peak=0,smashed=0,held=false,bossOut=false,callT=2,msg='',msgT=0,idle=0,built=0,LEN=400,by=0;
@@ -103,10 +116,10 @@ A.register({
       if(st.trap)gates.push({x0:W/2,x:W/2,f:.8,w:st.trap,m:.5,a:110,s:.9,pulse:0});
       return{forts:L.t.map(x=>({x:mx(x),hp:st.hp,max:st.hp,hurt:0,dead:0})),gates,walls:(L.w||[]).map(([x,f,w,h])=>({x:mx(x),f,w,h})),
         saws:(L.s||[]).map(([x,f,r,a,s])=>({x0:mx(x),x:mx(x),f,r,a,s})),pads:(L.b||[]).map(([x,f,w])=>({x:mx(x),f,w}))}}
-    function setup(i){si=i;st=lv.stages[i];({forts,gates,walls,saws,pads}=build(i));cam=0;next=null;
-      mobs=[];foes=[];rockets=[];waveT=1.6;waveN=0;bossOut=false;callT=2;say(lv.stages.length>1?`Fort ${i+1} of ${lv.stages.length}`:'Level '+lv.n)}
+    function setup(i){si=i;st=lv.stages[i];holdT=st.hold||0;({forts,gates,walls,saws,pads}=build(i));cam=0;next=null;
+      mobs=[];foes=[];rockets=[];waveT=1.6;waveN=0;bossOut=false;callT=2;say(lv.kind==='def'?'Hold them off!':lv.kind?`Raid ${lv.rival.name}!`:lv.stages.length>1?`Fort ${i+1} of ${lv.stages.length}`:'Level '+lv.n)}
     const say=s=>{msg=s;msgT=1.5};
-    function begin(){lv=level(lvN,hard);state='fight';maxH=hearts=3+up.base+(fair?0:Math.min(2,env.stats.hearts||0));meter=0;ult=0;setup(0);A.sfx('go')}
+    function begin(j){job=j&&j.kind?j:null;backTo=job?'base':'';lv=job?mission(job.kind,job.r,job.n,hard):level(lvN,hard);state='fight';maxH=hearts=3+up.base+(fair?0:Math.min(2,env.stats.hearts||0));meter=0;ult=0;setup(0);A.sfx('go')}
     if(turns)begin();else setup(0);msgT=0;if(turns)msgT=1.5;
     const mob=(x,d,o)=>({x,d,vx:0,hp:1,r:6,mask:0,boost:0,ph:Math.random()*2,sp:68,...o});
     // One more sailor, unless the board is full: then the strength goes to a sailor who is already there.
@@ -120,15 +133,37 @@ A.register({
     function barrage(){if(ult<1)return;ult=0;say('Rocket barrage!');A.sfx('go');const near=foes.slice().sort((a,b)=>a.d-b.d),up=forts.filter(f=>!f.dead);
       for(let i=0;i<12;i++){const c=near.length?near[Math.min(near.length-1,i*2)]:null,f=up.length?up[i%up.length]:null,toFort=f&&(i%4===3||!c);const q=toFort?{x:f.x+A.rnd(-20,20),d:LEN-4}:c?{x:c.x+A.rnd(-12,12),d:Math.max(20,c.d-8)}:{x:A.rnd(40,W-40),d:LEN*.6};rockets.push({...q,fort:toFort?f:null,x0:cx,t:-i*.09})}}
     function boom(r){A.sfx('boom');fx(r.x,r.d,14,'#ffb347',190);if(r.fort)hitFort(r.fort,8+lv.n);for(const c of foes){const dx=c.x-r.x,dd=c.d-r.d;if(dx*dx+dd*dd<1100)c.hp-=4}}
-    function hitFort(f,n){if(f.dead)return;f.hp-=n;f.hurt=.12;smashed+=n;if(f.hp<=0){f.hp=0;f.dead=.01;A.sfx('boom');fx(f.x,LEN,40,'#ffb347',240);fx(f.x,LEN,24,'#8a7f96',180);pop(f.x,LEN,24,{txt:'Smashed!',s:20})}}
+    function hitFort(f,n){if(f.dead||holdT>0)return;f.hp-=n;f.hurt=.12;smashed+=n;if(f.hp<=0){f.hp=0;f.dead=.01;A.sfx('boom');fx(f.x,LEN,40,'#ffb347',240);fx(f.x,LEN,24,'#8a7f96',180);pop(f.x,LEN,24,{txt:'Smashed!',s:20})}}
     function end(win){if(done)return;done=true;A.sfx(win?'win':'lose');
       const total=lv.stages.reduce((s,x)=>s+x.hp*x.L.t.length+x.boss,0),pct=A.clamp(Math.round(smashed/total*100),0,100);
       if(turns){env.finish({score:1000+(win?100+hearts*10:pct),big:win?'Fort smashed!':pct+'%',title:win?'The crab forts are flat!':'The crabs got through',lines:[`Biggest crowd: ${peak}`],gold:0,delay:1300});return}
+      if(job){endJob(win,pct);return}
       const first=win&&lv.n===sv.lv;if(first){sv.lv++;A.save()}
       const lines=[`Biggest crowd: ${peak}`,win?`${hearts} hearts left`:`${pct}% of the way there`];
       if(first){const c=CANNONS.find(q=>q.lv===sv.lv),h=CHAMPS.find(q=>q.lv===sv.lv);if(c)lines.push(`New cannon: ${c.name}!`);if(h)lines.push(`New champion: ${h.name}!`)}
       if(win){const open=UPS.filter(u=>sv.up[u.id]<MAXUP),got={};if(open.length){for(let i=0;i<(lv.boss?5:first?3:2);i++){const u=open[Math.random()*open.length|0];got[u.name]=(got[u.name]||0)+1;sv.cards[u.id]++}A.save();lines.push('Card pack: '+Object.entries(got).map(([k,v])=>`${k} ×${v}`).join(', '))}}
+      if(win){const br=first?20+lv.n*2:8+lv.n,sr=first?(lv.boss?6:3):1,sh=sv.shields<MAXSH;sv.bricks+=br;if(sh)sv.shields++;const fl=sv.flags<MAXFL;if(fl)sv.flags++;lines.push(`+${br} bricks, +${sr} star${sr>1?'s':''}${sh?', +1 shield':''}${fl?', +1 raid':''}`);const up2=addStars(sr);if(up2)lines.push(up2)}
+      if(nextRaid())lines.push(`${RIV[sv.inc.r].name} is raiding your harbour!`);A.save();
       env.finish({score:win?lv.n:lv.n-1,cleared:win,big:win?`Level ${lv.n} beaten!`:'So close!',title:win?(lv.boss?'You beat the Crab King!':'The crab fort is flat!'):'The crabs reached your cannon',lines,gold:win?Math.round((first?24:12)+Math.min(40,lv.n*2)+(lv.boss?20:0)):Math.round(pct/8),delay:1300})}
+
+    // ---- harbour: stars, attacks and what a raid brings ----
+    const tell=s=>{note=s;noteT=2.6},giveCards=k=>{const open=UPS.filter(u=>sv.up[u.id]<MAXUP);if(open.length)for(let i=0;i<k;i++)sv.cards[open[Math.random()*open.length|0].id]++};
+    function addStars(n){const a=tierOf(sv.stars);sv.stars+=n;const b=tierOf(sv.stars);if(b<=a)return'';A.S.gold+=b*40;giveCards(b+1);A.renderAll&&A.renderAll();return`${TIERS[b][0]} league! +${b*40} gold and ${b+1} cards`}
+    // Counts battles until the next attack. Someone you took revenge on is the likeliest to come back.
+    function nextRaid(){if(sv.inc||sv.lv<2||--sv.next>0)return false;sv.next=2+(Math.random()*2|0);sv.inc={r:Number.isInteger(sv.grudge)?sv.grudge:Math.random()*RIV.length|0};sv.grudge=null;return true}
+    const logIt=e=>{sv.log.unshift(e);sv.log.length=Math.min(sv.log.length,5)};
+    // The attack gets through: a shield takes it, or some bricks and one building step are lost. Either way you can take revenge.
+    function suffer(){if(!sv.inc)return'Your harbour is safe';const r=sv.inc.r;sv.inc=null;let txt;if(sv.shields>0){sv.shields--;logIt({r,what:'shield',n:0,b:-1});txt='A shield kept your harbour safe'}
+      else{const n=Math.min(40,Math.floor(sv.bricks*.3)),top=sv.b.indexOf(Math.max(...sv.b)),b=sv.b[top]>0?top:-1;sv.bricks-=n;if(b>=0)sv.b[b]--;logIt({r,what:'lost',n,b});txt=n||b>=0?`Lost ${n} bricks`+(b>=0?` and a piece of your ${BLD[b]}`:''):'There was nothing to take'}A.save();return txt}
+    const loot=(n,k)=>Math.round((12+Math.min(30,n)*1.5)*k);
+    function endJob(win,pct){const R=RIV[job.r],lines=[`Biggest crowd: ${peak}`];let big='So close!',title='';const got=(b,s)=>{sv.bricks+=b;lines.push(`+${b} bricks, +${s} stars`);const u=addStars(s);if(u)lines.push(u)};
+      if(job.kind==='raid'){sv.rn=(sv.rn||0)+1;const down=forts.filter(f=>f.dead).length;title=win?`You raided ${R.name}!`:`${R.name} held on`;if(win){big='Raid won!';sv.raids++;got(job.loot,job.stars)}else if(down){const b=Math.round(job.loot*down/6);sv.bricks+=b;lines.push(`You still grabbed ${b} bricks`)}if(nextRaid())lines.push(`${RIV[sv.inc.r].name} is raiding your harbour!`)}
+      else if(job.kind==='rev'){const e=sv.log[job.e];title=win?`${R.name} won't forget that`:`${R.name} held on. Try again!`;if(win){big='Revenge!';sv.revs++;if(e){e.done=1;if(e.b>=0&&sv.b[e.b]<STEPS){sv.b[e.b]++;lines.push(`Your ${BLD[e.b]} is mended`)}}got(job.loot,3);if(Math.random()<.5)sv.grudge=job.r}nextRaid()}
+      else if(win){big='Counterattack!';title=`${R.name} ran away`;sv.inc=null;logIt({r:job.r,what:'beat',n:0,b:-1,done:1});sv.beats=(sv.beats||0)+1;got(job.loot,3)}
+      else{title=`${R.name} got through`;lines.push(suffer()+'. Take revenge from the harbour page!')}
+      A.save();env.finish({score:0,noBest:true,cleared:win,big,title,lines,gold:win?12+Math.min(20,lv.n):Math.round(pct/12),delay:1300})}
+    function buildStep(i){if(sv.b[i]>=STEPS)return;const c=stepCost(sv,i);if(sv.bricks<c){tell(`You need ${c} bricks. Win battles or raid!`);A.sfx('hit');return}sv.bricks-=c;sv.b[i]++;let m=addStars(1)||`${BLD[i]} built! +1 star`;A.sfx('buy');
+      if(sv.b.every(q=>q>=STEPS)){sv.b=[0,0,0,0,0,0];sv.harb++;A.S.gold+=100;giveCards(3);const u=addStars(10);m=`Harbour finished! +100 gold, 3 cards, 10 stars`+(u?'. '+u:'');A.sfx('rare');A.renderAll&&A.renderAll()}tell(m);A.save();A.checkMeta&&A.checkMeta()}
 
     // ---- the harbour workshop shown before each level ----
     function buy(i){const u=UPS[i],l=sv.up[u.id];if(l>=MAXUP)return;const c=upCost(l);if(sv.cards[u.id]>=SET){sv.cards[u.id]-=SET;sv.up[u.id]++;A.save();A.sfx('level');return}if(A.S.gold<c){pops.push({x:W/2,y:built*.45,t:0,txt:`You need ${c} gold`,s:18});return}A.S.gold-=c;sv.up[u.id]++;A.save();A.renderAll&&A.renderAll();A.sfx('buy')}
@@ -139,15 +174,24 @@ A.register({
     function prep(){
       // the key or tap that closed the card before must not also press Start here
       if(anim<.25){for(const q of['left','right','up','down','pet'])env.hit(q);env.pressed();env.taps.length=0;return}
+      if(sv.inc&&page!=='alert')go('alert');
+      if(page!=='main'){pagePrep();return}
       const k=(env.hit('right')?1:0)-(env.hit('left')?1:0),v=(env.hit('down')?1:0)-(env.hit('up')?1:0);
       if(v)row=ORDER[A.clamp(ORDER.indexOf(row)+v,0,5)];const R=ROWS[row];
-      if(k){if(R.side)R.side(k);else if(R.pair)half=k>0?1:0}
+      if(k){if(R.side)R.side(k);else if(R.pair)half=k>0?1:0;else side=k>0?1:0}
       env.hit('pet');
-      if(env.pressed()){if(R.go)begin();else if(R.pair)buy(R.pair[half]);else R.side(1)}
+      if(env.pressed()){if(R.go)side?begin():go('base');else if(R.pair)buy(R.pair[half]);else R.side(1)}
       if(state==='prep')for(const tp of env.taps.splice(0)){const h=rects.find(q=>tp.x>=q.x&&tp.x<=q.x+q.w&&tp.y>=q.y&&tp.y<=q.y+q.h);if(h){h.f();if(state!=='prep')break}}
       env.taps.length=0;held=!!env.ptr.down;fresh=held}
+    const go=p=>{page=p;foc=0;rects=[];A.sfx('click')};
+    // Pages other than the workshop are lists of buttons: arrows move, Fire presses, Champion goes back
+    function pagePrep(){const m=(env.hit('right')?1:0)+(env.hit('down')?1:0)-(env.hit('left')?1:0)-(env.hit('up')?1:0),L=rects;if(L.length&&m)foc=(foc+m+L.length)%L.length;
+      if(env.hit('pet')&&page!=='alert'){go(page==='base'?'main':'base');env.pressed();env.taps.length=0;return}
+      const at=page,run=q=>{if(q){foc=L.indexOf(q);q.f()}};if(env.pressed())run(L[foc]);
+      for(const tp of env.taps.splice(0)){if(state!=='prep'||page!==at)break;run(L.find(q=>tp.x>=q.x&&tp.x<=q.x+q.w&&tp.y>=q.y&&tp.y<=q.y+q.h))}
+      env.taps.length=0;held=!!env.ptr.down;fresh=held}
     let fresh=false;// a finger still down from tapping Start doesn't count as letting go of the champion
-    function drawPrep(ctx,vh){
+    function drawPrep(ctx,vh){if(page!=='main'){drawPage(ctx,vh);return}
       ctx.fillStyle='#0b2530c8';ctx.fillRect(0,0,W,vh);rects=[];const z=Math.min(1,vh/452),X=16,w=W-32;let y=10*z;
       const box=(x,yy,ww,h,on,colr,f)=>{ctx.fillStyle=colr;ctx.beginPath();ctx.roundRect(x,yy,ww,h,10);ctx.fill();if(on){ctx.strokeStyle='#ffd34a';ctx.lineWidth=3;ctx.stroke()}if(f)rects.push({x,y:yy,w:ww,h,f})};
       const small=(s,x,yy,c='#cfe6ee',sz=12)=>{font(ctx,sz*Math.max(.9,z),1);ctx.textAlign='center';ctx.fillStyle=c;ctx.fillText(s,x,yy)};
@@ -162,17 +206,67 @@ A.register({
       y+=2*(h+8*z);h=48*z;
       for(const [r,list,key,kind] of[[3,CANNONS,'cn','cannon'],[5,CHAMPS,'ch','champion']]){const q=list[sv[key]]||list[0],nx=list.find(o=>sv.lv<o.lv);box(X,y,w,h,row===r,'#17485a');
         label(ctx,q.name+' '+kind,W/2,y+21*z,17*z);small(nx?`${nx.name} opens at level ${nx.lv}`:q.desc||'All cannons open',W/2,y+38*z);arrows(y,h,k=>{row=r;cycle(list,key,k)});y+=h+8*z}
-      h=Math.min(54,vh-y-10);box(X,y,w,h,row===4,'#e8602c',begin);label(ctx,'Start',W/2,y+h/2+8,24)}
+      h=Math.min(54,vh-y-10);const hw=138;box(X,y,hw,h,row===4&&!side,'#2f8f5b',()=>go('base'));label(ctx,'My harbour',X+hw/2,y+h/2+7,20);
+      const due=sv.log.filter(e=>!e.done).length;if(due){ell(ctx,X+hw-4,y+4,11,11,'#f0372f');label(ctx,String(due),X+hw-4,y+9,14)}
+      box(X+hw+8,y,w-hw-8,h,row===4&&!!side,'#e8602c',()=>begin());label(ctx,'Start',X+hw+8+(w-hw-8)/2,y+h/2+8,24)}
+
+    // ---- harbour pages ----
+    const icon=(ctx,k,x,y,z=1)=>{ctx.save();ctx.translate(x,y);ctx.scale(z,z);
+      if(k==='brick'){ctx.fillStyle='#d9643f';ctx.beginPath();ctx.roundRect(-8,-5,16,10,2);ctx.fill();ctx.fillStyle='#f08a62';ctx.fillRect(-7,-4,14,3)}
+      else if(k==='shield'||k==='noshield'){ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(8,-6);ctx.quadraticCurveTo(8,5,0,10);ctx.quadraticCurveTo(-8,5,-8,-6);ctx.closePath();ctx.fillStyle=k==='shield'?'#38b6ff':'#ffffff22';ctx.fill();ctx.strokeStyle=k==='shield'?'#e8f7ff':'#ffffff55';ctx.lineWidth=1.8;ctx.stroke()}
+      else if(k==='flag'){ctx.fillStyle='#fff';ctx.fillRect(-6,-9,2,18);ctx.fillStyle='#f0372f';ctx.beginPath();ctx.moveTo(-4,-9);ctx.lineTo(8,-4.5);ctx.lineTo(-4,0);ctx.fill()}
+      else{ctx.fillStyle='#ffcf3a';ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?4:9;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.fill()}ctx.restore()};
+    // One building of the harbour, standing on (0,0), grown to step s of 3
+    function bld(c,i,s,col){if(!s){c.strokeStyle='#ffffff88';c.lineWidth=1.5;c.setLineDash([4,3]);c.strokeRect(-18,-14,36,14);c.setLineDash([]);return}
+      const R=(x,y,w,h,f,r=2)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()},roof=(w,y,h,f)=>{c.fillStyle=f;c.beginPath();c.moveTo(-w,y);c.lineTo(0,y-h);c.lineTo(w,y);c.fill()},flag=y=>{R(-.8,y-14,1.6,14,'#e8edf2',0);c.fillStyle=col;c.beginPath();c.moveTo(1,y-14);c.lineTo(12,y-10);c.lineTo(1,y-6);c.fill()};
+      ell(c,0,0,23,4,'#00000033');
+      if(i===0){const h=[0,12,19,27][s];R(-22,-h,44,h,'#9aa8b3');c.fillStyle='#7f8d99';for(let y=0;y<h-4;y+=7)for(let x=0;x<4;x++)c.fillRect(-21+x*11+(y%2?4:0),-h+y+5,8,1.3);for(let x=0;x<4;x++)R(-22+x*12.4,-h-5,7,6,'#b5c1ca',1);if(s===3)flag(-h-3)}
+      else if(i===1){const h=[0,20,36,50][s];c.fillStyle='#f4f1e8';c.beginPath();c.moveTo(-10,0);c.lineTo(-7,-h);c.lineTo(7,-h);c.lineTo(10,0);c.fill();c.fillStyle='#f0484a';for(let y=6;y<h-4;y+=14)c.fillRect(-9,-y-6,18,6);R(-8,-h-9,16,9,s===3?(anim%1<.5?'#fff2a8':'#ffcf3a'):'#5b7482');roof(10,-h-9,8,'#c9333d')}
+      else if(i===2){R(-20,-16,40,16,'#e9c78e');const n=s+1;for(let q=0;q<n*2;q++)R(-22+q*(44/(n*2)),-24,44/(n*2),9,q%2?'#fff':col,1);R(-6,-12,12,12,'#8a5a34');if(s>1){R(-14,-38,28,14,'#e9c78e');R(-9,-35,7,7,'#7fd3ff');R(3,-35,7,7,'#7fd3ff')}if(s>2)roof(18,-38,13,'#c9333d')}
+      else if(i===3){const h=[0,22,34,46][s];c.strokeStyle='#ffb347';c.lineWidth=5;c.beginPath();c.moveTo(-10,0);c.lineTo(-10,-h);c.lineTo(8+s*4,-h);c.stroke();c.strokeStyle='#22384a';c.lineWidth=1.4;c.beginPath();c.moveTo(4+s*4,-h);c.lineTo(4+s*4,-h+12);c.stroke();R(-3+s*4,-h+12+Math.sin(anim*2)*1.5,14,9,col);if(s>1)R(-17,-h+4,12,11,'#22384a');if(s>2)R(0,-9,18,9,'#4d9a3f')}
+      else if(i===4){R(-17,-20,34,20,'#7fc4d6');roof(21,-20,11+s*2,'#2f6f9e');R(-5,-13,10,13,'#4a3326');if(s>1){R(-14,-15,7,7,'#fff2a8');R(7,-15,7,7,'#fff2a8')}if(s>2){ell(c,0,-42,10,5.5,'#ff9a5c');c.fillStyle='#ff9a5c';c.beginPath();c.moveTo(8,-42);c.lineTo(16,-47);c.lineTo(16,-37);c.fill();ell(c,-5,-43,1.2,1.2,'#1b1b22')}}
+      else{R(-13,-8,26,8,'#9aa8b3');R(-9,-13,18,6,'#b5c1ca');const p=s===3?'#ffcf3a':s===2?'#d5dde4':'#d08a4e',z=.7+s*.18;c.save();c.translate(0,-11);c.scale(z,z);put(c,champ(0,p,0),0,0,.8);c.restore()}}
+    function drawPage(ctx,vh){ctx.fillStyle='#0b2530e6';ctx.fillRect(0,0,W,vh);rects=[];const z=Math.min(1,vh/440),X=14,w=W-28;let y=8*z;
+      const txt=(s,x,yy,sz=13,c='#cfe6ee',al='left',b=1)=>{font(ctx,Math.max(b?11:9,sz*z),b);ctx.textAlign=al;ctx.fillStyle=c;ctx.fillText(s,x,yy)};
+      const btn=(x,yy,ww,h,c,f)=>{ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,yy,ww,h,10);ctx.fill();if(rects.length===foc){ctx.strokeStyle='#ffd34a';ctx.lineWidth=3;ctx.stroke()}rects.push({x,y:yy,w:ww,h,f})};
+      const face=(r,x,yy,q=1)=>{ctx.save();ctx.translate(x,yy);ctx.scale(q*z,q*z);put(ctx,champ(0,RIV[r].col,anim%.6<.3?0:1),0,0,1);ctx.restore()};
+      const purse=()=>{const yy=y+13*z;icon(ctx,'brick',X+10,yy,z);txt(String(sv.bricks),X+24,yy+5*z,16,'#fff','left',0);for(let i=0;i<MAXSH;i++)icon(ctx,i<sv.shields?'shield':'noshield',W/2-20+i*20,yy,z*.9);icon(ctx,'star',W-X-52,yy,z);txt(String(sv.stars),W-X-38,yy+5*z,16,'#fff','left',0);y+=30*z};
+      const head=(s,back)=>{label(ctx,s,W/2,y+22*z,22*z);y+=32*z},foot=(f=()=>go('base'))=>{const h=40*z;btn(X,vh-h-8,w,h,'#17485a',f);label(ctx,'Back',W/2,vh-h/2-2,18*z)};
+      if(page==='alert'){const R=RIV[sv.inc.r];y=vh*.12;label(ctx,'Your harbour is under attack!',W/2,y,22,'#ff9d7a');face(R.i,W/2,y+110*z,1.9);label(ctx,R.name,W/2,y+138*z,24*z);
+        txt('A computer captain is after your bricks.',W/2,y+162*z,13,'#cfe6ee','center');txt(sv.shields?`You have ${sv.shields} shield${sv.shields>1?'s':''}. One can take this hit.`:'You have no shields! You could lose bricks.',W/2,y+182*z,13,sv.shields?'#9fe0a8':'#ffb0a8','center');
+        const h=58*z,yy=y+202*z;btn(X,yy,w,h,'#e8602c',()=>begin({kind:'def',r:R.i,n:Math.max(1,sv.lv-1),loot:loot(sv.lv,1.1)}));label(ctx,'Counterattack!',W/2,yy+26*z,22*z);txt('Hold them off, then smash their camp',W/2,yy+45*z,12,'#fff','center');
+        btn(X,yy+h+10,w,44*z,'#17485a',()=>{const m=suffer();go('base');tell(m)});label(ctx,sv.shields?'Use a shield':'Let them in',W/2,yy+h+10+28*z,18*z)}
+      else if(page==='base'){head(`My harbour ${sv.harb+1}`);purse();const sh=Math.max(96,vh-(62+2*56+2*46+44)*z),wd=WORLDS[sv.harb%WORLDS.length];
+        ctx.save();ctx.beginPath();ctx.roundRect(X,y,w,sh,12);ctx.clip();const g=ctx.createLinearGradient(0,y,0,y+sh);g.addColorStop(0,'#8fd4f0');g.addColorStop(.5,'#d9f1f7');ctx.fillStyle=g;ctx.fillRect(X,y,w,sh);ctx.fillStyle=wd.sea;ctx.fillRect(X,y+sh*.42,w,sh);ctx.fillStyle=wd.a;ctx.beginPath();ctx.ellipse(W/2,y+sh*.92,w*.56,sh*.46,0,0,7);ctx.fill();
+        const bz=Math.min(1.35,sh/112);for(const [i,fx2,fy] of[[1,.2,.62],[3,.5,.58],[2,.8,.62],[4,.32,.92],[0,.66,.94],[5,.9,.95]]){ctx.save();ctx.translate(X+w*fx2*.94+4,y+sh*fy);ctx.scale(bz,bz);bld(ctx,i,sv.b[i],BLUE);ctx.restore()}ctx.restore();y+=sh+8*z;
+        const tw=(w-12)/3,th=50*z;for(let i=0;i<6;i++){const x=X+(i%3)*(tw+6),yy=y+(i/3|0)*(th+6*z),full=sv.b[i]>=STEPS,c=stepCost(sv,i);btn(x,yy,tw,th,'#1f5a6e',()=>buildStep(i));txt(BLD[i],x+tw/2,yy+17*z,14,'#fff','center',0);for(let q=0;q<STEPS;q++){ctx.fillStyle=q<sv.b[i]?'#ffd34a':'#0000004d';ctx.fillRect(x+9+q*11,yy+th-18*z,9,10*z)}if(full)txt('Done',x+tw-8,yy+th-9*z,13,'#9fe0a8','right',0);else{icon(ctx,'brick',x+tw-36,yy+th-13*z,.75*z);txt(String(c),x+tw-8,yy+th-8*z,14,sv.bricks>=c?'#ffd34a':'#ff9d9d','right',0)}}
+        y+=2*(th+6*z)+4*z;const nw=(w-8)/2,nh=42*z,due=sv.log.filter(e=>!e.done).length;
+        const nav=(x,yy,s,c,f,n)=>{btn(x,yy,nw,nh,c,f);label(ctx,s,x+nw/2,yy+nh/2+6*z,17*z);if(n){ell(ctx,x+nw-8,yy+4,10,10,'#f0372f');label(ctx,String(n),x+nw-8,yy+9,13)}};
+        nav(X,y,`Raid (${sv.flags})`,'#e8602c',()=>go('raid'));nav(X+nw+8,y,'Revenge','#b3304a',()=>go('log'),due);y+=nh+6*z;nav(X,y,'League','#7a56b8',()=>go('league'));nav(X+nw+8,y,'Back','#17485a',()=>go('main'))}
+      else if(page==='raid'){head('Raid a harbour');purse();txt(sv.flags?`You have ${sv.flags} raid${sv.flags>1?'s':''}. Win levels to get more.`:'No raids left. Win a level to get one!',W/2,y+12*z,13,sv.flags?'#cfe6ee':'#ffb0a8','center');y+=24*z;const h=78*z;
+        [['Easy',-2,.7,2,'#9fe0a8'],['Even match',0,1.1,3,'#ffd34a'],['Tough',3,1.8,5,'#ff9d7a']].forEach(([s,k,m,sr,c],i)=>{const r=((sv.rn||0)*3+i)%RIV.length,n=Math.max(1,sv.lv+k),b=loot(n,m);btn(X,y,w,h,'#1f5a6e',()=>{if(sv.flags<1){tell('Win a level to get another raid');A.sfx('hit');return}sv.flags--;A.save();begin({kind:'raid',r,n,loot:b,stars:sr})});
+          face(r,X+32,y+h-10*z,1.15);txt(RIV[r].name,X+66,y+26*z,18,'#fff','left',0);txt(s,X+66,y+46*z,13,c);icon(ctx,'brick',X+76,y+62*z,.8*z);txt(`+${b}`,X+88,y+66*z,13,'#fff');icon(ctx,'star',X+130,y+61*z,.8*z);txt(`+${sr}`,X+141,y+66*z,13,'#fff');label(ctx,'Raid',W-X-34,y+h/2+7*z,19*z,'#ffd34a');y+=h+8*z});foot()}
+      else if(page==='log'){head('Revenge');purse();if(!sv.log.length){txt('Nobody has attacked you yet.',W/2,y+40*z,15,'#fff','center');txt('When a captain raids your harbour, get them back here!',W/2,y+62*z,12,'#cfe6ee','center')}
+        const h=Math.min(62*z,(vh-y-64*z)/5-6);sv.log.forEach((e,i)=>{const R=RIV[e.r]||RIV[0],go2=()=>begin({kind:'rev',r:R.i,e:i,n:Math.max(1,sv.lv-1),loot:loot(sv.lv,1.2)+e.n});if(e.done){ctx.fillStyle='#ffffff12';ctx.beginPath();ctx.roundRect(X,y,w,h,10);ctx.fill()}else btn(X,y,w,h,'#5a2438',go2);
+          face(R.i,X+26,y+h-6*z,.95);txt(R.name,X+52,y+h*.4,16,'#fff','left',0);txt(e.what==='beat'?'You beat them back':e.what==='shield'?'Broke one of your shields':`Took ${e.n} bricks${e.b>=0?', hit your '+BLD[e.b]:''}`,X+52,y+h*.75,11.5);
+          if(e.done)txt(e.what==='beat'?'Won':'Paid back',W-X-10,y+h*.42,13,'#9fe0a8','right');else label(ctx,'Revenge!',W-X-42,y+h*.45,16*z,'#ffd34a');y+=h+6});foot()}
+      else if(page==='league'){const k=tierOf(sv.stars),T=TIERS[k],N=TIERS[k+1];head(T[0]+' league');icon(ctx,'star',W/2-26,y+8*z,z*1.2);txt(String(sv.stars),W/2-10,y+14*z,19,'#fff','left',0);y+=28*z;if(N){ctx.fillStyle='#00000055';ctx.beginPath();ctx.roundRect(X,y,w,12*z,6);ctx.fill();ctx.fillStyle=T[2];ctx.beginPath();ctx.roundRect(X,y,Math.max(10,w*(sv.stars-T[1])/(N[1]-T[1])),12*z,6);ctx.fill();txt(`${N[1]-sv.stars} more stars for the ${N[0]} league`,W/2,y+28*z,12,'#cfe6ee','center');y+=38*z}else y+=8*z;
+        const span=(N?N[1]:T[1]+200)-T[1],L=RIV.slice(0,8).map(R=>({name:R.name,col:R.col,n:T[1]+Math.round(span*(.08+((R.i*5+k*3)%8)*.125))})).concat({name:'You',me:1,col:BLUE,n:sv.stars}).sort((a,b)=>b.n-a.n),h=Math.min(34*z,(vh-y-58*z)/9-3);
+        L.forEach((q,i)=>{ctx.fillStyle=q.me?'#2f8dff66':'#ffffff12';ctx.beginPath();ctx.roundRect(X,y,w,h,7);ctx.fill();txt(String(i+1),X+12,y+h*.7,14,'#ffd34a','left',0);ell(ctx,X+42,y+h/2,7*z,7*z,q.col);txt(q.name,X+58,y+h*.7,14,'#fff');icon(ctx,'star',W-X-50,y+h/2,.75*z);txt(String(q.n),W-X-10,y+h*.7,14,'#fff','right',0);y+=h+3});foot()}
+      if(foc>=rects.length)foc=0;
+      if(noteT>0){font(ctx,15);const tw=Math.min(W-16,ctx.measureText(note).width+28);ctx.globalAlpha=Math.min(1,noteT*3);ctx.fillStyle='#0d1c26';ctx.beginPath();ctx.roundRect(W/2-tw/2,vh*.36-18,tw,34,10);ctx.fill();ctx.strokeStyle='#ffd34a';ctx.lineWidth=2;ctx.stroke();ctx.save();const sc=Math.min(1,(tw-20)/ctx.measureText(note).width);ctx.translate(W/2,vh*.36+5);ctx.scale(sc,sc);ctx.textAlign='center';ctx.fillStyle='#ffe48a';ctx.fillText(note,0,0);ctx.restore();ctx.globalAlpha=1}}
 
     // ---- the battle ----
     const GAP=70,cell=26,grid=new Map(),key=(x,d)=>((x/cell|0)+40)*1000+(d/cell|0)+40;
     function step(dt){
       t+=dt;const zz=LEN/400;
+      // counterattack: their camp stays closed while you hold the line, then you get a champion and rockets to smash it
+      if(holdT>0&&(holdT-=dt)<=0){holdT=0;meter=1;ult=1;say('Counterattack!');A.sfx('go')}
       // moving pieces
       for(const g of gates){g.x=A.clamp(g.x0+Math.sin(t*g.s)*g.a,g.w/2+8,W-g.w/2-8)}for(const s of saws)s.x=A.clamp(s.x0+Math.sin(t*s.s)*s.a,s.r+8,W-s.r-8);
       // crab waves come out of the forts that still stand
       const alive=forts.filter(f=>!f.dead);
-      if(alive.length&&(waveT-=dt)<=0){waveT=st.every;waveN++;const n=Math.max(1,Math.round(st.wave/alive.length));for(const f of alive){const lane=A.rnd(34,W-34);for(let i=0;i<n;i++)if(foes.length<150)spawnFoe(A.clamp(f.x+A.rnd(-34,34),12,W-12),LEN-6-Math.random()*22,Math.random()<st.fast?'run':Math.random()<st.shell?'shell':'sm',lane+A.rnd(-26,26));if(st.big&&waveN%2===0)spawnFoe(f.x,LEN-8,'big',lane)}}
+      if(alive.length&&(waveT-=dt)<=0){waveT=st.every*(st.hold&&!holdT?1.5:1);waveN++;const n=Math.max(1,Math.round(st.wave/alive.length));for(const f of alive){const lane=A.rnd(34,W-34);for(let i=0;i<n;i++)if(foes.length<150)spawnFoe(A.clamp(f.x+A.rnd(-34,34),12,W-12),LEN-6-Math.random()*22,Math.random()<st.fast?'run':Math.random()<st.shell?'shell':'sm',lane+A.rnd(-26,26));if(st.big&&waveN%2===0)spawnFoe(f.x,LEN-8,'big',lane)}}
       if(st.boss&&!bossOut&&!alive.length){bossOut=true;spawnFoe(W/2,LEN-4,'boss');say('The Crab King!');A.sfx('alarm')}
       // from level 6 a fort that nobody is hitting patches itself up; the Crab King keeps calling helpers
       if(st.mend)for(const f of alive){f.calm=f.hurt>0?0:(f.calm||0)+dt;if(f.calm>3&&f.hp<f.max){const n=Math.min(f.max-f.hp,f.max*.02*dt);f.hp+=n;smashed-=n}}
@@ -203,7 +297,7 @@ A.register({
           if(q<td){td=q;tx=m.x}
           if(q<rr*rr){fight=true;if(c.hp>1&&m.hp>2){const n=22*dt;c.hp-=n;m.hp-=n}else{const n=Math.min(c.hp,m.hp);c.hp-=n;m.hp-=n}c.hurt=.08;if(c.kind==='boss')smashed+=1;if(m.hp<=0){burst(m);fx(m.x,m.d,2,col,80)}}
           else if(!m.champ&&q<2400)m.x+=A.clamp(dx,-1,1)*20*dt}}
-        if(c.hp<=.01){c.hp=0;const b=c.r>7;if(lv.n>=2)ult=Math.min(1,ult+(b?8:1)/ULT());fx(c.x,c.d,b?18:4,'#e2513a',b?170:90);if(b){pop(c.x,c.d,20,{txt:c.kind==='boss'?'Crab King beaten!':'Crunch!'});A.sfx('boom')}continue}
+        if(c.hp<=.01){c.hp=0;const b=c.r>7;if(lv.n>=2)ult=Math.min(1,ult+(b?8:1)/ULT());fx(c.x,c.d,b?18:4,lv.rival?lv.rival.col:'#e2513a',b?170:90);if(b){pop(c.x,c.d,20,{txt:c.kind==='boss'?'Crab King beaten!':'Crunch!'});A.sfx('boom')}continue}
         if(!fight){if(c.lane!=null)c.x+=A.clamp((c.lane-c.x)*2,-sp*1.1,sp*1.1)*dt;c.d-=sp*dt}else c.d-=sp*.25*dt;
         c.x=A.clamp(c.x,c.r+4,W-c.r-4);for(const w of walls)if(c.r<20)block(c,w,-1,sp,dt);
         if(c.d<=14){const n=c.kind==='boss'?99:c.kind==='big'?3:1;c.hp=0;hearts=Math.max(0,hearts-n);A.sfx('hit');fx(c.x,14,12,'#ff5a5a',130);pop(c.x,40,0,{txt:n===1?'-1 heart':n>9?'Stomped!':`-${n} hearts`,c:'#ffb0a8'})}}
@@ -226,14 +320,15 @@ A.register({
         for(const e of[0,W-9])quad(ctx,e,a,e+9,b,k%2?'#f4f1e8':'#f0484a')}
       const g=ctx.createLinearGradient(0,0,0,vh*.3);g.addColorStop(0,'#ffffff40');g.addColorStop(1,'#ffffff00');ctx.fillStyle=g;ctx.fillRect(0,0,W,vh*.3)}
     function drawFort(ctx,f,off=0){const p=P(f.x,LEN+off),sh=f.hurt>0?Math.sin(anim*90)*2:0,z=flat?1:p.s*1.62;ctx.save();ctx.translate(p.x+sh,p.y);ctx.scale(z,z);
-      if(f.dead){ell(ctx,0,4,42,10,'#00000044');for(let i=0;i<9;i++){ctx.fillStyle=i%2?'#a32a35':'#c9414a';ctx.beginPath();ctx.roundRect(-38+i*9,-6-(i*7%11),11,10,3);ctx.fill()}ctx.restore();return}
-      const R='#e0424a';ell(ctx,0,4,48,10,'#00000050');
+      if(f.dead){ell(ctx,0,4,42,10,'#00000044');for(let i=0;i<9;i++){ctx.fillStyle=lv.rival?A.shade(lv.rival.col,i%2?-.3:0):i%2?'#a32a35':'#c9414a';ctx.beginPath();ctx.roundRect(-38+i*9,-6-(i*7%11),11,10,3);ctx.fill()}ctx.restore();return}
+      const R=lv.rival?lv.rival.col:'#e0424a',R2=lv.rival?A.shade(R,-.12):'#c9333d';ell(ctx,0,4,48,10,'#00000050');
       const tower=(x,w,h,c)=>{const g=ctx.createLinearGradient(x-w,0,x+w,0);g.addColorStop(0,A.shade(c,.22));g.addColorStop(.5,c);g.addColorStop(1,A.shade(c,-.3));ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x-w,-h,w*2,h+4,4);ctx.fill();ell(ctx,x,-h,w,w*.3,A.shade(c,.35));for(const q of[-.75,0,.75]){ctx.fillStyle=g;ctx.fillRect(x+q*w-w*.2,-h-6,w*.4,7)}};
-      tower(0,27,38,R);tower(-36,12,52,'#c9333d');tower(36,12,52,'#c9333d');
+      tower(0,27,38,R);tower(-36,12,52,R2);tower(36,12,52,R2);
       for(const q of[-36,36]){ctx.fillStyle='#6b2430';ctx.fillRect(q-.8,-76,1.6,20);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(q+.8,-76);ctx.lineTo(q+13+Math.sin(anim*5+q)*1.5,-71.5);ctx.lineTo(q+.8,-67);ctx.fill()}
       ctx.fillStyle='#4a1018';ctx.beginPath();ctx.roundRect(-13,-20,26,24,[13,13,0,0]);ctx.fill();for(const q of[-5,5]){ell(ctx,q,-8,2.4,2.8,'#ffd34a');ell(ctx,q,-7.4,1,1.4,'#241b30')}
       const k=f.hp/f.max;if(k<.66){ctx.strokeStyle='#4a1018';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-24,-34);ctx.lineTo(-17,-24);ctx.lineTo(-22,-12);if(k<.33){ctx.moveTo(24,-34);ctx.lineTo(17,-22);ctx.lineTo(23,-12);ctx.moveTo(-40,-46);ctx.lineTo(-34,-30)}ctx.stroke()}
-      ctx.restore();const y=p.y-60*z;ctx.fillStyle='#14303a';ctx.beginPath();ctx.roundRect(p.x-32,y-11,64,22,8);ctx.fill();ctx.fillStyle=k>.5?'#f0372f':'#ff8a3c';ctx.beginPath();ctx.roundRect(p.x-30,y-9,Math.max(5,60*k),18,6);ctx.fill();label(ctx,String(Math.ceil(f.hp)),p.x,y+6,17)}
+      ctx.restore();const y=p.y-60*z;ctx.fillStyle='#14303a';ctx.beginPath();ctx.roundRect(p.x-32,y-11,64,22,8);ctx.fill();ctx.fillStyle=k>.5?'#f0372f':'#ff8a3c';ctx.beginPath();ctx.roundRect(p.x-30,y-9,Math.max(5,60*k),18,6);ctx.fill();label(ctx,String(Math.ceil(f.hp)),p.x,y+6,17);
+      if(holdT>0&&!off){ctx.globalAlpha=.32+.08*Math.sin(anim*5);ell(ctx,p.x,p.y-24*z,62*z,58*z,'#7fd3ff');ctx.globalAlpha=1;label(ctx,Math.ceil(holdT)+'s',p.x,p.y-14*z,26)}}
     function drawGate(ctx,g,off=0){const p=P(g.x,g.f*LEN+off),z=p.s,w=g.w*z,h=(flat?27:40)*z,y=p.y,c=g.m<1?'#ff3b4e':g.m>=4?'#ffa31a':g.m===3?'#a86bff':'#19b5ff';
       if(g.a&&!off){quad(ctx,Math.max(12,g.x0-g.a-g.w/2),g.f*LEN-2,Math.min(W-12,g.x0+g.a+g.w/2),g.f*LEN+2,'#00000026')}
       const gr=ctx.createLinearGradient(0,y-h,0,y);gr.addColorStop(0,c+'e0');gr.addColorStop(1,c+'78');ctx.fillStyle=gr;ctx.fillRect(p.x-w/2,y-h,w,h);ctx.fillStyle='#ffffff30';ctx.beginPath();ctx.moveTo(p.x-w*.42,y);ctx.lineTo(p.x-w*.18,y-h);ctx.lineTo(p.x-w*.02,y-h);ctx.lineTo(p.x-w*.26,y);ctx.fill();
@@ -251,7 +346,7 @@ A.register({
       ground(ctx,vh);const items=[];if(next)board(ctx,next,LEN+GAP-cam,items);board(ctx,{forts,gates,walls,saws,pads},-cam,items);
       const Z=flat?.82:1.12;
       for(const m of mobs)if(m.d<LEN*1.5)items.push([m.d,()=>{const p=P(m.x,m.d);put(ctx,m.champ?champ(m.ch,col,m.ph%2<1?0:1):sailor(col,m.ph%2<1?0:1,m.arm),p.x,p.y,p.s*(m.champ?(flat?1:1.25):Z))}]);
-      for(const c of foes)items.push([c.d,()=>{const p=P(c.x,c.d),boss=c.kind==='boss',z=p.s*(boss?3.6:c.kind==='big'?2:.98)*(flat?.8:1.08);if(c.hurt>0)ctx.globalAlpha=.75;put(ctx,crab(c.ph%2<1?0:1,c.kind),p.x,p.y+(boss?8:0),z);ctx.globalAlpha=1;if(c.r>7){const w=boss?74:28,yy=p.y-33*z;ctx.fillStyle='#14303a';ctx.fillRect(p.x-w/2,yy,w,7);ctx.fillStyle='#ff5a4a';ctx.fillRect(p.x-w/2+1,yy+1,(w-2)*Math.max(0,c.hp/c.max),5)}}]);
+      for(const c of foes)items.push([c.d,()=>{const p=P(c.x,c.d),boss=c.kind==='boss',z=p.s*(boss?3.6:c.kind==='big'?(lv.rival?1.3:2):.98)*(flat?.8:1.08),f=c.ph%2<1?0:1;if(c.hurt>0)ctx.globalAlpha=.75;put(ctx,!lv.rival?crab(f,c.kind):c.kind==='big'?champ(0,lv.rival.col,f):sailor(c.kind==='run'?'#ffcf3a':lv.rival.col,f,c.kind==='shell'),p.x,p.y+(boss?8:0),z);ctx.globalAlpha=1;if(c.r>7){const w=boss?74:28,yy=p.y-33*z;ctx.fillStyle='#14303a';ctx.fillRect(p.x-w/2,yy,w,7);ctx.fillStyle='#ff5a4a';ctx.fillRect(p.x-w/2+1,yy+1,(w-2)*Math.max(0,c.hp/c.max),5)}}]);
       items.sort((a,b)=>b[0]-a[0]);for(const i of items)i[1]();
       for(const r of rockets)if(r.t>0){const k=r.t/.7,a=P(r.x0,10),b=P(r.x,r.d),x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k-Math.sin(k*Math.PI)*110;ell(ctx,b.x,b.y,16*b.s,7*b.s,'#ff3b4e55');const x2=a.x+(b.x-a.x)*(k+.03),y2=a.y+(b.y-a.y)*(k+.03)-Math.sin((k+.03)*Math.PI)*110;ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(y2-y,x2-x));ell(ctx,-11,0,7,3,'#ffb347');ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.roundRect(-8,-3.4,14,6.8,3);ctx.fill();ctx.fillStyle='#f0372f';ctx.beginPath();ctx.moveTo(5,-3.4);ctx.lineTo(12,0);ctx.lineTo(5,3.4);ctx.fill();ctx.restore()}
       // your cannon, seen from behind, with the champion meter on its carriage
@@ -267,8 +362,8 @@ A.register({
       if(state==='fight'&&mobs.length>25)label(ctx,String(mobs.length),cx,by-26,20,'#fff')}
     return{
       canMath:()=>state==='prep'||trans>0||(calm&&!mobs.length)||!calm,
-      get dbg(){return{get state(){return state},get mobs(){return mobs},get foes(){return foes},get forts(){return forts},get gates(){return gates},get hearts(){return hearts},get lv(){return lv},get si(){return si},get t(){return t},get trans(){return trans},get ult(){return ult},set ult(v){ult=v},barrage,get meter(){return meter},set meter(v){meter=v},get cx(){return cx},launch,get peak(){return peak},get done(){return done},get LEN(){return LEN},begin,sv,setLevel(n){lvN=n;lv=level(n,hard)}}},
-      update(dt){anim+=dt;parts=A.stepParts(parts,dt,260);pops=pops.filter(p=>(p.t+=dt)<1.1);msgT-=dt;recoil=Math.max(0,recoil-dt*9);
+      get dbg(){return{get state(){return state},get mobs(){return mobs},get foes(){return foes},get forts(){return forts},get gates(){return gates},get hearts(){return hearts},get lv(){return lv},get si(){return si},get t(){return t},get trans(){return trans},get ult(){return ult},set ult(v){ult=v},barrage,get meter(){return meter},set meter(v){meter=v},get cx(){return cx},launch,get peak(){return peak},get done(){return done},get LEN(){return LEN},begin,sv,suffer,nextRaid,addStars,go,get page(){return page},get rects(){return rects},get holdT(){return holdT},setLevel(n){lvN=n;lv=level(n,hard)}}},
+      update(dt){anim+=dt;noteT-=dt;parts=A.stepParts(parts,dt,260);pops=pops.filter(p=>(p.t+=dt)<1.1);msgT-=dt;recoil=Math.max(0,recoil-dt*9);
         for(const g of gates)g.pulse=Math.max(0,g.pulse-dt*4);for(const f of forts)f.hurt-=dt;
         if(Math.abs(env.viewH-built)>1){const o=LEN;measure();for(const m of mobs.concat(foes))m.d*=LEN/o}
         if(state==='prep'){prep();return}
@@ -284,7 +379,7 @@ A.register({
         if(!p.down)fresh=false;held=p.down;grace-=dt;
         const firing=k.jump||p.down;fireT-=dt;if((firing||tap)&&fireT<=0){shoot();fireT=1/((6+up.rate*.7)*cn().k)}
         const on=!calm||firing||tap||dir||k.up||grace>0;idle=on?0:idle+dt;if(on)step(dt)},
-      hud(){return state==='prep'?[['level',String(lvN)],['gold',String(A.S.gold)]]:[['level',String(lv.n)],['fort',(si+1)+'/'+lv.stages.length],['hearts',String(hearts)]]},
+      hud(){return state==='prep'?[['level',String(lvN)],['gold',String(A.S.gold)]]:job?[[job.kind==='def'?'defend':job.kind==='rev'?'revenge':'raid',lv.rival.name],['hearts',String(hearts)]]:[['level',String(lv.n)],['fort',(si+1)+'/'+lv.stages.length],['hearts',String(hearts)]]},
       draw(ctx,vh){drawBattle(ctx,vh);if(state==='prep')drawPrep(ctx,vh);
         else if(!done&&idle>.6&&trans<=0){ctx.fillStyle='#0b2530b0';ctx.beginPath();ctx.roundRect(W/2-125,vh*.52-24,250,48,12);ctx.fill();label(ctx,t<1?'Hold Fire, or drag here':'Paused. Hold Fire to go on',W/2,vh*.52+7,18)}
         if(msgT>0&&state==='fight')label(ctx,msg,W/2,vh*.4,32*Math.min(1,.6+(1.5-msgT)*2),'#ffe48a');

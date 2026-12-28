@@ -324,6 +324,8 @@ A.TROPHIES=[
   {id:'roofrace',name:'Roof champion',desc:'Win a Rooftop Dash race against the CPUs',gold:80,test:e=>e.game==='run'&&e.place===1},
   {id:'duo',name:'Couch buddies',desc:'Play a 2-player game',gold:40,test:()=>S.stat.duo>=1},
   {id:'crew5',name:'Crew captain',desc:'Beat the first Crab King (level 5) in Crew Cannon',gold:80,test:e=>e.game==='crew'&&e.cleared&&e.score>=5&&e.score<1000},
+  {id:'crewrev',name:'Sweet revenge',desc:'Take revenge on a captain in Crew Cannon',gold:60,test:()=>!!S.crew&&S.crew.revs>=1},
+  {id:'crewharb',name:'Harbour master',desc:'Finish a whole harbour in Crew Cannon',gold:120,test:()=>!!S.crew&&S.crew.harb>=1},
   {id:'crew15',name:'Mighty mob',desc:'Beat level 15 in Crew Cannon',gold:150,test:e=>e.game==='crew'&&e.cleared&&e.score>=15&&e.score<1000},
   {id:'trade1',name:'Fair trader',desc:'Finish a trade with a friend',gold:50,test:()=>(S.stat.trades||0)>=1},
   {id:'max',name:'Fully charged',desc:'Max out any upgrade',gold:150,test:()=>A.UPG.some(u=>S.upg[u.id]>=u.cost.length)}
