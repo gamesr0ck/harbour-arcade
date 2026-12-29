@@ -21,7 +21,8 @@ index.html ─┬─ css/arcade.css
             ├─ js/shell.js      the game runner
             ├─ js/hub.js        the arcade screen, shop, trophies screen
             ├─ js/home.js       the decoratable home
-            └─ js/explore.js    the walkable 3D harbour on the arcade screen
+            ├─ js/explore.js    the walkable 3D harbour on the arcade screen
+            └─ js/links.js      a link for every game (address bar, Back button)
 classic/index.html             original Tide Climb (self-contained, iframed)
 ```
 
@@ -50,6 +51,12 @@ Scripts load in the order listed in `index.html`, and the order matters:
 | `#classic` | `hub.js` | The iframe for Tide Climb classic |
 | `#bgonline` | `hub.js` | The iframe for Blast Grid online (the live standalone Blast Grid site, which has the online lobby) |
 | `#modal` | `hub.js`, `theme.js` | Shared modal (theme picker, chest opening) |
+
+## Links to games (`js/links.js`)
+
+Opening a game puts its id in the address, such as `https://gamesr0ck.github.io/harbour-arcade/#/crew`, and opening that address goes straight to the game's start card. The part after `#` never reaches the server, so this works on GitHub Pages and from disk. The framed games use `#/classic` and `#/blastonline`. **A game's id is now public: renaming one breaks links people have already sent.**
+
+The shell and hub call `A.showLink(id)` when a game opens and `A.showLink('')` when it closes. The browser's Back button leaves a game the way the ‹ Arcade button does: in the middle of play it pauses first.
 
 ## Save data (`A.S`)
 

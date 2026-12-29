@@ -188,17 +188,21 @@ for(const b of $('ttabs').children)b.onclick=()=>{tf=b.dataset.f;renderTrophies(
 function openTrophies(){$('hub').hidden=true;$('troph').hidden=false;$('troph').scrollTop=0;renderAll()}
 $('trogo').onclick=$('trophd').onclick=openTrophies;
 $('tback').onclick=()=>{$('troph').hidden=true;$('hub').hidden=false;renderAll()};
-function openFrame(src,title){$('hub').hidden=true;$('classic').hidden=false;$('ctitle').textContent=title;$('cframe').title=title;$('cframe').src=src;A.music&&A.music('play');setTimeout(()=>$('cframe').focus(),300)}
-function openClassic(){openFrame('classic/index.html?pad='+(S.pad?1:0),'Tide Climb classic')}
+// Frames load with location.replace so they don't add steps to the browser's Back button
+const setFrame=(id,src)=>$(id).contentWindow.location.replace(new URL(src,location.href).href);
+function openFrame(src,title){$('hub').hidden=true;$('classic').hidden=false;$('ctitle').textContent=title;$('cframe').title=title;setFrame('cframe',src);A.music&&A.music('play');setTimeout(()=>$('cframe').focus(),300)}
+function openClassic(){A.showLink&&A.showLink('classic');openFrame('classic/index.html?pad='+(S.pad?1:0),'Tide Climb classic')}
 // Blast Grid online is the standalone Blast Grid site (it has the online lobby), shown in a frame like Tide Climb classic.
 const BLAST_ONLINE='https://gamesr0ck.github.io/blast-grid/';
 function blastOnlineThumb(c,w,h){const g=A.games&&A.games.find(x=>x.id==='blastgrid');if(g)g.thumb(c,w,h);
   c.fillStyle='#0e2f3ad9';c.beginPath();c.roundRect(w-40,6,34,30,8);c.fill();c.strokeStyle='#ffc93c';c.lineWidth=2.5;c.lineCap='round';
   for(const r of[6,11,16]){c.beginPath();c.arc(w-23,30,r,-Math.PI*.8,-Math.PI*.2);c.stroke()}c.fillStyle='#ffc93c';c.beginPath();c.arc(w-23,30,2.5,0,7);c.fill()}
-function openBlastOnline(){$('hub').hidden=true;$('bgonline').hidden=false;$('bgframe').src=BLAST_ONLINE;setTimeout(()=>$('bgframe').focus(),300)}
-$('bgback').onclick=()=>{$('bgframe').src='about:blank';$('bgonline').hidden=true;$('hub').hidden=false;renderAll()};
+function openBlastOnline(){A.showLink&&A.showLink('blastonline');$('hub').hidden=true;$('bgonline').hidden=false;setFrame('bgframe',BLAST_ONLINE);setTimeout(()=>$('bgframe').focus(),300)}
 $('homego').onclick=$('homehd').onclick=()=>A.openHome&&A.openHome();
-$('cback').onclick=()=>{$('cframe').src='about:blank';A.music&&A.music('hub');$('classic').hidden=true;$('hub').hidden=false;renderAll()};
+// Close whichever framed game is open
+A.closeFrame=()=>{for(const [sec,fr] of[['classic','cframe'],['bgonline','bgframe']])if(!$(sec).hidden){setFrame(fr,'about:blank');$(sec).hidden=true;$('hub').hidden=false;A.music&&A.music('hub');A.showLink&&A.showLink('');renderAll()}};
+$('bgback').onclick=$('cback').onclick=A.closeFrame;
+A.FRAMED={classic:openClassic,blastonline:openBlastOnline};
 
 renderAll();requestAnimationFrame(stageLoop);
 })();
