@@ -28,8 +28,8 @@ function drawTower(ctx,s,tt){const T=TW[s.tw],l=s.lv,x=s.x,y=s.y,R=(a,b,w,h,c,r=
 A.register({
   id:'defend',name:'Harbour Defenders',tag:'Build towers to stop the crab army!',
   blurb:'Crabs, hermit crabs and gulls march along the beach to the lighthouse. Build cannons, ice towers, water, fire, lightning and more on the build spots, and upgrade them all the way to level 10 with the gold you win. Survive every wave and beat the Crab Emperor!',
-  how:['◀ ▶ pick a build spot (or tap it)','▲ ▼ pick what to buy (or tap it)','Build (Space) builds or upgrades the tower, up to level 10','The start card lets you choose the cannons, the highest level and the enemies','At level 10 a tower shoots two enemies at once','Each enemy that reaches the lighthouse costs a heart'],
-  pad:['left','right','up','down','jump'],jumpLabel:'Build',topdown:true,grid:true,fmt:s=>'wave '+s,
+  how:['◀ ▶ pick a build spot (or tap it)','▲ ▼ pick what to buy (or tap it)','Build (Space) builds or upgrades the tower, up to level 10','The start card lets you choose the cannons, the highest level and the enemies','At level 10 a tower shoots two enemies at once','Speed (X), or the button at the top right, makes everything go 2 or 3 times as fast','Each enemy that reaches the lighthouse costs a heart'],
+  pad:['left','right','up','down','jump','pet'],jumpLabel:'Build',petLabel:'Speed',topdown:true,grid:true,fmt:s=>'wave '+s,
   opts:[{key:'defHard',label:'Difficulty',items:['Normal','Easy','Hard']},{key:'defMode',label:'Waves',items:['12 waves','Endless ♾','25 waves']},
     {key:'defTw',label:'Which cannons? (tap to turn on or off)',multi:true,items:TW.map(T=>T.name)},
     {key:'defTop',label:'Highest cannon level',items:TOPS.map(String)},
@@ -66,11 +66,15 @@ A.register({
       else pops.push({x:s.x,y:s.y-20,t:0,txt:'Max level'})}
     function hit(f,d){f.hp-=d;if(f.hp<=0&&!f.dead){f.dead=1;gold+=FOES[f.k].gold;kills++;A.puff(parts,f.x,f.y,8,FOES[f.k].col,100)}}
     function end(win){done=true;A.sfx(win?'win':'lose');if(endless){env.finish({score:wave-1,big:'Wave '+wave,title:'Endless: you reached wave '+wave+'!',lines:[`${kills} enemies stopped`],gold:Math.round(Math.min(200,wave*5+Math.round(kills/3))*pay),delay:1200});return}env.finish({score:win?WAVES:wave-1,cleared:win,big:win?'Harbour saved!':'Wave '+wave,title:win?(FOE.boss?'You beat the Crab Emperor!':'You stopped them all!'):'The crabs got through!',lines:[`${kills} enemies stopped`,`${lives} hearts left`],gold:Math.round(((win?(WAVES>12?150:60):0)+wave*4+Math.round(kills/3))*pay),delay:1200})}
+    let speed=1;const faster=()=>{speed=speed%3+1;A.sfx('click')};
     const step=k=>choose(LIST[(LIST.indexOf(pick)+k+LIST.length)%LIST.length]);
     const choose=i=>{pick=i;if(i<HEART)tower=i;A.sfx('click')};
     return{
-      get dbg(){return{LIST,TOP,get queue(){return queue},startWave,spec,upCost,worth,WAVES,set lives(v){lives=v},spots,get foes(){return foes},get wave(){return wave},get lives(){return lives},get gold(){return gold},set gold(v){gold=v},get sel(){return sel},set sel(v){sel=v},get pick(){return pick},set pick(v){pick=v},act,get done(){return done}}},
-      update(dt){t+=dt;parts=A.stepParts(parts,dt,200);pops=pops.filter(p=>(p.t+=dt)<1.1);
+      get dbg(){return{get speed(){return speed},get t(){return t},LIST,TOP,get queue(){return queue},startWave,spec,upCost,worth,WAVES,set lives(v){lives=v},spots,get foes(){return foes},get wave(){return wave},get lives(){return lives},get gold(){return gold},set gold(v){gold=v},get sel(){return sel},set sel(v){sel=v},get pick(){return pick},set pick(v){pick=v},act,get done(){return done}}},
+      // Speed runs whole extra steps instead of longer ones, so shots and enemies behave the same at every speed
+      update(dt){if(env.hit('pet')&&!done)faster();const onBtn=q=>q.x>W-72&&q.y<54,n=env.taps.filter(onBtn).length;if(n){const rest=env.taps.filter(q=>!onBtn(q));env.taps.length=0;env.taps.push(...rest);if(!done)faster()}
+        for(let i=done?1:speed;i>0;i--)this.tick(dt)},
+      tick(dt){t+=dt;parts=A.stepParts(parts,dt,200);pops=pops.filter(p=>(p.t+=dt)<1.1);
         if(env.viewH&&Math.abs(path[path.length-1][1]-(env.viewH-BAR-44))>1){path=P();build();SP().forEach(([x,y],i)=>{spots[i].x=x;spots[i].y=y})}
         if(pre>0){pre-=dt;env.pressed();env.taps.length=0;return}
         if(done){env.pressed();env.taps.length=0;return}
@@ -122,6 +126,9 @@ A.register({
         for(const sh of shots){ctx.fillStyle=['#2e3a44','#bfe9ff','#8a6a3a','#5fb4ff','#ff8a2a'][sh.tw];ctx.beginPath();ctx.arc(sh.x,sh.y,sh.tw>=2?5:3.5,0,7);ctx.fill()}
         for(const z of zaps){ctx.lineCap=ctx.lineJoin='round';ctx.globalAlpha=Math.min(1,z.t*10);for(const [w,c] of[[z.w+3,z.c+'66'],[z.w,z.c],[1,'#fff']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();z.p.forEach(([x,y],i)=>{if(!i){ctx.moveTo(x,y);return}const [a,b]=z.p[i-1];if(z.zig)for(let k=1;k<4;k++)ctx.lineTo(a+(x-a)*k/4+Math.sin(k*9+x)*5,b+(y-b)*k/4+Math.cos(k*7+y)*5);ctx.lineTo(x,y)});ctx.stroke()}ctx.globalAlpha=1}
         A.drawParts(ctx,parts);
+        // speed button: one arrow per speed step
+        ctx.fillStyle=speed>1?'#ffc93c':'#0e2f3acc';ctx.beginPath();ctx.roundRect(W-66,20,60,28,9);ctx.fill();ctx.fillStyle=speed>1?'#0e2f3a':'#fff';for(let i=0;i<speed;i++){const x=W-60+i*9;ctx.beginPath();ctx.moveTo(x,28);ctx.lineTo(x+8,34);ctx.lineTo(x,40);ctx.fill()}
+        ctx.textAlign='right';ctx.font='400 16px "Lilita One",sans-serif';ctx.fillText(speed+'×',W-11,40);
         // the shop: the towers that are switched on, a heart and Sell
         const by=vh-BAR,s=spots[sel],cw=W/COLS;ctx.fillStyle='#0b2530';ctx.fillRect(0,by-26,W,BAR+26);
         LIST.forEach((i,n)=>{const T=SHOP[i],x=(n%COLS)*cw+2,y=by+(n/COLS|0)*ROW+2,on=i===pick,c=i===HEART?heartCost():i===SELL?(s.tw!=null?worth(s):0):T.cost,ok=i===SELL?s.tw!=null:gold>=c;
