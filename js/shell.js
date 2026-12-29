@@ -104,7 +104,7 @@ A.open=(id,picked)=>{turn=null;
   for(const b of card.querySelectorAll('[data-math]'))b.onclick=()=>{A.S.mathOn=b.dataset.math==='1';A.save();A.renderAll&&A.renderAll();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-mlv]'))b.onclick=()=>{A.S.mathLv=+b.dataset.mlv;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-cb]'))b.onclick=()=>def.cardBtns[+b.dataset.cb].run(()=>A.open(def.id,true));
-  for(const b of card.querySelectorAll('[data-o]'))b.onclick=()=>{A.S.opt=A.S.opt||{};A.S.opt[b.dataset.o]=b.dataset.multi?(A.opt(b.dataset.o)^(1<<+b.dataset.oi)):+b.dataset.oi;A.save();A.open(def.id,true)};
+  for(const b of card.querySelectorAll('[data-o]'))b.onclick=()=>{const at=ov.scrollTop;A.S.opt=A.S.opt||{};A.S.opt[b.dataset.o]=b.dataset.multi?(A.opt(b.dataset.o)^(1<<+b.dataset.oi)):+b.dataset.oi;A.save();A.open(def.id,true);ov.scrollTop=at};/* stay where the player was choosing */
   for(const b of card.querySelectorAll('[data-s]'))b.onclick=()=>{A.S.size=A.S.size||{};A.S.size[def.sizeKey||def.id]=+b.dataset.s;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-m]'))b.onclick=()=>{if(b.dataset.m===def.id)return;const g=def.modes[0][0];A.S.mode=A.S.mode||{};A.S.mode[g]=b.dataset.m;A.save();A.open(b.dataset.m,true)};
 };
