@@ -1,15 +1,15 @@
 // Shared state for the arcade: saved progress, upgrades, avatar drawing, helpers.
 (()=>{
 const A=window.Arcade={games:[],W:360};
-const KEY='harbour-arcade-v1';
+const SAFE=window.ArcadeSafe;// sealed saves, see safe.js
 const DEF=()=>({gold:0,xp:0,pearls:3,gems:0,gemDone:{},tickets:5,goldTix:1,bid:{},upg:{jump:0,speed:0,luck:0,magnet:0,heart:0,air:0,ice:0,storm:0,shield:0,turbo:0,zap:0,net:0,mega:0,reflect:0,map:0,ink:0,deep:0},look:{body:'#ffc93c',hat:'hood',face:'plain'},owned:['none','hood'],best:{}});
 let S=DEF();
 try{
-  const d=JSON.parse(localStorage.getItem(KEY)||'null');
+  const d=SAFE.Save.load();
   if(d&&typeof d==='object'){
     S=Object.assign(DEF(),d);S.upg=Object.assign(DEF().upg,d.upg);S.look=Object.assign(DEF().look,d.look);
     if(!Array.isArray(S.owned))S.owned=DEF().owned;if(!S.best||typeof S.best!=='object')S.best={};
-    S.gold=Math.max(0,+S.gold||0);S.xp=Math.max(0,+S.xp||0);
+    for(const k of['gold','xp','pearls','gems','tickets','goldTix'])S[k]=Math.min(1e9,Math.max(0,+S[k]||0));
   }
 }catch(e){}
 // Newer save fields (sound, favourites, daily challenge, quests, chests, home, pet levels): fill in for older saves.
@@ -43,7 +43,8 @@ A.opt=k=>(S.opt&&S.opt[k])|0;
 A.optOn=(k,i)=>!((A.opt(k)>>i)&1);
 A.boardSize=k=>Math.max(0,Math.min(2,(S.size&&S.size[k])|0));
 A.applyPad=()=>document.body.classList.toggle('padoff',!S.pad);
-A.save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+// both=true also refreshes the backup copy, so an old backup can't undo a trade
+A.save=both=>{try{SAFE.Save.store(S,both===true)}catch(e){}};
 
 A.UPG=[
   {id:'jump',name:'Spring boots',desc:'Jump higher, and dash harder on the raft',cost:[40,90,160,250,360,480,620,800]},
@@ -322,6 +323,11 @@ A.TROPHIES=[
   {id:'reefdeep',name:'Deep diver',desc:'Reach floor 10 in Reef Base Escape endless',gold:100,test:e=>e.game==='reefescape'&&A.opt('reefMode')===2&&e.score>=10},
   {id:'roofrace',name:'Roof champion',desc:'Win a Rooftop Dash race against the CPUs',gold:80,test:e=>e.game==='run'&&e.place===1},
   {id:'duo',name:'Couch buddies',desc:'Play a 2-player game',gold:40,test:()=>S.stat.duo>=1},
+  {id:'crew5',name:'Crew captain',desc:'Beat the first Crab King (level 5) in Crew Cannon',gold:80,test:e=>e.game==='crew'&&e.cleared&&e.score>=5&&e.score<1000},
+  {id:'crewrev',name:'Sweet revenge',desc:'Take revenge on a captain in Crew Cannon',gold:60,test:()=>!!S.crew&&S.crew.revs>=1},
+  {id:'crewharb',name:'Harbour master',desc:'Finish a whole harbour in Crew Cannon',gold:120,test:()=>!!S.crew&&S.crew.harb>=1},
+  {id:'crew15',name:'Mighty mob',desc:'Beat level 15 in Crew Cannon',gold:150,test:e=>e.game==='crew'&&e.cleared&&e.score>=15&&e.score<1000},
+  {id:'trade1',name:'Fair trader',desc:'Finish a trade with a friend',gold:50,test:()=>(S.stat.trades||0)>=1},
   {id:'max',name:'Fully charged',desc:'Max out any upgrade',gold:150,test:()=>A.UPG.some(u=>S.upg[u.id]>=u.cost.length)}
 ];
 A.checkTrophies=ev=>{S.stat.plays++;if(!S.stat.played.includes(ev.game))S.stat.played.push(ev.game);if(CPU.includes(ev.game)&&ev.place===1)S.stat.wins++;

@@ -2,7 +2,7 @@
 // profile card, achievements, sticker book, friend codes, pet house, holiday events, dock mini-games,
 // and weather / day-night on the main screen.
 (()=>{
-const A=Arcade,S=A.S,$=id=>document.getElementById(id);
+const A=Arcade,SAFE=ArcadeSafe,S=A.S,$=id=>document.getElementById(id);
 const esc=A.esc;
 S.ar=Object.assign({pts:0,best:0,streak:0,bestStreak:0,wins:0,won:[],sp:0,season:1,spGot:0,cupWeek:-1,cupWins:0,top1:0,ranksGot:[]},S.ar||{});
 S.ach=S.ach||{};S.stk=S.stk||{};S.friends=S.friends||[];S.petH=S.petH||{};S.ev=S.ev||{};S.dock=S.dock||{};
@@ -126,7 +126,7 @@ const ownedPets=()=>A.PETS.filter(p=>p.id!=='none'&&(S.owned.includes('p:'+p.id)
 
 // ---------- friend codes ----------
 const codeOf=look=>'HA-'+btoa(unescape(encodeURIComponent(JSON.stringify({b:look.body,h:look.hat,f:look.face,c:look.coat,p:look.pet})))).replace(/=+$/,'');
-const parseCode=c=>{try{const s=c.trim().replace(/^HA-/i,'');const o=JSON.parse(decodeURIComponent(escape(atob(s))));if(!o||typeof o.b!=='string')return null;return{body:o.b,hat:o.h||'none',face:o.f||'plain',coat:o.c,pet:o.p||'none'}}catch(e){return null}};
+const parseCode=c=>{try{const s=c.trim().replace(/^HA-/i,'');const o=JSON.parse(decodeURIComponent(escape(atob(s))));if(!o||typeof o.b!=='string')return null;return SAFE.look(A,{body:o.b,hat:o.h,face:o.f,coat:o.c,pet:o.p})}catch(e){return null}};
 
 // ---------- screen ----------
 const sec=document.createElement('section');sec.id='xs';sec.className='hub tscreen';sec.hidden=true;
@@ -193,7 +193,7 @@ function pBook(){const mine=A.games.filter(g=>!g.hidden&&S.stk[g.id]),bought=S.s
 const SHOPSTK=[['🌟','Shining star',20,'#ffe48a'],['💖','Big heart',20,'#ffc8dc'],['🌈','Rainbow',30,'#d8f0ff'],['🦄','Unicorn',40,'#f0d8ff'],['🐉','Dragon',60,'#ffd2b8'],['🦖','Dino',40,'#d8f5c8'],['🚀','Rocket',40,'#d8e4ff'],['🏆','Trophy',50,'#fff0b0'],
   ['🍕','Pizza',25,'#ffe2c0'],['🍦','Ice cream',25,'#ffe8f0'],['🐶','Puppy',30,'#f5e6d0'],['🐱','Kitty',30,'#ffeccc'],['🦈','Shark',40,'#cfe9ff'],['🐙','Octopus',40,'#ffd8e8'],['⚽','Soccer ball',20,'#e6f7df'],['🎮','Game pad',35,'#e0dcff'],
   ['👑','Crown',80,'#fff0b0'],['💎','Diamond',100,'#d8f6ff'],['🌋','Volcano',50,'#ffd2c0'],['❄️','Snowflake',25,'#e8f6ff'],['🎃','Pumpkin',25,'#ffe2c0'],['🏴‍☠️','Pirate flag',45,'#e0e0e0'],['🤖','Robot',45,'#dfe6ee'],['🌊','Big wave',30,'#cfeeff']];
-S.stkBuy=S.stkBuy||[];const isShopStk=id=>/^s_\d+$/.test(id),shopStk=id=>SHOPSTK[+id.slice(2)];
+A.SHOPSTK=SHOPSTK;S.stkBuy=S.stkBuy||[];const isShopStk=id=>/^s_\d+$/.test(id),shopStk=id=>SHOPSTK[+id.slice(2)];
 const thumbCache={};function thumbOf(id){if(thumbCache[id])return thumbCache[id];if(isShopStk(id)){const [e,,,bg]=shopStk(id),c=document.createElement('canvas');c.width=120;c.height=86;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,120,86);x.font='58px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,60,46);return thumbCache[id]=c}const g=A.games.find(x=>x.id===id),c=document.createElement('canvas');c.width=120;c.height=86;try{g.thumb(c.getContext('2d'),120,86)}catch(e){}return thumbCache[id]=c}
 function drawBook(){const cv=$('bookcv');if(!cv)return;const c=cv.getContext('2d'),W=640,H=440;const B=BK(),dark=B.id==='space';c.fillStyle=B.cover;c.fillRect(0,0,W,H);c.fillStyle=B.pages[bookPg%B.pages.length];c.beginPath();c.roundRect(14,14,W-28,H-28,14);c.fill();
   c.save();c.beginPath();c.roundRect(14,14,W-28,H-28,14);c.clip();const r=rng(hash(B.id+bookPg));
@@ -215,7 +215,7 @@ function pStk(){if(bookOn)return pBook();const L=A.games.filter(g=>!g.hidden),n=
   <div class="stkgrid">${L.map(g=>{const s=S.stk[g.id]||0;return`<div class="stk s${s}"><canvas width="96" height="69" data-g="${g.id}"></canvas><span>${s?esc(g.name):'???'}</span></div>`}).join('')}</div>`}
 function pFriends(){const my=codeOf(S.look);return`<div class="arcard"><b>&#129309; Your friend code</b><span>Give this code to a friend so they can see your climber.</span><input class="fcode" readonly value="${my}" onclick="this.select()"><button class="go" data-act="copy">Copy my code</button></div>
   <div class="arcard"><b>Add a friend</b><span>Type their name and paste their code.</span><input class="fcode" id="fname" placeholder="Friend's name" maxlength="16"><input class="fcode" id="fcode" placeholder="HA-..."><button class="go" data-act="addf">Add friend</button><span id="ferr"></span></div>
-  <div class="friends">${S.friends.length?S.friends.map((f,i)=>`<div class="friend"><canvas width="100" height="100" data-av='${JSON.stringify(f.look).replace(/'/g,'&#39;')}'></canvas><b>${esc(f.name)}</b><button class="alt" data-act="delf" data-v="${i}">Remove</button></div>`).join(''):'<p class="sub">No friends added yet.</p>'}</div>`}
+  ${A.tradeCard||''}<div class="friends">${S.friends.length?S.friends.map((f,i)=>`<div class="friend"><canvas width="100" height="100" data-av='${JSON.stringify(f.look).replace(/'/g,'&#39;')}'></canvas><b>${esc(f.name)}</b><button class="alt" data-act="delf" data-v="${i}">Remove</button></div>`).join(''):'<p class="sub">No friends added yet.</p>'}</div>`}
 function pPets(){const L=ownedPets();if(!L.length)return'<p class="sub">You don\'t have a pet yet. Get one in the Shop (Pets tab)!</p>';
   return`<p class="sub">Feed your pets and play with them to keep them happy. A happy pet (70 or more) gives bonus pet XP after every game. Happiness slowly drops over time.</p><div class="pethouse">${L.map(p=>{const h=happy(p.id);
   return`<div class="petcard${S.look.pet===p.id?' on':''}"><canvas width="110" height="110" data-pet="${p.id}"></canvas><b>${esc(p.name)}</b><small>Level ${A.petLv(p.id)} · ${h>=70?'😄 Happy':h>=40?'🙂 Okay':'😢 Sad'} ${h}</small>${bar(h/100,h>=70?'#5ccf73':h>=40?'#ffc93c':'#ff6f6f')}

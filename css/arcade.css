@@ -347,3 +347,31 @@ body{background:radial-gradient(120% 60% at 50% -10%,light-dark(#fff6e0,#1d3d4a)
 .stk .sbuy{min-height:36px;padding:6px 12px;font-size:14px}.stk.s0[style] canvas{filter:none;opacity:1}
 .bcover{width:96px;height:69px;border-radius:6px 12px 12px 6px;display:flex;align-items:center;justify-content:center;color:#fff;font:900 13px Nunito,sans-serif;text-align:center;box-shadow:inset 6px 0 0 #0003,0 3px 6px #0003;padding:4px}
 .modes button[data-bid="1000"]{background:linear-gradient(#ff7a7a,#d93a3a);color:#fff}
+/* controller layout: arrow cross on the left, action buttons on the right */
+.pad{align-items:center;justify-content:space-between}
+.pad .dpad{display:grid;gap:6px;flex:none}
+.pad .dpad.cross{grid-template-columns:repeat(3,60px);grid-template-rows:repeat(3,46px);grid-template-areas:". up ." "left . right" ". down ."}
+.pad .dpad.lr{grid-template-columns:repeat(2,76px);grid-template-rows:64px;grid-template-areas:"left right"}
+.pad .dpad button{min-height:0;height:100%;width:100%;flex:none;padding:0}
+.pad .ar-up{grid-area:up}.pad .ar-left{grid-area:left}.pad .ar-right{grid-area:right}.pad .ar-down{grid-area:down}
+.pad .dpad.cross:not(:has(.ar-up)){grid-template-rows:0 46px 46px}
+.pad .dpad.cross:not(:has(.ar-down)){grid-template-rows:46px 46px 0}
+.pad .acts{flex:1;display:flex;flex-direction:column;gap:8px;max-width:170px;margin-left:auto}
+.pad .acts button{flex:none;min-height:58px;border-radius:999px}
+.pad .acts.one{align-items:flex-end}
+.pad .acts.one button{width:104px;height:104px;min-height:104px;border-radius:50%;font-size:19px}
+.pad .acts .jump{background:linear-gradient(180deg,#ff8a5c,#e8602c);box-shadow:inset 0 1px 0 #ffffff55,inset 0 -4px 0 #0003}
+.pad .acts .petb{background:linear-gradient(180deg,#d98aa8,#b45a7c)}
+.pad .acts button.on{background:linear-gradient(180deg,#ffe48a,#ffc93c)}
+.pad2 .dpad.cross{grid-template-rows:repeat(3,38px)}.pad2 .acts.one button{width:84px;height:84px;min-height:84px}
+
+/* Trading */
+.tradebox{z-index:60}.tradecard{width:min(680px,96vw);max-height:94vh;overflow:auto;text-align:center}.tradecard h2{margin:0 0 8px}.tradecard h3{margin:0 0 6px;font:900 16px Nunito,sans-serif}
+.tsides{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tside{background:var(--chip);border-radius:14px;padding:10px;min-width:0;display:flex;flex-direction:column}.tside .tgrid{flex:1;align-content:start;min-height:96px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}.tgrid p{grid-column:1/-1}.tbag{max-height:250px;overflow:auto;margin:8px 0;padding:2px}
+.tgrid .titem{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:92px;padding:6px 4px;border-radius:12px;background:var(--panel);color:inherit;font:700 13px/1.15 Nunito,sans-serif;border:2px solid transparent;overflow-wrap:break-word}.titem b{font:800 13px/1.15 Nunito,sans-serif}.tgrid .titem.rare{border-color:#e2b23a}.titem canvas{width:64px!important;height:54px;border-radius:0}.titem small{font:700 12px/1.2 Nunito,sans-serif;opacity:.8}.tbag .titem{background:var(--chip)}.tbag .titem:disabled{opacity:.45}.tside .titem:disabled{opacity:1}
+.tworth{display:block;margin:8px 0 4px;font-weight:800}.tpips{display:flex;gap:3px;justify-content:center}.tpips i{flex:1;max-width:22px;height:12px;border-radius:4px;background:#0002}.tpips i.on{background:#2fae62}
+.tconf{width:100%;margin:12px 0 8px;min-height:54px;font-size:19px}.twarn{color:#b3261e;font-weight:800;margin:10px 0 0}.tgold{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:800;margin:8px 0}.tgold input{width:96px;font:800 16px Nunito,sans-serif;padding:8px;border-radius:10px;border:2px solid #0003}
+
+/* Long game names next to long numbers on phones */
+@media(max-width:480px){.gtop .stats{gap:8px}.gtop #gname{font-size:15px;line-height:1.1;min-width:0}}

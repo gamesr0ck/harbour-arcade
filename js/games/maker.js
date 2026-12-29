@@ -44,10 +44,13 @@ function migrate(m){if(!m.w){const n=blank();for(let y=0;y<14;y++)for(let x=0;x<
   if(!m.t)m.t=new Array(m.w*m.h).fill(0);if(!m.signs)m.signs={};return m}
 // Share codes: run-length arrays packed into base64 text a friend can paste in.
 const rle=a=>{const o=[];for(let i=0;i<a.length;){let j=i;while(j<a.length&&a[j]===a[i])j++;o.push(j-i>1?a[i]+'*'+(j-i):String(a[i]));i=j}return o.join(',')};
-const unrle=(s,n)=>{const o=[];for(const p of s.split(',')){const [v,c]=p.split('*');for(let k=0;k<(+c||1);k++)o.push(+v)}if(o.length!==n)throw 0;return o};
+const unrle=(s,n)=>{const o=[];for(const p of s.split(',')){const [v,c]=p.split('*');if(o.length+(+c||1)>n)throw 0;if(!(v>=0&&v<=255))throw 0;for(let k=0;k<(+c||1);k++)o.push(+v)}if(o.length!==n)throw 0;return o};
 const encode=m=>'HAGM1-'+btoa(unescape(encodeURIComponent(JSON.stringify({w:m.w,h:m.h,g:rle(m.g),t:rle(m.t),goal:m.goal,set:m.set,signs:m.signs}))));
 function decode(code){const j=JSON.parse(decodeURIComponent(escape(atob(code.trim().replace(/^HAGM1-/,'')))));const n=j.w*j.h;if(!(j.w>=8&&j.w<=48&&j.h===j.w))throw 0;
-  return{w:j.w,h:j.h,g:unrle(j.g,n),t:unrle(j.t,n),goal:Math.min(3,j.goal|0),set:Object.assign({lives:1,time:0,energy:0,qe:0},j.set),signs:j.signs||{}}}
+  return{w:j.w,h:j.h,g:unrle(j.g,n),t:unrle(j.t,n),goal:Math.min(3,j.goal|0),set:setOf(j.set),signs:signsOf(j.signs,n)}}
+// A pasted code can hold anything, so keep only number settings and short text on real squares
+function setOf(s){const o={lives:1,time:0,energy:0,qe:0};for(const k in o)if(s&&Number.isFinite(+s[k]))o[k]=Math.max(0,Math.min(999,+s[k]));return o}
+function signsOf(s,n){const o={};if(s&&typeof s==='object')for(const k of Object.keys(s).slice(0,300))if(/^\d+$/.test(k)&&+k<n&&typeof s[k]==='string')o[k]=s[k].slice(0,200);return o}
 // A text box on top of the game for signs and share codes (one for the whole page).
 const tbox=document.createElement('div');tbox.className='minibox';tbox.hidden=true;
 tbox.innerHTML='<div class="minicard"><h2 id="mkt"></h2><p class="sub" id="mks" style="font-size:14px;max-width:330px"></p><textarea id="mkta" rows="4" maxlength="4000" style="width:min(320px,80vw);font:700 15px Nunito,sans-serif;border-radius:10px;padding:8px"></textarea><p id="mkmsg" style="font-size:13px"></p><div class="row"><button class="go" id="mkok">OK</button><button class="alt" id="mkcopy">Copy</button><button class="alt" id="mkno">Close</button></div></div>';

@@ -7,11 +7,12 @@ This document describes how the Harbour Arcade code is put together: the files, 
 - A static site: one `index.html`, one stylesheet, plain JavaScript files loaded with `<script>` tags. No build step, no framework, no dependencies, no server code. Opening `index.html` from disk works.
 - Everything hangs off one global, `window.Arcade` (called `A` inside every file). Each file is an IIFE that reads from and adds to `A`.
 - All drawing is done on `<canvas>` with the 2D context. All sound is generated with Web Audio at run time (no audio files).
-- Progress is a single JSON object kept in `localStorage` under `harbour-arcade-v1`.
+- Progress is a single JSON object, sealed and kept in `localStorage` under `harbour-arcade-v2` (see [Safety](#safety-jssafejs-jslockjs)).
 - 81 games live in `js/games/*.js`, one per file, each calling `Arcade.register({...})`. The original Tide Climb runs unchanged in an iframe from `classic/index.html`.
 
 ```
 index.html ─┬─ css/arcade.css
+            ├─ js/safe.js       sealed saves, cleaning of data from other players (first)
             ├─ js/core.js       state, save, catalogue data, drawing helpers, CPU tuning, powers, trophies, levels
             ├─ js/quiz.js       question banks and quiz UI helpers
             ├─ js/theme.js      arcade themes (names, colours, per-game recolour)
@@ -100,6 +101,8 @@ The shell turns keyboard, on-screen pad buttons, pointer taps and a second playe
 - `env.hit(key)`: a latch for quick taps of any key, cleared on read. Use it for menu-style input so a tap between frames is never missed.
 - `env.used(power)`: a power key (ice, storm, turbo, zap, mega, ink, whirl) was pressed.
 - `env.taps`: pointer taps in game units, for games with `grid:true`.
+- `env.ptr`: `{down,x,y}`, whether a finger or the mouse is held on the board and where (game units), for games with `drag:true`.
+- `env.turns`: true in a take-turns match, for games that skip saved progress there.
 
 Mapping rules worth knowing:
 
@@ -158,6 +161,7 @@ Optional definition fields the shell understands:
 | `cpuIf()` | Hide the CPU difficulty picker when the chosen option has no CPUs |
 | `cardBtns:[{label,run,showIf}]` | Extra buttons on the start card (for example the question editor) |
 | `grid`, `gridKeys` | Tap input on the board, and Q/W/E, A/S/D, Z/X/C as a 3×3 keypad |
+| `drag:true` | Tracks a held finger or mouse on the board in `env.ptr` (Crew Cannon) |
 | `tapJump` | Any tap on the canvas is Jump |
 | `jumpLabel`, `petLabel` | Labels for the Jump and `pet` pad buttons |
 | `themed:true`, `themeBlurb` | The game handles themes itself, so the shell does not apply the theme colour filter |
@@ -192,6 +196,15 @@ One shared module in `core.js` handles every upgrade that affects opponents or h
 
 There is no test runner in the repo. Games are checked headlessly with Playwright by loading `index.html` from `file://` and driving `window.__arc` (`start`, `begin`, `run`, `tick(dt)`, `press()`, `keys`, `inst`, `state`). Most games expose a `dbg` getter with their internal state so a bot can play them. Because `__arc.keys` bypasses the keyboard mapping, test key mapping with real key presses. The harbour has its own hooks on `A.__explore`.
 
+## Safety (`js/safe.js`, `js/lock.js`)
+
+Everything runs in the player's browser from a public repository, so this makes cheating harder, not impossible. A determined person with developer tools can still get around it, and only a server could stop that.
+
+- **Sealed saves.** `ArcadeSafe.Save` scrambles the save and signs it. `harbour-arcade-v2` is the save, `-b` the last good copy (refreshed on load and every 5 minutes), `-m` the fingerprint of the old plain save when it was read. A changed save is refused and the last good copy comes back. The old `harbour-arcade-v1` save is read once and never written or deleted. Someone who deletes every `v2` key can still get one plain `v1` save accepted.
+- **No shared names.** `lock.js` loads last and removes `Arcade`, `ArcadeSafe` and `__arc` from the page, so every file must keep its own `const A=Arcade` at load time. From `file://` they stay, for tests, and only there is `__netTransport` honoured.
+- **Online data.** `net.js` runs every message through `SAFE.clean` (no markup, no `__proto__` keys, size limits), rebuilds result tables with `SAFE.table`, checks looks and options against the catalogues, limits messages per second, and lets one friend into a room. PeerJS must match a fixed fingerprint (`PEER_SUM`): update it together with the version.
+- **Codes.** Friend codes go through `SAFE.look`; Game Maker codes are checked in `decode`.
+
 ## Hosting
 
 Any static host works. The arcade is also published as a Claude artifact from the same files with the same paths (`index.html`, `css/…`, `js/…`, `classic/index.html`).
@@ -204,6 +217,15 @@ Loaded last. It wraps `A.afterGame` (stickers `S.stk`, per-game plays/wins `S.ac
 ## Take turns (shell)
 
 Every game without `twoP` (and not in a tournament) shows "Just me / 2 players: take turns" on its start card (`S.turns[id]`). In turns mode the shell runs the game twice: Player 1, then Player 2 (`env.look` is `A.P2LOOK`, `env.stats` is FAIR). `finish` hands off to `turnFinish`, which compares place (CPU games) then score. No tickets, bids, records or game gold; both players share +10 gold and 15 XP.
+
+## Trading (`js/trade.js`)
+
+Two friends swap things over the same direct link as online games (lobby id `'trade'`, `A.openLobby('trade')`; `net.js` passes `{trade:…}` messages to `A.tradeMsg`). Ways in: Shop > Trade, and Profile > Friends.
+
+- Things are named by where they are kept: `o:` + key in `S.owned`, `h:` + furniture, `s:` + sticker. `info()` decides what can be traded: bought things and chest furniture. Free, level-locked and `earn` items can't. Up to 6 things and 1,000 gold a side.
+- Each player must confirm 10 times (`NEED`), at least 0.7 s apart. Any change sets both counts to 0. A confirm carries the exact deal, including each side's `rev`, so one still on its way never counts for a later deal.
+- When both counts reach 10 each side checks again and swaps its own save once, then writes the backup save too, so an old backup can't undo the trade.
+- There is no server: a friend's claim to own something can't be proven, and a link that drops during the very last confirm can leave one side unfinished.
 
 ## Online play (`js/net.js`)
 
