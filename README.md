@@ -6,6 +6,8 @@ A small browser arcade built around Tide Climb. Pick a game, earn gold by playin
 
 Open `index.html` in any modern browser. No build step or dependencies. Keyboard on desktop; on-screen buttons on phones.
 
+Every game has its own link: open a game and copy the address bar, for example `https://gamesr0ck.github.io/harbour-arcade/#/crew`.
+
 ## Publish on GitHub Pages
 
 The site is plain static files with relative paths, so it runs from any folder, including `https://gamesr0ck.github.io/harbour-arcade/`.

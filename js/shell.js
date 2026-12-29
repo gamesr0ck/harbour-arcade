@@ -65,7 +65,7 @@ const TOUR_PTS=[0,10,6,3,1];
 function tourHead(){const q=A.seq;return q?`<div class="tourhd">&#127942; ${q.kind==='wcup'?'Weekly Arena Cup':'Tournament'} &middot; Game ${q.i+1} of ${q.list.length} &middot; ${q.pts} points</div>`:''}
 A.open=(id,picked)=>{turn=null;
   const lm=A.S.mode&&A.S.mode[id];if(!picked&&lm&&A.games.some(g=>g.id===lm))id=lm;
-  def=A.games.find(g=>g.id===id);if(!def)return;
+  def=A.games.find(g=>g.id===id);if(!def)return;A.showLink&&A.showLink(def.id);
   for(const s of document.querySelectorAll('body > section'))s.hidden=s!==play;
   $('gname').textContent=def.name;buildPad();resize();clearKeys();A.music('play');
   A.curId=def.id;A.themeFilterActive=!def.themed&&!!(A.themeFilter&&A.themeFilter());cv.style.filter=A.themeFilterActive?A.themeFilter():'';inst=def.create(env);state='menu';renderHud(true);
@@ -141,8 +141,10 @@ function mirrorWrap(){const N=A.net,real=inst.update.bind(inst);mT=0;mAtk=0;mSen
 // Names in 2-player results: on the host Player 1 is you and Player 2 is the friend; on the friend's screen it's the other way round.
 function mirrorNames(r,guest){const n=A.net.friendName,m=t=>typeof t!=='string'?t:t.replace(/Player 1/g,guest?n:'You').replace(/Player 2/g,guest?'You':n).replace(/\bP1\b/g,guest?n:'You').replace(/\bP2\b/g,guest?'You':n).replace(/\bYou wins\b/g,'You win');
   return Object.assign({},r,{big:m(r.big),title:m(r.title),extra:m(r.extra),lines:(r.lines||[]).map(m)})}
-function close(){clearTimeout(introT);turn=null;if(netOn())A.netEnd();state='idle';inst=null;def=null;A.seq=null;clearKeys();play.hidden=true;hub.hidden=false;A.music('hub');A.refreshHub&&A.refreshHub()}
-$('back').onclick=()=>{if(state==='play'){pause();return}close()};
+function close(){clearTimeout(introT);turn=null;if(netOn())A.netEnd();state='idle';inst=null;def=null;A.seq=null;clearKeys();play.hidden=true;hub.hidden=false;A.music('hub');A.showLink&&A.showLink('');A.refreshHub&&A.refreshHub()}
+// Leaving mid-game only pauses it (true = really left); the browser's Back button uses this too
+A.leaveGame=()=>{if(state==='play'){pause();return false}close();return true};A.closeGame=()=>{if(def)close()};
+$('back').onclick=A.leaveGame;
 $('gmute').onclick=()=>{A.setMute(!A.S.mute);renderMute()};
 function renderMute(){const b=$('gmute');b.innerHTML=A.S.mute?'&#128263;':'&#128266;';b.setAttribute('aria-label',A.S.mute?'Sound is off. Tap to turn it on':'Sound is on. Tap to mute');b.setAttribute('aria-pressed',String(!A.S.mute))}
 A.renderMute=renderMute;renderMute();
