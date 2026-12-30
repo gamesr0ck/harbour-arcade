@@ -375,3 +375,10 @@ body{background:radial-gradient(120% 60% at 50% -10%,light-dark(#fff6e0,#1d3d4a)
 
 /* Long game names next to long numbers on phones */
 @media(max-width:480px){.gtop .stats{gap:8px}.gtop #gname{font-size:15px;line-height:1.1;min-width:0}}
+
+/* the big world on the arcade screen: a wide picture, the map */
+#hub .locker{grid-template-columns:minmax(0,1fr)}#hub .locker .lstage .stage{height:500px}@media(max-width:760px){#hub .locker .lstage .stage{height:380px}}
+.foetog.mapbtn{right:auto;left:8px;top:62px;font-size:14px;padding:6px 12px;background:#ffc93c;color:#0e2f3a}
+.mcard .wmap{width:100%;height:auto;border-radius:12px;cursor:pointer;margin:0 0 8px}.mcard .wfest{font-size:14px;margin:0 0 8px}
+.modal:has(.wmap){overflow:auto}.modal:has(.wmap) .mcard{margin:auto;max-width:440px}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px}.wgrid button{min-height:44px;padding:6px 8px;border-radius:10px;background:#0e2f3a;color:#fff;font-size:14px}

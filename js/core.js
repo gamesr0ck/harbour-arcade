@@ -278,6 +278,8 @@ A.TROPHIES=[
   {id:'home5',name:'Home sweet home',desc:'Put 5 things in your home',gold:80,test:()=>S.home.placed.length>=5},
   {id:'pet5',name:'Best friends',desc:'Get a pet to level 5',gold:120,test:()=>Object.values(S.petxp).some(x=>A.petLevelOf&&A.petLevelOf(x).lv>=5)},
   {id:'secret5',name:'Treasure seeker',desc:'Find 5 secret chests on the dock',gold:100,test:()=>(S.stat.secrets||0)>=5},
+  {id:'explorer',name:'World explorer',desc:'Visit every place on the map',gold:150,test:()=>(S.world&&S.world.seen||[]).length>=(A.WORLD_PLACES||10)},
+  {id:'festival',name:'Festival star',desc:'Win a festival game on the main screen',gold:100,test:()=>(S.stat.fests||0)>=1},
   {id:'sail',name:'Set sail',desc:'Get on the boat on the main screen',gold:40,test:()=>(S.stat.sailed||0)>=1},
   {id:'foes25',name:'Harbour hero',desc:'Beat 25 crabs, sharks or pirates on the main screen',gold:120,test:()=>(S.stat.foes||0)>=25},
   {id:'pirate3',name:'Pirate hunter',desc:'Sink 3 pirate ships',gold:120,test:()=>(S.stat.pirates||0)>=3},

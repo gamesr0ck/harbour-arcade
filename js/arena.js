@@ -303,10 +303,10 @@ document.addEventListener('keydown',e=>{if(!ov.hidden&&(e.code==='Space'||e.code
 const WX=[['sunny','☀️ Sunny'],['rain','🌧 Rainy'],['snow','❄️ Snowy'],['fog','🌫 Foggy'],['wind','🍃 Windy']];
 A.weather=()=>{const r=rng(hash('wx'+A.today()));r();const ev=A.arenaEvent().id,x=r();const k=ev==='winter'?(x<.45?'snow':x<.7?'sunny':x<.85?'fog':'wind'):ev==='summer'?(x<.6?'sunny':x<.8?'rain':'wind'):(x<.4?'sunny':x<.62?'rain':x<.78?'fog':x<.9?'wind':'snow');return WX.find(w=>w[0]===k)};
 A.dayPart=()=>{const h=new Date().getHours();return h>=20||h<6?'night':h>=17?'dusk':h<8?'dawn':'day'};
-if(A.drawExplore){const _de=A.drawExplore;const drops=Array.from({length:90},(_,i)=>({x:Math.random(),y:Math.random(),s:.5+Math.random()}));
-  A.drawExplore=(now,cv)=>{_de(now,cv);if(!cv.width)return;const c=cv.getContext('2d'),W=cv.width,H=cv.height,t=now/1000,w=A.weather()[0],dp=A.dayPart();c.save();c.setTransform(1,0,0,1,0,0);
-    if(dp==='night'){c.fillStyle='#0a1238';c.globalAlpha=.42;c.fillRect(0,0,W,H);c.globalAlpha=1;c.fillStyle='#fff';for(let i=0;i<50;i++){c.globalAlpha=.3+.5*Math.abs(Math.sin(t+i));c.fillRect((i*137)%W,(i*71)%(H*.3),2,2)}c.globalAlpha=1;
-      c.fillStyle='#fff7d0';c.shadowColor='#fff7d0';c.shadowBlur=20;c.beginPath();c.arc(W*.18,H*.1,H*.04,0,7);c.fill();c.shadowBlur=0}
+{const drops=Array.from({length:90},(_,i)=>({x:Math.random(),y:Math.random(),s:.5+Math.random()}));
+  // called by explore.js after the world is drawn and before the words on top
+  A.worldWeather=(now,cv)=>{if(!cv.width)return;const c=cv.getContext('2d'),W=cv.width,H=cv.height,t=now/1000,w=A.weather()[0],dp=A.dayPart();c.save();c.setTransform(1,0,0,1,0,0);
+    if(dp==='night'){c.fillStyle='#0a1238';c.globalAlpha=.32;c.fillRect(0,0,W,H);c.globalAlpha=1}
     else if(dp==='dusk'||dp==='dawn'){c.fillStyle=dp==='dusk'?'#ff7a3c':'#ffb0c8';c.globalAlpha=.16;c.fillRect(0,0,W,H);c.globalAlpha=1}
     if(w==='rain'){c.strokeStyle='#cfe6ff99';c.lineWidth=Math.max(1,W/500);c.beginPath();for(const d of drops){const x=(d.x*W+t*40*d.s)%W,y=((d.y+t*1.6*d.s)%1)*H;c.moveTo(x,y);c.lineTo(x-3,y+H*.03)}c.stroke();c.fillStyle='#22334455';c.fillRect(0,0,W,H)}
     else if(w==='snow'){c.fillStyle='#ffffffdd';for(const d of drops){const x=(d.x*W+Math.sin(t+d.y*9)*20)%W,y=((d.y+t*.12*d.s)%1)*H;c.beginPath();c.arc(x,y,1.5+d.s*1.5,0,7);c.fill()}}

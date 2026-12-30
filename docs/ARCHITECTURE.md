@@ -21,7 +21,8 @@ index.html ─┬─ css/arcade.css
             ├─ js/shell.js      the game runner
             ├─ js/hub.js        the arcade screen, shop, trophies screen
             ├─ js/home.js       the decoratable home
-            ├─ js/explore.js    the walkable 3D harbour on the arcade screen
+            ├─ js/world.js      the mainland: places, villagers, festivals, map (used by explore.js)
+            ├─ js/explore.js    the walkable 3D world on the arcade screen: walking, camera, drawing, dock, sea, enemies
             └─ js/links.js      a link for every game (address bar, Back button)
 classic/index.html             original Tide Climb (self-contained, iframed)
 ```
@@ -195,6 +196,7 @@ One shared module in `core.js` handles every upgrade that affects opponents or h
 
 - **Hub (`hub.js`)**: builds the game list from `A.games` (skipping `hidden`), adds Tide Climb classic and Blast Grid online last (both open in a frame instead of the game runner), handles search (spans both lists and says where a game is), filters (All, Favourites, 2 players), the Harbour Arena toggle (#arenago: games in `A.CPU_GAMES` live in the Arena, the rest in the main list, each with its own groups of 12 saved in `S.agrp`/`S.grp`), the shop panes, the trophies screen and the gold purse animation.
 - **Harbour (`explore.js`)**: a small hand-written 3D renderer (perspective camera behind the climber, flat-shaded boxes drawn in painter's order) for the arcade screen. Walk the dock, board any sailboat, sail to four islands, fight optional enemies, and find three secret chests a day. Gold from exploring is capped per day.
+- **Mainland and festivals (`world.js`)**: `A.makeWorld(T)` gets the drawing tools and player state from `explore.js` and returns `step`, `draw`, `ground`, `sky`, `over`, `hud` and `openMap`. The mainland is x ±1600, z -3400 to 0 (the dock starts at z 0). Solid things are appended to `CR` with `skip:1` so walking and jumping treat them like crates. The season comes from `A.arenaEvent()` in `arena.js`; `FEST` holds each festival's colours, host and decorations, `LAND` its centrepiece, `TOUR`/`STAY` the Travelling Fair's rotation. The world is rebuilt when the day changes. Saved in `S.world` (`seen` places, and today's `got`, `fgot`, `hunt`, `treat`). To add a festival, add it to `EVENTS` in `arena.js` and to `FEST`, `LAND`, `MOVER`, `TREAT`, `LINES`, `GRASS`, `LEAF` and `TOUR`.
 - **Home (`home.js`)**: a tap-to-place room editor. Furniture, walls and floors come from `A.HOME` in `extras.js`; each house keeps its own room layout.
 - **Themes (`theme.js`)**: `A.THEMES` changes the arcade name, page colours (`data-skin` on `:root`), harbour sky and sea, swaps words in game names, and applies a CSS filter to games that are not `themed`.
 - **Trophies and levels (`core.js`)**: `A.TROPHIES` entries are tests over a finish event and `S.stat`; `A.checkTrophies` runs after every game and `A.checkMeta` for hub-only trophies. Level-locked items carry `lv:N`.
@@ -218,7 +220,7 @@ Any static host works. The arcade is also published as a Claude artifact from th
 
 ## Arena and arcade extras (`js/arena.js`)
 
-Loaded last. It wraps `A.afterGame` (stickers `S.stk`, per-game plays/wins `S.ach`, Arena points/streak/pass `S.ar`, event tokens `S.ev`, happy-pet bonus), `A.cpu` (rival of the day plays tougher), `A.drawHat` (`ar_*` and `ev_*` hats) and `A.drawExplore` (weather and day/night overlay). It adds the `#xs` screen (`A.openXS(page,tab)`: arena, me, pets, event), the Arena strip under `#arenago`, the Profile and Pets header buttons, the event and dock mini-game buttons in Special modes, and the Weekly Arena Cup (`A.startWeeklyCup`, `A.seq.kind==='wcup'`, 8 games; the shell scales cup thresholds by game count and calls `A.arenaCupDone`). The shell passes `two` and `cpu:false` in 2-player games to `A.afterGame`.
+Loaded last. It wraps `A.afterGame` (stickers `S.stk`, per-game plays/wins `S.ach`, Arena points/streak/pass `S.ar`, event tokens `S.ev`, happy-pet bonus), `A.cpu` (rival of the day plays tougher), `A.drawHat` (`ar_*` and `ev_*` hats) ; it also provides `A.worldWeather` (weather and day/night), which `explore.js` draws under the words. It adds the `#xs` screen (`A.openXS(page,tab)`: arena, me, pets, event), the Arena strip under `#arenago`, the Profile and Pets header buttons, the event and dock mini-game buttons in Special modes, and the Weekly Arena Cup (`A.startWeeklyCup`, `A.seq.kind==='wcup'`, 8 games; the shell scales cup thresholds by game count and calls `A.arenaCupDone`). The shell passes `two` and `cpu:false` in 2-player games to `A.afterGame`.
 
 
 ## Take turns (shell)
