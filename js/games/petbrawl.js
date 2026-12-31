@@ -16,6 +16,8 @@ function drawFit(c,fit,face){if(!fit)return;c.save();c.scale(face,1);
   if(fit==='armour'){c.fillStyle='#b8c2ccdd';c.beginPath();c.ellipse(0,-3,7,4,0,0,7);c.fill();c.fillStyle='#ffd34a';c.fillRect(-1,-5,2,4)}
   if(fit==='crown'){c.fillStyle='#ffd34a';c.beginPath();c.moveTo(-5,-11);c.lineTo(-5,-16);c.lineTo(-2,-13);c.lineTo(0,-17);c.lineTo(2,-13);c.lineTo(5,-16);c.lineTo(5,-11);c.fill()}
   c.restore()}
+// The numbers for the stat book (js/books.js)
+A.STATS.petbrawl={HP,BOSSES,RIVALS};
 A.register({
   id:'petbrawl',name:'Pet Brawl',tag:'Battle CPUs with your pet: teams, king of the hill and giant boss pets!',
   blurb:'Throw shells, dodge, and let your pet fight by your side. Fill your Super meter for a giant pet move. Grab health crabs, speed sandals, mega shells and beach balls. Play free-for-all, 2 vs 2 teams, king of the hill, or a boss brawl against a giant pet, on the beach, a shrinking sandbar, a dock with gaps or a lava island.',

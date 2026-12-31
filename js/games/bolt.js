@@ -57,6 +57,8 @@ const ARMOR=[['Leg Armor','longer dash','#7fd3ff'],['Helmet','spikes only hurt n
 const MID=["............","............","............",".....+......","############","############"];
 function room(){const r=[];for(let y=0;y<ROWS;y++){let s='';for(let x=0;x<14;x++){const edge=x===13||(x===0&&(y<11||y>13));s+=y>=14||y<=1||edge?'#':x===0?'G':'.'}r.push(s)}return r}
 const pad=c=>{const r=[];for(let i=0;i<ROWS-c.length;i++)r.push('.'.repeat(c[0].length));return r.concat(c)};
+// The numbers for the stat books (js/books.js)
+A.STATS.bolt={GAMES,WEAP,draw:drawBoss};
 GAMES.forEach((GM,gi)=>{
 A.register({
   id:GM.id,name:GM.name,tag:['Run, jump, wall-jump and blast 8 robot bosses!','Now with air dash: 8 new bosses!','Double jump and 8 new bosses!','Play as Bolt or Nova the sword hero!','Guard armor, Nova and a giant boss rush!'][gi],

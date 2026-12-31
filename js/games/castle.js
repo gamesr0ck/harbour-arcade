@@ -2,6 +2,8 @@
 (()=>{
 const A=Arcade,W=A.W,G=1700;
 const LEVELS=[{name:'Sunny beach',waves:5,sp:1,sky:['#7fc8e8','#f6e2b0']},{name:'Stormy shore',waves:7,sp:1.2,sky:['#55667a','#b8c2c8'],storm:1},{name:'Moonlit siege',waves:10,sp:1.35,sky:['#16204a','#4a4f73'],night:1}];
+// The numbers for the stat book (js/books.js)
+A.STATS.castle={LEVELS};
 A.register({
   id:'castle',name:'Sandcastle Siege',tag:'Crabs and gulls are attacking your sandcastle! Stomp them and build walls.',
   blurb:'Defend your sandcastle from waves of crabs, hermit crabs and diving gulls. Jump on crabs to stomp them (hermit crabs need two stomps) and jump into gulls to bonk them. Every enemy drops a shell. Spend 4 shells to build a sand wall that holds crabs back. Survive every wave to win.',

@@ -137,6 +137,8 @@ function drawFoe(c,id,x,y,s,t,hurt){const f=FOES[id];c.save();c.translate(x,y);c
     c.fillStyle='#1a1a1a';c.beginPath();c.moveTo(-30,-10+b);c.quadraticCurveTo(-14,-36+b,4,-10+b);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(-13,-18+b,3,0,7);c.fill()}
   c.restore()}
 function drawMan(c,look,x,y,s){c.save();c.translate(x,y);c.scale(s,s);A.drawAvatar(c,look,1,0,false);c.restore()}
+// The numbers for the stat book (js/books.js)
+A.STATS.island={FOES,AREAS,draw:drawFoe};
 A.register({
   id:'island',name:'Island Quest',tag:'Four islands, a pirate story and turn-based battles. Beat Captain Blackfin!',
   blurb:'Captain Blackfin the shark pirate stole the Tide Pearl! Explore four big islands: Shellport Shore, Palm Jungle, the dark Coral Caves and fiery Ember Peak. Tall grass hides wild creatures that start turn-based battles. Level up, learn new moves, beat each island’s boss for a Pearl Shard, and sail on with Old Salt. Your adventure is saved, so you can come back and carry on.',

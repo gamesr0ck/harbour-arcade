@@ -59,6 +59,8 @@ function build(ai){const AR=AREAS[ai],r=rng(77+ai*131),g=Array.from({length:CH},
   return{g,ex,boss,houses,open,deco,shrine,chests,mid}}
 const MAPS=AREAS.map((_,i)=>build(i));
 
+// The numbers for the stat book (js/books.js)
+A.STATS.saga={FOES,AREAS,SPAWNS,BOSSOF,WEAP,SPELLS,ITEMS};
 A.register({
   id:'saga',name:'Seaglass Saga',tag:'Action adventure! Fight in real time with two friends, cast spells and beat 3 guardians.',
   blurb:'The Seaglass that keeps the sea bright has shattered! Explore the Whispering Woods, the Tidepool Caves and the Sunken Ruins with Mira and Tok. Fight monsters in real time, wait for your power gauge to fill for strong hits, hold Attack to charge a special, level up your weapons and cast spells from the magic wheel. Beat the 3 guardians to bring the Seaglass home!',

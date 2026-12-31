@@ -44,6 +44,8 @@ const drawBot=(ctx,L,t,moving)=>{const c=L.color||'#5bc0eb',dk=A.shade(c,-.3),b=
 const drawPetBot=(ctx,lv,t)=>{const b=Math.abs(Math.sin(t*5))*2;ctx.save();ctx.fillStyle='#00000025';ctx.beginPath();ctx.ellipse(0,0,10,3,0,0,7);ctx.fill();ctx.fillStyle='#ffb84a';ctx.beginPath();ctx.ellipse(0,-8-b,10,8,0,0,7);ctx.fill();
   for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(s*4,-14-b);ctx.lineTo(s*9,-20-b);ctx.lineTo(s*9,-12-b);ctx.fill()}ctx.fillStyle='#14303a';ctx.beginPath();ctx.arc(-3,-9-b,1.6,0,7);ctx.arc(3,-9-b,1.6,0,7);ctx.fill();ctx.fillStyle='#ff8fb1';ctx.beginPath();ctx.arc(0,-6-b,1.4,0,7);ctx.fill();
   ctx.fillStyle='#fff';ctx.font='800 7px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Lv'+lv,0,-20-b);ctx.restore()};
+// The numbers for the stat book (js/books.js)
+A.STATS.brainybots={BADDIES,BOSSES};
 A.register({
   id:'brainybots',name:'Brainy Bots',tag:'Your own bot! Quiz levels, pet battles, coin catch and bot races',
   blurb:'Build your own bot and play 4 modes that all run on questions: Quiz Mode (16 levels with bosses), Pet Battles (power up your pet to beat Baddies), Coin Catch (an arcade game with question power-ups) and Bot Racers (right answers boost your racer). Earn Knowledge Points to rank up and bot coins for the Bot Shop, and finish daily Bot Pass quests.',

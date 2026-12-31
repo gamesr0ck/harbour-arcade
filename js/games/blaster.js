@@ -20,6 +20,8 @@ const FOES={
   sniper:{name:'Gull sniper',hp:35,r:13,dmg:14,coin:4,col:'#f4f1e8',rate:2.6,range:440,spd:420,aimT:.8},
   fort:{name:'Kraken fort',hp:700,r:44,dmg:10,coin:50,col:'#8a5aff',rate:1.3,range:380,spd:150,boss:true}};
 function save(){const S=A.S;S.blast=S.blast||{own:['pea'],eq:'pea',lv:{},best:0};return S.blast}
+// The numbers for the stat book (js/books.js)
+A.STATS.blaster={FOES,GUNS,UPS};
 A.register({
   id:'blaster',name:'Bubble Blaster',tag:'Explore a big beach and blast the turrets that blast at you. Upgrade in the safe zones!',
   blurb:'Enemy turrets have taken over a big beach: crab turrets, robo cannons, jelly spinners, gull snipers and a giant Kraken fort every 3rd level. They stay put but blast at you when you come close. Hold Fire to blast back (it aims for you). Bubble domes are safe zones: no shot can get in, you heal inside, and each one has a shop where you can upgrade your blaster or buy a stronger one. Rocks block shots too. Clear every turret to finish the level.',

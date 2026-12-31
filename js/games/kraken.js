@@ -1,6 +1,8 @@
 // Kraken Showdown: boss battle. Throw harpoons at the Kraken's eye, dodge slamming tentacles and falling ink.
 (()=>{
 const A=Arcade,W=A.W,HP=30;
+// The numbers for the stat book (js/books.js)
+A.STATS.kraken={HP};
 A.register({
   id:'kraken',name:'Kraken Showdown',tag:'Boss battle! Hit the giant Kraken in the eye while dodging its tentacles.',
   blurb:'The Kraken has surfaced in the harbour! Throw harpoons at its big eye. Watch for the red warning marks: a tentacle is about to slam there. It gets angrier as it weakens.',

@@ -316,5 +316,6 @@ const active=e=>!$('hub').hidden&&$('modal').hidden&&!(e.target&&/INPUT|TEXTAREA
 addEventListener('keydown',e=>{const k=KM[e.code];if(!k||!active(e))return;e.preventDefault();if(k==='jump'&&document.activeElement&&document.activeElement.tagName==='BUTTON')document.activeElement.blur();if(k==='jump'&&!K.jump)edge=true;if(k==='act'&&!K.act)actEdge=true;K[k]=true});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)K[k]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false});
+A.STATS.dock={HEARTS:MAXH,DAY:GOLD_DAY,KRAKEN:KRAKEN.max};
 A.__explore={me,K,ship,get crabs(){return crabs},get sharks(){return sharks},get pirates(){return pirates},get gulls(){return gulls},get jellies(){return jellies},ALL,applyFoes,KRAKEN,balls,LAND,press(){edge=true},act(){actEdge=true},get hearts(){return hearts},get action(){return actNow},SPOTS,CR,find,step,travel,W3,cam};
 })();

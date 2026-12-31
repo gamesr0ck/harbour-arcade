@@ -141,6 +141,8 @@ function drawGem(c,x,y,r,col,t){c.save();c.translate(x,y);c.rotate(Math.sin(t*3+
   c.fillStyle=col;c.beginPath();c.moveTo(0,-r);c.lineTo(r*.85,-r*.2);c.lineTo(0,r);c.lineTo(-r*.85,-r*.2);c.closePath();c.fill();
   c.fillStyle='#ffffff99';c.beginPath();c.moveTo(0,-r);c.lineTo(r*.35,-r*.2);c.lineTo(0,r*.2);c.lineTo(-r*.35,-r*.2);c.closePath();c.fill();c.restore()}
 
+// The numbers for the stat book (js/books.js)
+A.STATS.skyrider={BOOKS,draw:drawDragon,wizard:drawWizard};
 A.register({
   id:'skyrider',name:'Skyrider Quest',tag:'Fly a little dragon across five lands to find the Queen\'s lost crown jewels.',
   blurb:'A storm has scattered the Queen of Brightvale\'s five crown jewels across the kingdom. Climb onto Ember, the smallest dragon in the royal roost, and fly through meadows, woods, snowy peaks and the sunset sea to the castle. Steer through rock gates, breathe fire on thorny brambles and grumpy storm crows, and grab every gem you can.',

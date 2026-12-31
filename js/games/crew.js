@@ -89,6 +89,8 @@ const champ=(ch,col,f)=>sprite('h'+ch+col+f,40,48,c=>{const st=f?2:-2;ell(c,0,0,
 const font=(c,s,b)=>{c.font=b?`800 ${s}px Nunito,sans-serif`:`400 ${s}px "Lilita One",sans-serif`};
 function label(c,txt,x,y,s,col='#fff'){font(c,s);c.textAlign='center';c.lineJoin='round';c.strokeStyle='#14303acc';c.lineWidth=Math.max(2.5,s*.18);c.strokeText(txt,x,y);c.fillStyle=col;c.fillText(txt,x,y)}
 
+// The numbers for the stat book (js/books.js)
+A.STATS.crew={level,champHp,CANNONS,CHAMPS,UPS};
 A.register({
   id:'crew',name:'Crew Cannon',tag:'Multiply your crew through the gates and smash the crab fort!',
   blurb:'Fire a stream of little sailors up the pier. Every sailor who runs through a gate gets multiplied, so aim for the big numbers, build a huge crowd and flatten the crab fort. Beat a level to open the next one. There is a boss every 5 levels.',

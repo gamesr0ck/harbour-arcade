@@ -8,6 +8,8 @@ const BOSSES=[
   {id:'ship',name:'Ghost Ship',hp:24,col:'#5a6478',hw:32,y:92,sp:42},
   {id:'levi',name:'Leviathan',hp:30,col:'#2a6f8f',hw:26,y:98,sp:70}
 ];
+// The numbers for the stat book (js/books.js)
+A.STATS.rush={BOSSES};
 A.register({
   id:'rush',name:'Boss Rush',tag:'Five bosses in a row: the Kraken, Crab King, Storm Gull, Ghost Ship and Leviathan.',
   blurb:'Fight five bosses one after another. Throw harpoons at each boss’s weak spot and dodge its attacks. Your hearts carry over from fight to fight, and you get one heart back after every boss you beat.',

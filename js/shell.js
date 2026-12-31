@@ -89,6 +89,7 @@ A.open=(id,picked)=>{turn=null;
     +(!(def.opts&&def.opts.some(o=>o.key==='quizMath'))&&!two?`<div class="sizelbl">&#129518; Math breaks (bonus gold for right answers)</div><div class="modes"><button data-math="0" aria-pressed="${!A.S.mathOn}">No math</button><button data-math="1" aria-pressed="${!!A.S.mathOn}">With math</button></div>`
       +(A.S.mathOn?`<div class="modes">${A.QUIZ_LEVELS.slice(0,3).map((l,i)=>`<button data-mlv="${i}" aria-pressed="${i===(A.S.mathLv||0)}">${l}</button>`).join('')}</div>`:''):'')
     +(def.cardBtns&&!A.seq?`<div class="modes">${def.cardBtns.map((b,i)=>b.showIf&&!b.showIf()?'':`<button data-cb="${i}">${b.label}</button>`).join('')}</div>`:'')
+    +(A.bookFor&&A.bookFor(def.id)&&!A.seq?`<div class="modes"><button id="statbk">&#128214; ${A.hasBook(def.id)?'Open the stat book':'Stat book: see everything’s stats'}</button></div>`:'')
     +(A.needsGoldTix(def.id)?`<div class="sizelbl tix">&#127903; This is a big adventure game, so it costs <b>1 gold ticket</b>. You have <b>${A.S.goldTix}</b>.${A.S.goldTix<=0?' <b>Buy gold tickets in the Shop</b> (Tickets tab).':''}</div>`:'')
     +(()=>{const gt=A.needsGoldTix(def.id),noG=gt&&A.S.goldTix<=0,noT=tixNow()&&A.S.tickets<=0;return`<button class="go" id="go" ${noG||noT?'disabled':''}>${noG?'No gold tickets':noT?'No tickets left':gt?'Play (1 &#127903;)':tixNow()?'Play (1 &#127915;)':'Play'}</button>`})()+`<div class="hint">${A.S.pad?'Use the buttons under the game, or the keyboard (Space or M jumps). Tap ‹ Arcade to pause.':'P or Esc pauses'}</div>`
     +`<div class="cardopts"><button class="padsw" id="padsw">${A.S.pad?'Hide on-screen buttons':'Show on-screen buttons (play without a keyboard)'}</button><button class="padsw" id="introsw">${A.S.intro?'Turn off how-to-play pictures':'Turn on how-to-play pictures'}</button>${A.seq?'<button class="padsw" id="quitseq">Quit the tournament</button>':''}</div>`;
@@ -103,6 +104,7 @@ A.open=(id,picked)=>{turn=null;
   for(const b of card.querySelectorAll('[data-c]'))b.onclick=()=>{A.S.cpuLv=A.S.cpuLv||{};A.S.cpuLv[def.id]=+b.dataset.c;A.save();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-math]'))b.onclick=()=>{A.S.mathOn=b.dataset.math==='1';A.save();A.renderAll&&A.renderAll();A.open(def.id,true)};
   for(const b of card.querySelectorAll('[data-mlv]'))b.onclick=()=>{A.S.mathLv=+b.dataset.mlv;A.save();A.open(def.id,true)};
+  if($('statbk'))$('statbk').onclick=()=>A.openStatBook(def.id,()=>A.open(def.id,true));
   for(const b of card.querySelectorAll('[data-cb]'))b.onclick=()=>def.cardBtns[+b.dataset.cb].run(()=>A.open(def.id,true));
   for(const b of card.querySelectorAll('[data-o]'))b.onclick=()=>{const at=ov.scrollTop;A.S.opt=A.S.opt||{};A.S.opt[b.dataset.o]=b.dataset.multi?(A.opt(b.dataset.o)^(1<<+b.dataset.oi)):+b.dataset.oi;A.save();A.open(def.id,true);ov.scrollTop=at};/* stay where the player was choosing */
   for(const b of card.querySelectorAll('[data-s]'))b.onclick=()=>{A.S.size=A.S.size||{};A.S.size[def.sizeKey||def.id]=+b.dataset.s;A.save();A.open(def.id,true)};

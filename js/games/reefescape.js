@@ -12,7 +12,7 @@ const BL={
 const GD={slow:{name:'Slow zapper',desc:'Slows monsters near you',cost:20,cd:12,icon:'❄️'},shield:{name:'Shield bubble',desc:'No damage for 4 seconds',cost:25,cd:15,icon:'🛡️'},speed:{name:'Speed boost',desc:'Run fast for 4 seconds',cost:15,cd:10,icon:'💨'}};
 const PADS={dmg:{name:'Blaster power up',cost:20,lbl:'POWER'},hp:{name:'Max health +40',cost:25,lbl:'HEALTH'},rate:{name:'Faster blasting',cost:30,lbl:'SPEED'}};
 const KEYC={blue:'#4f8fe8',gold:'#ffc93c'},SYM=['🐚','⭐','🐟','🦀'];
-const FOE={crab:{hp:5,r:12},weed:{hp:8,r:14},turtle:{hp:10,r:14},jelly:{hp:3,r:11},pincher:{hp:90,r:24},boss:{hp:420,r:34},pod:{hp:22,r:14},nest:{hp:30,r:18},queen:{hp:120,r:26}};
+const FOE={crab:{hp:5,r:12,dmg:10,sp:62},weed:{hp:8,r:14},turtle:{hp:10,r:14,dmg:12,sp:40},jelly:{hp:3,r:11,dmg:8,sp:105},pincher:{hp:90,r:24,dmg:18,sp:48},boss:{hp:420,r:34},pod:{hp:22,r:14},nest:{hp:30,r:18},queen:{hp:120,r:26,dmg:14,sp:38}};
 const CLASSES=[{id:'blaster',name:'Blaster',desc:'+35% blaster damage'},{id:'medic',name:'Medic',desc:'Heals you and friends, revives fast'},{id:'scout',name:'Scout',desc:'Runs faster, sees the whole map, sees further in the dark'},{id:'engineer',name:'Engineer',desc:'Doors, shop and gadgets cost less'}];
 const PALS4={Kai:{look:{body:'#2a9d8f',hat:'cap'},skill:'fast',sk:'fast blaster'},Bo:{look:{body:'#c46a8a',hat:'bow'},skill:'heal',sk:'heals you'},Nia:{look:{body:'#5b7fd1',hat:'crown'},skill:'shield',sk:'shields you'},Rex:{look:{body:'#e8602c',hat:'bandana'},skill:'finder',sk:'points to keys and secrets'}};
 const PAIRS=[['Kai','Bo'],['Kai','Nia'],['Kai','Rex'],['Bo','Nia'],['Bo','Rex'],['Nia','Rex']];
@@ -107,6 +107,8 @@ function endlessFloor(r,rnd=Math.random){
     if(t==='switch')fl.main.items.push(['switch',R(100,260),R(.8,.88)])}
   else if(rnd()<.4)fl[side]={foes:[[pk(pool),R(80,280),R(.3,.7)]],items:[['coin',R(60,300),R(.2,.8)],['coin',R(60,300),R(.2,.8)],['orb',R(60,300),R(.2,.8)]]};
   return fl}
+// The numbers for the stat book (js/books.js)
+A.STATS.reefescape={FOE,BL,GD,PADS};
 A.register({
   id:'reefescape',name:'Reef Base Escape',tag:'Escape a sunken base! Answer questions for energy, find keys and blast your way out.',
   themeBlurb:id=>{const K=SKINS[id]||SKINS.harbour;return`You and two friends are trapped in ${K.place}. Answer questions at the glowing terminals for team energy, then spend it on blasters, gadgets, doors and upgrades. Explore side rooms for keys, switches, door codes and treasure, beat the ${K.mini} and the ${K.boss}, and reach the ${K.veh}!`},
@@ -523,13 +525,13 @@ A.register({
         const chase=sp=>{if(!safe(f.x+Math.cos(a)*24,f.y+Math.sin(a)*24))move(f,Math.cos(a)*sp*sm*dt,Math.sin(a)*sp*sm*dt,FOE[f.k].r-2)};
         const melee=(n,cd)=>{if(td<FOE[f.k].r+12){f.cd-=dt*sm;if(f.cd<=0){hurt(t,n);f.cd=cd*CDM}}};
         if(f.k==='nest'){f.spT=(f.spT??2.5)-dt*sm;f.kids=(f.kids||[]).filter(x=>x.hp>0);if(f.spT<=0){f.spT=6*CDM;if(f.kids.length<3){f.kids.push(spawn((f.n=(f.n||0)+1)%2?'crab':'jelly',f.x+A.rnd(-30,30),f.y+28,f));A.puff(parts,f.x,f.y,8,SK.deco,80)}}}
-        else if(f.k==='queen'){chase(38);melee(14,1);f.kids=(f.kids||[]).filter(x=>x.hp>0);f.spT=(f.spT??2)-dt*sm;if(f.spT<=0){f.spT=3*CDM;if(f.kids.length<4)f.kids.push(spawn('jelly',f.x+A.rnd(-40,40),f.y+30,f))}
+        else if(f.k==='queen'){chase(FOE.queen.sp);melee(FOE.queen.dmg,1);f.kids=(f.kids||[]).filter(x=>x.hp>0);f.spT=(f.spT??2)-dt*sm;if(f.spT<=0){f.spT=3*CDM;if(f.kids.length<4)f.kids.push(spawn('jelly',f.x+A.rnd(-40,40),f.y+30,f))}
           f.zT=(f.zT??1.5)-dt*sm;if(f.zT<=0){f.zT=2.2*CDM;for(let i=0;i<6;i++){const aa=i/6*Math.PI*2+time;spores.push({x:f.x,y:f.y,vx:Math.cos(aa)*130,vy:Math.sin(aa)*130,t:0,zap:1})}}}
-        else if(f.k==='crab'){chase(62);melee(10,.9)}
-        else if(f.k==='turtle'){f.face=Math.cos(a)*6;if(!f.shell)chase(40);melee(12,1)}
-        else if(f.k==='jelly'){const aa=a+Math.sin(time*4+f.ph)*.8;if(!safe(f.x+Math.cos(aa)*20,f.y+Math.sin(aa)*20))move(f,Math.cos(aa)*105*sm*dt,Math.sin(aa)*105*sm*dt,9);melee(8,.8)}
-        else if(f.k==='pincher'){if(f.chg>0){f.chg-=dt;move(f,f.cv.x*dt*sm,f.cv.y*dt*sm,20)}else{chase(48);f.cd2=(f.cd2??3)-dt*sm;if(f.cd2<=0&&td<260){f.chg=.6;f.cv={x:Math.cos(a)*270,y:Math.sin(a)*270};f.cd2=4*CDM;say(`The ${SK.mini} charges!`)}}
-          melee(18,.7);if(!f.spawned&&f.hp<f.max/2){f.spawned=1;for(const sd of[-1,1])spawn('crab',f.x+sd*40,f.y,f);say(`The ${SK.mini} calls for help!`)}}
+        else if(f.k==='crab'){chase(FOE.crab.sp);melee(FOE.crab.dmg,.9)}
+        else if(f.k==='turtle'){f.face=Math.cos(a)*6;if(!f.shell)chase(FOE.turtle.sp);melee(FOE.turtle.dmg,1)}
+        else if(f.k==='jelly'){const aa=a+Math.sin(time*4+f.ph)*.8;if(!safe(f.x+Math.cos(aa)*20,f.y+Math.sin(aa)*20))move(f,Math.cos(aa)*FOE.jelly.sp*sm*dt,Math.sin(aa)*FOE.jelly.sp*sm*dt,9);melee(FOE.jelly.dmg,.8)}
+        else if(f.k==='pincher'){if(f.chg>0){f.chg-=dt;move(f,f.cv.x*dt*sm,f.cv.y*dt*sm,20)}else{chase(FOE.pincher.sp);f.cd2=(f.cd2??3)-dt*sm;if(f.cd2<=0&&td<260){f.chg=.6;f.cv={x:Math.cos(a)*270,y:Math.sin(a)*270};f.cd2=4*CDM;say(`The ${SK.mini} charges!`)}}
+          melee(FOE.pincher.dmg,.7);if(!f.spawned&&f.hp<f.max/2){f.spawned=1;for(const sd of[-1,1])spawn('crab',f.x+sd*40,f.y,f);say(`The ${SK.mini} calls for help!`)}}
         else if(f.k==='weed'){f.cd-=dt*sm;if(f.cd<=0&&td<320&&!blocked(f,t)){spores.push({x:f.x,y:f.y,vx:Math.cos(a)*150,vy:Math.sin(a)*150,t:0});f.cd=(1.8+Math.random())*CDM}}
         else if(f.k==='pod'){f.cd-=dt*sm;if(f.cd<=0&&td<300&&!blocked(f,t)){spores.push({x:f.x,y:f.y,vx:Math.cos(a)*140,vy:Math.sin(a)*140,t:0});f.cd=(2.4+Math.random())*CDM}}
         else if(f.k==='boss'){const ph=f.hp>f.max*.66?1:f.hp>f.max*.33?2:3;

@@ -10,6 +10,8 @@ const FOES=[
   {name:'Cinder Wolf',el:'fire',hp:64,atk:11},{name:'Storm Eel',el:'water',hp:60,atk:11},{name:'Bramble Bear',el:'leaf',hp:72,atk:10}];
 const BOSS={name:'Grumblewood King',el:'leaf',hp:180,atk:13,boss:1,shift:1};
 const ZONES=[['Sunny Meadow','#9fd39a','#6fb35f'],['Coral Cove','#7fd3c6','#2a8a96'],['Ember Hills','#f2a46b','#9a4a3a'],['Misty Marsh','#9ab9a9','#4a6a5a'],['Grumblewood','#4a6a3a','#2a3a22']];
+// The numbers for the stat book (js/books.js)
+A.STATS.petduel={FOES,BOSS,EL,ZONES,HP:1.6,ATK:1.35};
 A.register({
   id:'petduel',name:'Spellpaw Duels',tag:'You and your pets battle wild creatures with spells and questions!',
   blurb:'A turn-based adventure. Each turn you pick a spell: Fire, Water, Leaf or Healing. Then answer a question to cast it. Right answers fill your power meter, and 3 in a row makes a SUPER spell that hits every enemy. Your pets fight beside you every turn and earn pet XP. Fire beats Leaf, Leaf beats Water, Water beats Fire. Win 5 battles and beat the Grumblewood King!',
@@ -21,7 +23,7 @@ A.register({
     c.fillStyle='#4caf50';c.beginPath();c.ellipse(w-30,h-26,18,14,0,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(w-36,h-30,3,0,7);c.arc(w-26,h-30,3,0,7);c.fill();
     c.fillStyle='#ff6a1f';c.beginPath();c.arc(w/2+4,h/2,6,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(w/2+4,h/2,3,0,7);c.fill()},
   create(env){
-    const lv=A.opt('quizLv'),hard=A.opt('duelHard'),fm=[1,.75,1.3][hard],hm=fm*1.6,am=fm*1.35,S=A.S,st=env.stats;
+    const lv=A.opt('quizLv'),hard=A.opt('duelHard'),fm=[1,.75,1.3][hard],hm=fm*A.STATS.petduel.HP,am=fm*A.STATS.petduel.ATK,S=A.S,st=env.stats;
     const owned=A.PETS.filter(p=>p.id!=='none'&&(!p.cost||S.owned.includes('p:'+p.id))&&!(p.lv&&A.level()<p.lv)&&!(p.pearl&&!S.owned.includes('p:'+p.id))).map(p=>p.id);
     const first=S.look.pet&&S.look.pet!=='none'?S.look.pet:(owned[0]||'crab');
     const petIds=[first,...owned.filter(i=>i!==first)].slice(0,1+A.opt('duelPets'));

@@ -81,3 +81,4 @@ Gold is earned for doing well, not just for playing: height climbed, stars caugh
 **A new upgrade:** add it to `A.UPG` (cost array length is the max level), add its number to `A.stats()`, and if it acts inside games, add its logic to `A.makePowers`. Manual powers also need a key and pad button in `shell.js`.
 
 **A new cosmetic:** add it to `A.HATS`, `A.FACES`, `A.BODIES` or `A.PETS` in `core.js` (check the id isn't already used). A new coat pattern needs an entry in the hub's background map; a new pet needs trick and move entries in `extras.js`.
+- A game with enemies needs a stat book: put its numbers in `A.STATS.<id>` and add an entry to `BOOKS` in `js/books.js`.

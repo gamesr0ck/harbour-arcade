@@ -51,6 +51,14 @@ function drawTower(ctx,s,tt){const T=TW[s.tw],l=s.lv,x=s.x,y=s.y,R=(a,b,w,h,c,r=
     else R(0,-w/2,id==='cata'?9:L,w,id==='ice'?'#e4f6ff':'#2e3a44');ctx.restore()}
   if(l>=MAXLV){ctx.fillStyle='#ffd34a';ctx.beginPath();ctx.moveTo(x-7,y-15);ctx.lineTo(x-8,y-24);ctx.lineTo(x-3,y-19);ctx.lineTo(x,y-26);ctx.lineTo(x+3,y-19);ctx.lineTo(x+8,y-24);ctx.lineTo(x+7,y-15);ctx.fill()}
   R(x-9,y+8,18,13,'#0e2f3a',5);ctx.fillStyle='#ffd34a';ctx.textAlign='center';ctx.font='800 12px Nunito,sans-serif';ctx.fillText(String(l),x,y+18.5)}
+// Levels 1 to 3 climb fast; from level 4 speed and range grow gently while the damage keeps climbing
+const towerSpec=(s,night)=>{const T=TW[s.tw],l=s.lv-1,x=Math.max(0,s.lv-3),dm=1+.6*l;return{range:T.range*(night&&!s.lamp?.82:1)*(1+.15*Math.min(l,2)+.05*x),rate:T.rate*(1-.15*Math.min(l,2))*Math.pow(.94,x),dmg:T.dmg*dm,slow:T.slow&&T.slow+.15*x,splash:T.splash&&T.splash*(1+.05*l),
+  push:T.push&&T.push+4*l,burn:T.burn&&T.burn*dm,chain:T.chain&&T.chain+Math.floor(l/2),beam:T.beam,mine:T.mine&&Math.round(T.mine*(1+.7*l)),shots:s.lv>=MAXLV?2:1}};
+const upCost=s=>Math.round(TW[s.tw].cost*(s.lv<3?.8+.4*s.lv:1.25+.25*s.lv));
+// Normal, Easy, Hard: [enemy health, extra health for every wave]
+const DIFF=[[1.03,.18],[.75,.16],[1.08,.18]];
+// The numbers for the stat book (js/books.js)
+A.STATS.defend={FOES,TW,TAC,MAPS,MAXLV,spec:towerSpec,upCost,hpAt:(k,w)=>FOES[k].hp*DIFF[0][0]*(1+w*DIFF[0][1])};
 A.register({
   id:'defend',name:'Harbour Defenders',tag:'Build towers to stop the crab army!',
   blurb:'Crabs, hermit crabs and gulls march along the beach to the lighthouse. Build cannons, ice towers, water, fire, lightning and more on the build spots, and upgrade them all the way to level 10 with the gold you win. Survive every wave and beat the Crab Emperor!',
@@ -68,7 +76,7 @@ A.register({
   thumb(c,w,h){c.fillStyle='#e8d29a';c.fillRect(0,0,w,h);c.strokeStyle='#c9a86a';c.lineWidth=12;c.beginPath();c.moveTo(0,20);c.lineTo(80,20);c.lineTo(80,60);c.lineTo(w,60);c.stroke();
     c.fillStyle='#5a6a7a';c.fillRect(40,34,14,14);c.fillStyle='#7fd3ff';c.fillRect(96,30,14,14);c.fillStyle='#d9563c';for(const x of [20,50]){c.beginPath();c.arc(x,20,5,0,7);c.fill()}},
   create(env){
-    const hard=A.opt('defHard'),hpM=[1.03,.75,1.08][hard],GROW=[.18,.16,.18][hard];
+    const hard=A.opt('defHard'),[hpM,GROW]=DIFF[hard];
     const mi=open(A.opt('defMap'))&&MAPS[A.opt('defMap')]?A.opt('defMap'):lastOpen(),MAP=MAPS[mi];
     const XY=([x,y])=>{const t=50,b=env.viewH-BAR-44;return[W*x,t+(b-t)*y]};
     let spots=MAP.spots.map((q,i)=>{const [x,y]=XY(q);return{x,y,tw:null,lv:0,cd:0,ang:0,out:0,lamp:!!MAP.lit&&MAP.lit.includes(i)}});
@@ -84,10 +92,7 @@ A.register({
     const mode=A.opt('defMode'),endless=mode===1,WAVES=mode===2?25:12;let nextLane=0,restT=14,gold=110+(MAP.gold||0),bought=0,tower=LIST[0],zaps=[],lives=10,wave=0,queue=[],spawnT=0,foes=[],shots=[],parts=[],pops=[],sel=0,pick=LIST[0],pre=1,done=false,between=2.5,t=0,kills=0;
     function startWave(){wave++;queue=[];const n=6+wave*2;for(let i=0;i<n;i++){let k='crab';if(wave>=3&&i%4===3)k='gull';if(wave>=5&&i%5===4)k='hermit';if(wave>=8&&i%3===2)k='gull';if(wave>=4&&i%6===2)k='lob';if(wave>=7&&i%7===5)k='jelly';queue.push(k)}if(wave%6===0||(!endless&&wave===WAVES))queue.push('boss');if(wave>12){for(let i=0;i<wave-12;i++)queue.push(['lob','hermit','gull','crab','jelly'][i%5]);if(wave%10===0)queue.push('boss')}queue=queue.filter(k=>k!=='boss'||FOE.boss).map(k=>FOE[k]===false?'crab':k);spawnT=.5;
       for(const s of spots)if(s.tw!=null&&TW[s.tw].mine){const n=spec(s).mine;gold+=n;pops.push({x:s.x,y:s.y-20,t:0,txt:'+'+n+' gold'});A.sfx('coin')}pops.push({x:W/2,y:env.viewH*.35,t:0,txt:wave===WAVES?'Final wave!':wave===1?MAP.name:'Wave '+wave})}
-    // Levels 1 to 3 climb fast; from level 4 speed and range grow gently while the damage keeps climbing
-    const spec=s=>{const T=TW[s.tw],l=s.lv-1,x=Math.max(0,s.lv-3),dm=1+.6*l;return{range:T.range*(MAP.night&&!s.lamp?.82:1)*(1+.15*Math.min(l,2)+.05*x),rate:T.rate*(1-.15*Math.min(l,2))*Math.pow(.94,x),dmg:T.dmg*dm,slow:T.slow&&T.slow+.15*x,splash:T.splash&&T.splash*(1+.05*l),
-      push:T.push&&T.push+4*l,burn:T.burn&&T.burn*dm,chain:T.chain&&T.chain+Math.floor(l/2),beam:T.beam,mine:T.mine&&Math.round(T.mine*(1+.7*l)),shots:s.lv>=MAXLV?2:1}};
-    const upCost=s=>Math.round(TW[s.tw].cost*(s.lv<3?.8+.4*s.lv:1.25+.25*s.lv));
+    const spec=s=>towerSpec(s,MAP.night);
     const heartCost=()=>50+bought*30,worth=s=>{let c=TW[s.tw].cost;for(let l=1;l<s.lv;l++)c+=upCost({tw:s.tw,lv:l});return Math.round(c*.6)};
     const no=(s,txt)=>{pops.push({x:A.clamp(s.x,80,W-80),y:s.y-20,t:0,txt});A.sfx('hit')};
     // Hearts and Sell are used once, then the shop goes back to the last tower, so the next press can't sell something by accident

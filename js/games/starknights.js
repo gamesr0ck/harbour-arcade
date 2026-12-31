@@ -20,6 +20,8 @@ function drawFoe(c,e,t){c.save();c.translate(e.x,e.y);c.rotate(e.ang);const F=FO
   else if(e.k==='bomber'){c.fillStyle='#4a3a30';c.beginPath();c.moveTo(16,0);c.lineTo(-10,-16);c.lineTo(-16,-16);c.lineTo(-10,0);c.lineTo(-16,16);c.lineTo(-10,16);c.closePath();c.fill();c.fillStyle=F.col;c.fillRect(-6,-4,12,8)}
   else{c.fillStyle='#2a2a3a';c.beginPath();c.moveTo(14,0);c.lineTo(-10,-12);c.lineTo(-6,0);c.lineTo(-10,12);c.closePath();c.fill();c.strokeStyle=F.col;c.lineWidth=2;c.stroke();c.fillStyle=F.col;c.beginPath();c.arc(2,0,3,0,7);c.fill()}
   c.restore()}
+// The numbers for the stat book (js/books.js)
+A.STATS.starknights={FOE,draw:drawFoe};
 A.register({
   id:'starknights',name:'Star Knights',tag:'Fly a starfighter through 5 missions and beat the giant Void Dreadnought!',
   blurb:'The Void Fleet is attacking the galaxy. Jump in your starfighter and fly 5 missions: an asteroid belt, an ice planet, a space station, a red nebula and the giant Void Dreadnought. Blast enemy fighters, bombers and turrets, grab power-ups, and use your shield to block lasers. Your ship only moves when you press the arrows.',
