@@ -12,7 +12,10 @@ const TW=[
   {id:'mine',name:'Gold mine',cost:60,col:'#d9a520',range:0,mine:20,desc:'Digs up gold every wave'}];
 // The last two shop buttons are not towers
 const HEART=TW.length,SELL=TW.length+1,SHOP=[...TW,{name:'+1 heart',col:'#e0344c'},{name:'Sell',col:'#8a97a3'}],COLS=5,ROW=34,BAR=ROW*2+8,MAXLV=10,MAXHEARTS=20,TOPS=[10,9,8,7,6,5,4,3,2,1];
-const FOES={crab:{hp:6,sp:52,gold:3,col:'#d9563c',r:9},gull:{hp:4,sp:88,gold:3,col:'#f4f1e8',r:8,fly:1},hermit:{hp:20,sp:34,gold:8,col:'#c58b4a',r:11},boss:{hp:160,sp:24,gold:60,col:'#8a2a3a',r:18}};
+const FOES={crab:{hp:6,sp:52,gold:3,col:'#d9563c',r:9},gull:{hp:4,sp:88,gold:3,col:'#f4f1e8',r:8,fly:1},hermit:{hp:20,sp:34,gold:8,col:'#c58b4a',r:11},boss:{hp:150,sp:24,gold:60,col:'#8a2a3a',r:18},
+  lob:{hp:13,sp:44,gold:6,col:'#3f6fb5',r:10,armor:.5},jelly:{hp:11,sp:42,gold:6,col:'#e58ad0',r:9,heal:.05}};
+// lob: its armour halves shots, but fire and lightning go straight through. jelly: heals the enemies around it.
+const KINDS=['gull','hermit','boss','lob','jelly'];
 // A tower on its spot. The base turns silver from level 4, gold from level 7, and level 10 glows and wears a crown.
 function drawTower(ctx,s,tt){const T=TW[s.tw],l=s.lv,x=s.x,y=s.y,R=(a,b,w,h,c,r=2)=>{ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(a,b,w,h,r);ctx.fill()},C=(a,b,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(a,b,r,0,7);ctx.fill()};
   if(l>=MAXLV)C(x,y-3,21+Math.sin(tt*5)*2,'#ffe48a66');R(x-14,y-10,28,21,l>=7?'#d9a520':l>=4?'#aab7c2':'#6b5a4a',5);R(x-14,y-10,28,4,'#ffffff44',4);
@@ -28,28 +31,28 @@ function drawTower(ctx,s,tt){const T=TW[s.tw],l=s.lv,x=s.x,y=s.y,R=(a,b,w,h,c,r=
 A.register({
   id:'defend',name:'Harbour Defenders',tag:'Build towers to stop the crab army!',
   blurb:'Crabs, hermit crabs and gulls march along the beach to the lighthouse. Build cannons, ice towers, water, fire, lightning and more on the build spots, and upgrade them all the way to level 10 with the gold you win. Survive every wave and beat the Crab Emperor!',
-  how:['◀ ▶ pick a build spot (or tap it)','▲ ▼ pick what to buy (or tap it)','Build (Space) builds or upgrades the tower, up to level 10','The start card lets you choose the cannons, the highest level and the enemies','At level 10 a tower shoots two enemies at once','Speed (X), or the button at the top right, makes everything go 2 or 3 times as fast','Each enemy that reaches the lighthouse costs a heart'],
+  how:['◀ ▶ pick a build spot (or tap it)','▲ ▼ pick what to buy (or tap it)','Build (Space) builds or upgrades the tower, up to level 10','The start card lets you choose the cannons, the highest level and the enemies','At level 10 a tower shoots two enemies at once','Speed (X), or the button at the top right, makes everything go 2 or 3 times as fast','Lobster armour halves shots, but fire and lightning go through it. Pop jellyfish first: they heal the others','Each enemy that reaches the lighthouse costs a heart'],
   pad:['left','right','up','down','jump','pet'],jumpLabel:'Build',petLabel:'Speed',topdown:true,grid:true,fmt:s=>'wave '+s,
   opts:[{key:'defHard',label:'Difficulty',items:['Normal','Easy','Hard']},{key:'defMode',label:'Waves',items:['12 waves','Endless ♾','25 waves']},
     {key:'defTw',label:'Which cannons? (tap to turn on or off)',multi:true,items:TW.map(T=>T.name)},
     {key:'defTop',label:'Highest cannon level',items:TOPS.map(String)},
-    {key:'defFoe',label:'Which enemies? (crabs always come)',multi:true,items:['Gulls','Hermit crabs','Crab Emperor']},
+    {key:'defFoe',label:'Which enemies? (crabs always come)',multi:true,items:['Gulls','Hermit crabs','Crab Emperor','Lobsters','Jellyfish']},
     {key:'defExtra',label:'Extras in the shop',multi:true,items:['Extra hearts','Selling']}],
   thumb(c,w,h){c.fillStyle='#e8d29a';c.fillRect(0,0,w,h);c.strokeStyle='#c9a86a';c.lineWidth=12;c.beginPath();c.moveTo(0,20);c.lineTo(80,20);c.lineTo(80,60);c.lineTo(w,60);c.stroke();
     c.fillStyle='#5a6a7a';c.fillRect(40,34,14,14);c.fillStyle='#7fd3ff';c.fillRect(96,30,14,14);c.fillStyle='#d9563c';for(const x of [20,50]){c.beginPath();c.arc(x,20,5,0,7);c.fill()}},
   create(env){
-    const hard=A.opt('defHard'),hpM=[1,.75,1.35][hard];
+    const hard=A.opt('defHard'),hpM=[1.03,.75,1.08][hard],GROW=[.18,.16,.18][hard];
     const P=()=>{const H=env.viewH,t=50,b=H-BAR-44;return[[-20,t+20],[W*.78,t+20],[W*.78,t+(b-t)*.38],[W*.2,t+(b-t)*.38],[W*.2,t+(b-t)*.72],[W*.8,t+(b-t)*.72],[W*.8,b],[W/2,b]]};
     const SP=()=>{const H=env.viewH,t=50,b=H-BAR-44,m1=t+(b-t)*.19,m2=t+(b-t)*.55,m3=t+(b-t)*.86;return[[W*.3,m1],[W*.6,m1],[W*.92,m2-40],[W*.5,m2],[W*.08,m2+20],[W*.35,m3],[W*.62,m3],[W*.07,m1]]};
     let path=P(),spots=SP().map(([x,y])=>({x,y,tw:null,lv:0,cd:0,ang:0}));
     const seg=[];function build(){seg.length=0;let L=0;for(let i=0;i<path.length-1;i++){const [ax,ay]=path[i],[bx,by]=path[i+1],l=Math.hypot(bx-ax,by-ay);seg.push({ax,ay,bx,by,l,L});L+=l}seg.total=L}build();
     const at=d=>{for(const s of seg)if(d<=s.L+s.l){const k=(d-s.L)/s.l;return{x:s.ax+(s.bx-s.ax)*k,y:s.ay+(s.by-s.ay)*k}}const s=seg[seg.length-1];return{x:s.bx,y:s.by}};
     // What the player switched on. At least one tower that shoots is always there.
-    const LIST=TW.map((T,i)=>i).filter(i=>A.optOn('defTw',i)),TOP=TOPS[A.opt('defTop')]||MAXLV,FOE={gull:A.optOn('defFoe',0),hermit:A.optOn('defFoe',1),boss:A.optOn('defFoe',2)};
+    const LIST=TW.map((T,i)=>i).filter(i=>A.optOn('defTw',i)),TOP=TOPS[A.opt('defTop')]||MAXLV,FOE=Object.fromEntries(KINDS.map((k,i)=>[k,A.optOn('defFoe',i)]));
     if(!LIST.some(i=>!TW[i].mine))LIST.unshift(0);if(A.optOn('defExtra',0))LIST.push(HEART);if(A.optOn('defExtra',1))LIST.push(SELL);
-    const off=['gull','hermit','boss'].filter(k=>!FOE[k]).length,pay=1-off*.2;// fewer kinds of enemies pay a little less
+    const off=KINDS.filter(k=>!FOE[k]).length,pay=1-off*.15;// fewer kinds of enemies pay a little less
     const mode=A.opt('defMode'),endless=mode===1,WAVES=mode===2?25:12;let gold=110,bought=0,tower=LIST[0],zaps=[],lives=10,wave=0,queue=[],spawnT=0,foes=[],shots=[],parts=[],pops=[],sel=0,pick=LIST[0],pre=1,done=false,between=2.5,t=0,kills=0;
-    function startWave(){wave++;queue=[];const n=6+wave*2;for(let i=0;i<n;i++){let k='crab';if(wave>=3&&i%4===3)k='gull';if(wave>=5&&i%5===4)k='hermit';if(wave>=8&&i%3===2)k='gull';queue.push(k)}if(wave%6===0||(!endless&&wave===WAVES))queue.push('boss');if(wave>12){for(let i=0;i<wave-12;i++)queue.push(['crab','hermit','gull'][i%3]);if(wave%10===0)queue.push('boss')}queue=queue.filter(k=>k!=='boss'||FOE.boss).map(k=>FOE[k]===false?'crab':k);spawnT=.5;
+    function startWave(){wave++;queue=[];const n=6+wave*2;for(let i=0;i<n;i++){let k='crab';if(wave>=3&&i%4===3)k='gull';if(wave>=5&&i%5===4)k='hermit';if(wave>=8&&i%3===2)k='gull';if(wave>=4&&i%6===2)k='lob';if(wave>=7&&i%7===5)k='jelly';queue.push(k)}if(wave%6===0||(!endless&&wave===WAVES))queue.push('boss');if(wave>12){for(let i=0;i<wave-12;i++)queue.push(['lob','hermit','gull','crab','jelly'][i%5]);if(wave%10===0)queue.push('boss')}queue=queue.filter(k=>k!=='boss'||FOE.boss).map(k=>FOE[k]===false?'crab':k);spawnT=.5;
       for(const s of spots)if(s.tw!=null&&TW[s.tw].mine){const n=spec(s).mine;gold+=n;pops.push({x:s.x,y:s.y-20,t:0,txt:'+'+n+' gold'});A.sfx('coin')}pops.push({x:W/2,y:env.viewH*.35,t:0,txt:wave===WAVES?'Final wave!':'Wave '+wave})}
     // Levels 1 to 3 climb fast; from level 4 speed and range grow gently while the damage keeps climbing
     const spec=s=>{const T=TW[s.tw],l=s.lv-1,x=Math.max(0,s.lv-3),dm=1+.6*l;return{range:T.range*(1+.15*Math.min(l,2)+.05*x),rate:T.rate*(1-.15*Math.min(l,2))*Math.pow(.94,x),dmg:T.dmg*dm,slow:T.slow&&T.slow+.15*x,splash:T.splash&&T.splash*(1+.05*l),
@@ -64,7 +67,8 @@ A.register({
       if(s.tw==null){const T=TW[pick];if(gold<T.cost){pops.push({x:s.x,y:s.y-20,t:0,txt:'Need '+T.cost+' gold'});return}gold-=T.cost;s.tw=pick;s.lv=1;s.cd=0;A.sfx('buy');A.puff(parts,s.x,s.y,10,T.col,100)}
       else if(s.lv<TOP){const c=upCost(s);if(gold<c){pops.push({x:s.x,y:s.y-20,t:0,txt:'Need '+c+' gold'});return}gold-=c;s.lv++;A.sfx('level');A.puff(parts,s.x,s.y,12,'#ffd34a',110);pops.push({x:s.x,y:s.y-24,t:0,txt:'Level '+s.lv+'!'})}
       else pops.push({x:s.x,y:s.y-20,t:0,txt:'Max level'})}
-    function hit(f,d){f.hp-=d;if(f.hp<=0&&!f.dead){f.dead=1;gold+=FOES[f.k].gold;kills++;A.puff(parts,f.x,f.y,8,FOES[f.k].col,100)}}
+    function hit(f,d,pierce){if(!pierce&&FOES[f.k].armor)d*=FOES[f.k].armor;f.hp-=d;if(f.hp<=0&&!f.dead){f.dead=1;gold+=FOES[f.k].gold;kills++;A.puff(parts,f.x,f.y,8,FOES[f.k].col,100)}}
+    const born=[];function add(k,d){const hp=FOES[k].hp*hpM*(1+wave*GROW)*Math.pow(1.06,Math.max(0,wave-12)),p=at(d);foes.push({k,d,hp,max:hp,slow:0,x:p.x,y:p.y})}
     function end(win){done=true;A.sfx(win?'win':'lose');if(endless){env.finish({score:wave-1,big:'Wave '+wave,title:'Endless: you reached wave '+wave+'!',lines:[`${kills} enemies stopped`],gold:Math.round(Math.min(200,wave*5+Math.round(kills/3))*pay),delay:1200});return}env.finish({score:win?WAVES:wave-1,cleared:win,big:win?'Harbour saved!':'Wave '+wave,title:win?(FOE.boss?'You beat the Crab Emperor!':'You stopped them all!'):'The crabs got through!',lines:[`${kills} enemies stopped`,`${lives} hearts left`],gold:Math.round(((win?(WAVES>12?150:60):0)+wave*4+Math.round(kills/3))*pay),delay:1200})}
     let speed=1;const faster=()=>{speed=speed%3+1;A.sfx('click')};
     const step=k=>choose(LIST[(LIST.indexOf(pick)+k+LIST.length)%LIST.length]);
@@ -84,8 +88,12 @@ A.register({
           else if(tp.y>env.viewH-BAR){const i=LIST[A.clamp(Math.floor((tp.y-env.viewH+BAR)/ROW),0,1)*COLS+A.clamp(Math.floor(tp.x/(W/COLS)),0,COLS-1)];if(i===undefined)continue;if(i===pick&&i>=HEART)act();else choose(i)}}
         if(env.pressed())act();
         if(!queue.length&&!foes.length){if(!endless&&wave>=WAVES){end(true);return}between-=dt;if(between<=0){between=3;startWave()}}
-        if(queue.length&&(spawnT-=dt)<=0){const k=queue.shift(),F=FOES[k],hp=F.hp*hpM*(1+wave*.18)*Math.pow(1.06,Math.max(0,wave-12));foes.push({k,d:0,hp,max:hp,slow:0,x:-20,y:0});spawnT=k==='boss'?2:.75-Math.min(.35,wave*.03)}
-        for(const f of foes){const F=FOES[f.k];f.slow=Math.max(0,f.slow-dt);f.wet=(f.wet||0)-dt;if(f.burnT>0){f.burnT-=dt;hit(f,f.burn*dt);if(f.dead)continue}
+        if(queue.length&&(spawnT-=dt)<=0){const k=queue.shift();add(k,0);spawnT=k==='boss'?2:.75-Math.min(.35,wave*.03)}
+        for(const j of foes){const F=FOES[j.k];if(F.heal)for(const g of foes)if(g!==j&&!g.dead&&g.k!=='boss'&&g.hp<g.max&&Math.hypot(g.x-j.x,g.y-j.y)<48)g.hp=Math.min(g.max,g.hp+g.max*F.heal*dt);
+          // the Crab Emperor calls crabs to walk in front of him
+          if(j.k==='boss'&&wave>6&&!j.dead&&(j.call=(j.call||3)-dt)<=0){j.call=6;for(const q of[26,44])born.push(['crab',j.d+q])}}
+        for(const [k,d] of born.splice(0))add(k,d);
+        for(const f of foes){const F=FOES[f.k];f.slow=Math.max(0,f.slow-dt);f.wet=(f.wet||0)-dt;if(f.burnT>0){f.burnT-=dt;hit(f,f.burn*dt,true);if(f.dead)continue}
           if(f.back>0){const q=Math.min(f.back,150*dt);f.back-=q;f.d=Math.max(0,f.d-q-F.sp*(f.slow>0?.5:1)*dt)}f.d+=F.sp*(f.slow>0?.5:1)*dt;const p=at(f.d);f.x=p.x;f.y=p.y;
           if(f.d>=seg.total){f.dead=1;lives-=f.k==='boss'?5:1;A.sfx('hit');pops.push({x:p.x,y:p.y-20,t:0,txt:'-'+(f.k==='boss'?5:1)+' heart'})}}
         for(const s of spots){if(s.tw==null)continue;const S=spec(s);if(S.mine)continue;s.cd-=dt;if(s.cd>0)continue;
@@ -93,7 +101,7 @@ A.register({
           if(!near.length)continue;s.cd=S.rate;s.ang=Math.atan2(near[0].y-s.y,near[0].x-s.x);
           for(const f of near){if(S.beam){zaps.push({p:[[s.x,s.y-4],[f.x,f.y]],t:.12,w:2+s.lv*.3,c:TW[s.tw].col});hit(f,S.dmg)}
             else if(S.chain){// lightning: from enemy to enemy, a little weaker each jump
-              const p=[[s.x,s.y-8]],got=new Set();let c=f,d=S.dmg;while(c&&got.size<S.chain){got.add(c);p.push([c.x,c.y]);const at2=c;hit(c,d);d*=.85;c=null;let bd=62;for(const g of foes){if(g.dead||got.has(g))continue;const q=Math.hypot(g.x-at2.x,g.y-at2.y);if(q<bd){bd=q;c=g}}}zaps.push({p,t:.18,zig:1,w:2.5,c:'#fff27a'})}
+              const p=[[s.x,s.y-8]],got=new Set();let c=f,d=S.dmg;while(c&&got.size<S.chain){got.add(c);p.push([c.x,c.y]);const at2=c;hit(c,d,true);d*=.85;c=null;let bd=62;for(const g of foes){if(g.dead||got.has(g))continue;const q=Math.hypot(g.x-at2.x,g.y-at2.y);if(q<bd){bd=q;c=g}}}zaps.push({p,t:.18,zig:1,w:2.5,c:'#fff27a'})}
             else shots.push({x:s.x,y:s.y,tg:f,tw:s.tw,S,t:0})}}
         zaps=zaps.filter(z=>(z.t-=dt)>0);
         const strike=(f,S)=>{hit(f,S.dmg);if(S.slow)f.slow=S.slow;if(S.burn){f.burn=Math.max(f.burnT>0?f.burn:0,S.burn);f.burnT=3}if(S.push&&f.wet<=0){f.wet=1.4;f.back=S.push*(f.k==='boss'?.2:1);f.burnT=0}};
@@ -118,6 +126,8 @@ A.register({
           else drawTower(ctx,s,tt);
           if(on){ctx.strokeStyle='#ffc93c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(s.x,s.y,20+Math.sin(tt*6)*2,0,7);ctx.stroke()}});
         for(const f of foes){const F=FOES[f.k],r=F.r;if(F.fly){const fl=Math.sin(tt*14+f.d)*4;ctx.fillStyle='#00000022';ctx.beginPath();ctx.ellipse(f.x,f.y+10,8,3,0,0,7);ctx.fill();ctx.fillStyle=F.col;ctx.beginPath();ctx.ellipse(f.x,f.y-6,7,5,0,0,7);ctx.fill();ctx.strokeStyle='#9aa7b4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(f.x-12,f.y-8-fl);ctx.lineTo(f.x,f.y-6);ctx.lineTo(f.x+12,f.y-8-fl);ctx.stroke();ctx.fillStyle='#ffb21f';ctx.fillRect(f.x+5,f.y-7,4,2)}
+          else if(f.k==='jelly'){const y=f.y-5+Math.sin(tt*4+f.d*.05)*2;ctx.fillStyle='#ff9be022';ctx.beginPath();ctx.arc(f.x,f.y,48,0,7);ctx.fill();ctx.strokeStyle='#d070ba';ctx.lineWidth=2;ctx.beginPath();for(const q of[-5,-2,2,5]){ctx.moveTo(f.x+q,y);ctx.quadraticCurveTo(f.x+q+Math.sin(tt*6+q)*3,y+6,f.x+q,y+11)}ctx.stroke();ctx.fillStyle=f.slow>0?'#9ad0f0':F.col;ctx.beginPath();ctx.arc(f.x,y,r,Math.PI,0);ctx.quadraticCurveTo(f.x,y+5,f.x-r,y);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(f.x-1.2,y-7,2.4,6);ctx.fillRect(f.x-3,y-5.2,6,2.4)}
+          else if(f.k==='lob'){ctx.fillStyle=f.slow>0?'#9ad0f0':F.col;ctx.beginPath();ctx.ellipse(f.x,f.y,r,r*.62,0,0,7);ctx.fill();for(const q of[-1,1]){ctx.beginPath();ctx.ellipse(f.x+q*(r+4),f.y-5,5,3.6,q*.5,0,7);ctx.fill()}ctx.fillStyle='#cfd9e2';ctx.beginPath();ctx.arc(f.x,f.y-1,r*.82,Math.PI,0);ctx.fill();ctx.strokeStyle='#7f8d99';ctx.lineWidth=1.3;ctx.beginPath();for(const q of[-3,1,5]){ctx.moveTo(f.x+q,f.y-1);ctx.lineTo(f.x+q,f.y-r*.7)}ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(f.x-3,f.y+2,2,0,7);ctx.arc(f.x+3,f.y+2,2,0,7);ctx.fill()}
           else{ctx.fillStyle=f.slow>0?'#9ad0f0':F.col;if(f.k==='hermit'){ctx.fillStyle='#e8b86a';ctx.beginPath();ctx.arc(f.x,f.y-4,r,Math.PI,0);ctx.fill();ctx.fillStyle=f.slow>0?'#9ad0f0':'#d9563c'}
             ctx.beginPath();ctx.ellipse(f.x,f.y,r,r*.7,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(f.x-r-2,f.y-3,r*.35,0,7);ctx.arc(f.x+r+2,f.y-3,r*.35,0,7);ctx.fill();
             ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(f.x-3,f.y-r*.6,2,0,7);ctx.arc(f.x+3,f.y-r*.6,2,0,7);ctx.fill();if(f.k==='boss'){ctx.fillStyle='#ffd34a';ctx.beginPath();ctx.moveTo(f.x-9,f.y-r*.6);ctx.lineTo(f.x-6,f.y-r-8);ctx.lineTo(f.x,f.y-r*.8);ctx.lineTo(f.x+6,f.y-r-8);ctx.lineTo(f.x+9,f.y-r*.6);ctx.fill()}}
