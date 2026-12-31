@@ -57,8 +57,9 @@ const drawMon=(ctx,kind,el,r,t,face=-1,evo)=>{const c=EL[el].c,dk=A.shade(c,-.3)
   ctx.strokeStyle='#14303a';ctx.lineWidth=Math.max(1,r*.06);ctx.beginPath();ctx.arc(r*.3,r*.15+b,r*.15,.2,Math.PI-.2);ctx.stroke();ctx.restore()};
 const wizHat=(ctx,col,face=1)=>{ctx.save();ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-13,-25);ctx.lineTo(13,-25);ctx.lineTo(face*4,-48);ctx.closePath();ctx.fill();ctx.fillStyle=A.shade(col,-.25);ctx.fillRect(-14,-27,28,4);ctx.fillStyle='#ffe48a';ctx.beginPath();ctx.arc(face*-2,-36,2,0,7);ctx.fill();ctx.restore()};
 const foeStats=m=>({hp:Math.round((22+m.lv*9)*(m.boss?3.4:m.arena?2.2:1)),atk:(4+m.lv*1.7)*(m.boss?1.3:m.arena?1.15:1)});
+const GOOD=2,BAD=.5;// damage of the right and the wrong type
 // The numbers for the stat book (js/books.js)
-A.STATS.wizard={EL,ZONES,KINDS,ARENA,GEAR,draw:drawMon,foe:foeStats};
+A.STATS.wizard={EL,ZONES,KINDS,ARENA,GEAR,GOOD,BAD,draw:drawMon,foe:foeStats};
 A.register({
   id:'wizard',name:'Wizard Isles',tag:'Explore, battle monsters with math spells and build a monster team!',
   blurb:'Pick your wizard school and explore 4 islands. Walk into wild monsters (sometimes a whole group!) to battle: pick a spell, then answer a question to cast it. Switch your monster pets into battle, drink potions, buy gear in town, battle CPU wizards in the arena, do quests for the townsfolk, find treasure chests and beat the 4 guardians. Your progress is saved.',
@@ -116,7 +117,7 @@ A.register({
       if(sp.heal){if(sp.pet){const m=act(),a=Math.round(15+m.lv*4);m.hp=Math.min(m.max,m.hp+a);fx(P.x,P.y-20,'#ff8fb1','+'+a);say(`${m.name} heals ${a} HP`)}else{const a=Math.round((Z.lv>=3?28:16)+Z.lv*4);Z.hp=Math.min(maxHp(),Z.hp+a);for(const m of Z.team)if(m.hp>0)m.hp=Math.min(m.max,m.hp+Math.round(a*.5));fx(P.x,P.y-20,'#ff8fb1','+'+a);say('Healing rain: +'+a+' HP')}}
       else if(sp.shield){B.shield=2;fx(P.x,P.y-20,'#7fd3ff');say('A magic shield blocks the next hits!')}
       else{const targets=sp.all?alive():[alive()[0]],base=sp.pet?(10+act().lv*2.4):(10+Z.lv*2.6)*power();
-        for(const f of targets){let d=Math.round(base*sp.p*(.9+Math.random()*.25)),note='';if(sp.el){if(beats(sp.el,f.el)){d*=2;note=' Super effective!'}else if(beats(f.el,sp.el)){d=Math.round(d*.5);note=' Not very effective...'}}
+        for(const f of targets){let d=Math.round(base*sp.p*(.9+Math.random()*.25)),note='';if(sp.el){if(beats(sp.el,f.el)){d*=GOOD;note=' Super effective!'}else if(beats(f.el,sp.el)){d=Math.round(d*BAD);note=' Not very effective...'}}
           f.hp=Math.max(0,f.hp-d);f.shake=.4;const fp=fpos(B.foes.indexOf(f));fx(fp.x,fp.y,sp.el?EL[sp.el].c:'#ffe48a','-'+d);say(`${sp.n.replace(/^\S+ /,'').replace(' (hits all)','')} hits ${f.name} for ${d}!${note}`)}}
       if(!alive().length){later(winBattle,.6);return}later(foeTurn,.7)}
     function foeTurn(){const P=mpos();for(const f of alive()){let d=Math.round(f.atk*(.8+Math.random()*.45)*(B.foes.length>1?.7:1));const tgtEl=B.active?act().el:Z.school;if(beats(f.el,tgtEl))d=Math.round(d*1.2);

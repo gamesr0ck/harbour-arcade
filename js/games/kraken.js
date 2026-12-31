@@ -1,8 +1,10 @@
 // Kraken Showdown: boss battle. Throw harpoons at the Kraken's eye, dodge slamming tentacles and falling ink.
 (()=>{
 const A=Arcade,W=A.W,HP=30;
+// ATK: seconds between attacks. ANGRY: under half its HP (at) it gets faster (rage). SLAM: chance of a slam (the rest are ink), and its warning in seconds. INK: blobs, calm and angry.
+const HARPOON=1,ATK=[1.1,2],ANGRY={at:.5,rage:1.6},SLAM={chance:.55,warn:.9},INK=[2,3],HURT=1;
 // The numbers for the stat book (js/books.js)
-A.STATS.kraken={HP};
+A.STATS.kraken={HP,HARPOON,ATK,ANGRY,SLAM,INK,HURT};
 A.register({
   id:'kraken',name:'Kraken Showdown',tag:'Boss battle! Hit the giant Kraken in the eye while dodging its tentacles.',
   blurb:'The Kraken has surfaced in the harbour! Throw harpoons at its big eye. Watch for the red warning marks: a tentacle is about to slam there. It gets angrier as it weakens.',
@@ -18,7 +20,7 @@ A.register({
     let hearts=3+st.hearts,harp=[],slams=[],ink=[],parts=[],pops=[],done=false,pre=1.8,t=0,dmg=0;
     const deck=()=>env.viewH-60;
     const PW=A.makePowers(env,{me:P,rivals:[K],pos:e=>e===P?{x:P.x,y:deck()}:{x:K.x,y:K.y+30},cpuIce:0});
-    function hurt(){if(P.hurt>0)return;hearts--;P.hurt=1.2;A.puff(parts,P.x,deck()-14,14,'#c46a8a',150);if(hearts<=0)end(false)}
+    function hurt(){if(P.hurt>0)return;hearts-=HURT;P.hurt=1.2;A.puff(parts,P.x,deck()-14,14,'#c46a8a',150);if(hearts<=0)end(false)}
     function end(won){if(done)return;done=true;const gold=won?80+hearts*10+Math.max(0,Math.floor(60-t)):dmg*2;
       env.finish({place:won?1:2,score:won?HP:dmg,big:won?'Victory!':dmg+'/'+HP,title:won?'Kraken defeated!':'The Kraken wins',lines:[won?`In ${Math.round(t)} seconds with ${hearts} heart${hearts===1?'':'s'} left`:`You hit its eye ${dmg} time${dmg===1?'':'s'}`],gold,delay:1100})}
     return{
@@ -27,19 +29,19 @@ A.register({
         if(pre>0){pre-=dt;env.pressed();return}
         if(done){env.pressed();K.y-=20*dt;return}
         t+=dt;PW.update(dt,true);
-        const f=PW.factor(K)*A.cpu().s,rage=K.hp<HP/2?1.6:1;
+        const f=PW.factor(K)*A.cpu().s,rage=K.hp<HP*ANGRY.at?ANGRY.rage:1;
         // kraken drifts
         K.x+=K.vx*rage*f*dt;if(K.x<70||K.x>W-70){K.vx=-K.vx;K.x=A.clamp(K.x,70,W-70)}
-        if(f!==0){K.atk-=dt*Math.abs(f);if(K.atk<=0){K.atk=A.rnd(1.1,2)/rage;
+        if(f!==0){K.atk-=dt*Math.abs(f);if(K.atk<=0){K.atk=A.rnd(ATK[0],ATK[1])/rage;
           const r=Math.random();
-          if(r<.55){const tx=f<0?A.rnd(30,W-30):Math.random()<.6?P.x:A.rnd(30,W-30);slams.push({x:A.clamp(tx,28,W-28),warn:.9/Math.sqrt(rage),hit:0})}
-          else{for(let i=0;i<(rage>1?3:2);i++)ink.push({x:K.x+A.rnd(-40,40),y:K.y+30,vx:A.rnd(-70,70),vy:A.rnd(-60,20)})}}}
+          if(r<SLAM.chance){const tx=f<0?A.rnd(30,W-30):Math.random()<.6?P.x:A.rnd(30,W-30);slams.push({x:A.clamp(tx,28,W-28),warn:SLAM.warn/Math.sqrt(rage),hit:0})}
+          else{for(let i=0;i<INK[rage>1?1:0];i++)ink.push({x:K.x+A.rnd(-40,40),y:K.y+30,vx:A.rnd(-70,70),vy:A.rnd(-60,20)})}}}
         // player
         const k=env.keys,dir=(k.right?1:0)-(k.left?1:0),pf=P.frozen>0?0:PW.factor(P);
         if(dir){P.vx+=dir*2600*dt;P.face=dir}else P.vx*=Math.exp(-12*dt);P.vx=A.clamp(P.vx,-MV*Math.abs(pf),MV*Math.abs(pf));P.x=A.clamp(P.x+P.vx*dt,14,W-14);
         P.cd-=dt;if(env.pressed()&&P.cd<=0&&P.frozen<=0){P.cd=.35;P.sq=-.15;harp.push({x:P.x,y:deck()-30})}
         for(const h of harp){h.y-=560*dt;if(h.y<K.y+34&&!h.done){h.done=true;
-          if(Math.abs(h.x-K.x)<24){K.hp--;dmg++;K.hit=.25;A.puff(parts,h.x,K.y+20,12,'#ffe48a',160);pops.push({x:h.x,y:K.y+50,t:0,txt:K.hp<=0?'K.O.!':'-1'});if(K.hp<=0){end(true);return}}
+          if(Math.abs(h.x-K.x)<24){K.hp-=HARPOON;dmg+=HARPOON;K.hit=.25;A.puff(parts,h.x,K.y+20,12,'#ffe48a',160);pops.push({x:h.x,y:K.y+50,t:0,txt:K.hp<=0?'K.O.!':'-1'});if(K.hp<=0){end(true);return}}
           else A.puff(parts,h.x,K.y+30,5,'#9aa7b4',80)}}
         harp=harp.filter(h=>!h.done&&h.y>-20);
         for(const s of slams){if(s.warn>0){s.warn-=dt;continue}s.hit+=dt;if(s.hit<.45&&Math.abs(s.x-P.x)<30)hurt()}

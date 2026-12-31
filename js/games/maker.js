@@ -4,6 +4,9 @@
 // teleporters, and game settings (lives, time limit, start energy, energy per answer, goal). 3 slots in S.maker.
 (()=>{
 const A=Arcade,W=A.W,TS=30,MW=24,MH=24;
+const FOE={crab:{hp:1,pts:10},guard:{hp:2,pts:15},sentry:{hp:3,pts:20}},HEARTS=3,HURT=1;// enemies: hits to beat them and points; your hearts, and what a hit costs
+// The numbers for the stat book (js/books.js)
+A.STATS.maker={FOE,HEARTS,HURT};
 const T={empty:0,wall:1,coin:2,sentry:3,crab:4,quiz:5,door:6,tele:7,spike:8,heart:9,flag:10,start:11,laser:12,boost:13,shop:14,check:15,cgate:16,sign:17,vend:18,blaster:19,shield:23,gem:24,guard:25};
 const CHC=['#e8402c','#3b7fe0','#2a9d5a'],CHN=['Red','Blue','Green'];
 const isBtn=v=>v>=20&&v<23,isBar=v=>v>=30&&v<33,isKey=v=>v>=40&&v<43,isLock=v=>v>=50&&v<53,chOf=v=>v%10;
@@ -111,16 +114,16 @@ A.register({
       if(m.goal===3&&!G.some(v=>v===T.crab||v===T.sentry||v===T.guard)){pop('Place some enemies first (or change the goal)','#ff8fb1');return}
       if(m.goal===3&&!G.includes(T.blaster)){pop('Place a Blaster so players can fight!','#ff8fb1');return}
       const sx=s%m.w+.5,sy=Math.floor(s/m.w)+.5;
-      P={x:sx,y:sy,cx:sx,cy:sy,hp:3,lives:LIVES[m.set.lives],energy:ENERGY[m.set.energy],coins:0,got:0,inv:0,face:1,coinsAll:G.filter(v=>v===T.coin).length,boost:0,t:0,blaster:false,shield:0,score:0,dir:{x:1,y:0},cd:0};
+      P={x:sx,y:sy,cx:sx,cy:sy,hp:HEARTS,lives:LIVES[m.set.lives],energy:ENERGY[m.set.energy],coins:0,got:0,inv:0,face:1,coinsAll:G.filter(v=>v===T.coin).length,boost:0,t:0,blaster:false,shield:0,score:0,dir:{x:1,y:0},cd:0};
       crabs=[];guards=[];bolts=[];sentries=[];shots=[];over=null;quiz=null;fb=null;teleLock=-1;open=[false,false,false];keys=[false,false,false];btnLock=-1;timeLeft=TIMES[m.set.time];
-      G.forEach((v,i)=>{const x=i%m.w+.5,y=Math.floor(i/m.w)+.5;if(v===T.crab){crabs.push({x,y,d:1,hp:1});G[i]=0}if(v===T.guard){guards.push({x,y,hp:2,face:1});G[i]=0}if(v===T.sentry)sentries.push({i,x,y,cd:1.5,ang:0,hp:3})});
+      G.forEach((v,i)=>{const x=i%m.w+.5,y=Math.floor(i/m.w)+.5;if(v===T.crab){crabs.push({x,y,d:1,hp:FOE.crab.hp});G[i]=0}if(v===T.guard){guards.push({x,y,hp:FOE.guard.hp,face:1});G[i]=0}if(v===T.sentry)sentries.push({i,x,y,cd:1.5,ang:0,hp:FOE.sentry.hp})});
       cam={x:P.x,y:P.y};mode='play';settings=false;env.taps.length=0;A.sfx('go')}
     function backToBuild(){mode='build';P=null;quiz=null;A.quizType.buf='';env.taps.length=0}
     const blockV=v=>v===T.wall||v===T.door||v===T.sentry||v===T.quiz||v===T.shop||v===T.vend||v===T.sign||v===T.cgate||PSOLID.has(v)||(isBar(v)&&!open[chOf(v)])||isLock(v);
     const solidAt=(x,y)=>{const m=M(),cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0||cx>=m.w||cy>=m.h)return true;return blockV(G[id(cx,cy)])||m.t[id(cx,cy)]===WATER};
     const hitBox=(x,y,r)=>solidAt(x-r,y-r)||solidAt(x+r,y-r)||solidAt(x-r,y+r)||solidAt(x+r,y+r);
-    function hurt(){if(P.inv>0||over)return;if(P.shield>0){P.shield--;P.inv=1;A.sfx('hit');pop('Shield blocked it!','#7fd3ff');return}P.hp--;P.inv=1.2;A.sfx('hit');pop('Ouch!','#ff8fb1');
-      if(P.hp<=0){P.lives--;if(P.lives>0){P.hp=3;P.x=P.cx;P.y=P.cy;P.inv=2;pop('Lives left: '+P.lives,'#ffe48a')}else{over={win:false,t:2.4,txt:'Out of lives!'};A.sfx('lose')}}}
+    function hurt(){if(P.inv>0||over)return;if(P.shield>0){P.shield--;P.inv=1;A.sfx('hit');pop('Shield blocked it!','#7fd3ff');return}P.hp-=HURT;P.inv=1.2;A.sfx('hit');pop('Ouch!','#ff8fb1');
+      if(P.hp<=0){P.lives--;if(P.lives>0){P.hp=HEARTS;P.x=P.cx;P.y=P.cy;P.inv=2;pop('Lives left: '+P.lives,'#ffe48a')}else{over={win:false,t:2.4,txt:'Out of lives!'};A.sfx('lose')}}}
     function win(){if(over)return;over={win:true,t:3,txt:'You win!'};A.sfx('win');const g=Math.min(12,2+P.got+Math.floor(P.score/20));S.gold+=g;S.makerWins=(S.makerWins||0)+1;save();A.metaTrophies&&A.metaTrophies();pop(`You beat your game! +${g} gold`,'#ffc93c')}
     function los(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.ceil(d*4);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;const v=G[id(Math.floor(x),Math.floor(y))];if(v===T.wall||v===T.door||PSOLID.has(v)||v===T.cgate||(isBar(v)&&!open[chOf(v)])||isLock(v))return false}return true}
     const laserOn=i=>Math.floor((lasT+(i%7)*.4)/2)%2===0;
@@ -174,7 +177,7 @@ A.register({
       for(const c of crabs){const nx=c.x+c.d*1.6*dt;if(hitBox(nx,c.y,.3)){c.d*=-1}else c.x=nx;if(Math.hypot(c.x-P.x,c.y-P.y)<.6)hurt()}
       for(const g of guards){const d=Math.hypot(P.x-g.x,P.y-g.y);if(d<7&&d>.3&&los(g,P)){const vx=(P.x-g.x)/d*1.9*dt,vy=(P.y-g.y)/d*1.9*dt;if(!hitBox(g.x+vx,g.y,.3))g.x+=vx;if(!hitBox(g.x,g.y+vy,.3))g.y+=vy;g.face=vx<0?-1:1}if(d<.6)hurt()}
       for(const b of bolts){b.t+=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.t>1.2||solidAt(b.x,b.y)&&!sentries.some(q=>Math.hypot(q.x-b.x,q.y-b.y)<.6)){b.dead=true;continue}
-        for(const[list,pts]of[[crabs,10],[guards,15],[sentries,20]]){const e=list.find(e=>Math.hypot(e.x-b.x,e.y-b.y)<.55);if(e){b.dead=true;e.hp--;e.hit=.2;A.puff(parts,b.x,b.y,6,'#7fd3ff',3);if(e.hp<=0)kill(e,list,pts,e.x,e.y);break}}}
+        for(const[list,pts]of[[crabs,FOE.crab.pts],[guards,FOE.guard.pts],[sentries,FOE.sentry.pts]]){const e=list.find(e=>Math.hypot(e.x-b.x,e.y-b.y)<.55);if(e){b.dead=true;e.hp--;e.hit=.2;A.puff(parts,b.x,b.y,6,'#7fd3ff',3);if(e.hp<=0)kill(e,list,pts,e.x,e.y);break}}}
       bolts=bolts.filter(b=>!b.dead);for(const e of[...crabs,...guards,...sentries])if(e.hit)e.hit=Math.max(0,e.hit-dt);
       for(const s of sentries){s.cd-=dt;const d=Math.hypot(P.x-s.x,P.y-s.y);if(d<7&&los(s,P)){s.ang=Math.atan2(P.y-s.y,P.x-s.x);if(s.cd<=0){s.cd=1.6;shots.push({x:s.x+Math.cos(s.ang)*.5,y:s.y+Math.sin(s.ang)*.5,vx:Math.cos(s.ang)*4.2,vy:Math.sin(s.ang)*4.2})}}}
       for(const b of shots){b.x+=b.vx*dt;b.y+=b.vy*dt;const w=G[id(Math.floor(b.x),Math.floor(b.y))];if(b.x<0||b.y<0||b.x>m.w||b.y>m.h||blockV(w)&&w!==T.sentry){b.dead=true;continue}if(Math.hypot(b.x-P.x,b.y-P.y)<.45){b.dead=true;hurt()}}

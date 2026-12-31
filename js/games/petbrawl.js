@@ -16,8 +16,10 @@ function drawFit(c,fit,face){if(!fit)return;c.save();c.scale(face,1);
   if(fit==='armour'){c.fillStyle='#b8c2ccdd';c.beginPath();c.ellipse(0,-3,7,4,0,0,7);c.fill();c.fillStyle='#ffd34a';c.fillRect(-1,-5,2,4)}
   if(fit==='crown'){c.fillStyle='#ffd34a';c.beginPath();c.moveTo(-5,-11);c.lineTo(-5,-16);c.lineTo(-2,-13);c.lineTo(0,-17);c.lineTo(2,-13);c.lineTo(5,-16);c.lineTo(5,-11);c.fill()}
   c.restore()}
+// Damage of a hit. every: seconds between hits while you stand in it. moveDmg: a pet move before its own multiplier.
+const DMG={shell:10,mega:20,bossShell:12,slam:22,ball:8,lava:5,water:3,hole:15},EVERY={lava:.4,water:.5},MEGA=[-.18,0,.18],SUPER=1.5,BOSSHP=1100,moveDmg=lv=>16+3*lv,biteDmg=lv=>6+2*lv;
 // The numbers for the stat book (js/books.js)
-A.STATS.petbrawl={HP,BOSSES,RIVALS};
+A.STATS.petbrawl={DMG,EVERY,MEGA,SUPER,BOSSHP,moveDmg,biteDmg,HP,BOSSES,RIVALS};
 A.register({
   id:'petbrawl',name:'Pet Brawl',tag:'Battle CPUs with your pet: teams, king of the hill and giant boss pets!',
   blurb:'Throw shells, dodge, and let your pet fight by your side. Fill your Super meter for a giant pet move. Grab health crabs, speed sandals, mega shells and beach balls. Play free-for-all, 2 vs 2 teams, king of the hill, or a boss brawl against a giant pet, on the beach, a shrinking sandbar, a dock with gaps or a lava island.',
@@ -42,7 +44,7 @@ A.register({
     const me=mk(two?'Player 1':'You',env.look,W/2,bot-60,myPet,myLv,null,0);me.isMe=true;
     let people=[me],boss=null,minis=[];
     if(mode===1){people.push(mk(KAI.name,KAI.look,W/2-60,bot-60,KAI.pet,KAI.plv,KAI,0));people.push(...RIVALS.slice(0,2).map((r,i)=>mk(r.name,r.look,[80,W-80][i],top+60,r.pet,r.plv,r,1)))}
-    else if(mode===3){const B=BOSSES[Math.floor(Math.random()*3)],m=A.cpu(),hp=Math.round(1100*(.7+.3*m.s));
+    else if(mode===3){const B=BOSSES[Math.floor(Math.random()*3)],m=A.cpu(),hp=Math.round(BOSSHP*(.7+.3*m.s));
       boss={name:B.name,id:B.id,kind:'boss',x:cx,y:top+90,vx:0,vy:0,hp,max:hp,face:-1,hurt:0,out:false,team:1,r:36,frozen:0,slow:0,ink:0,turbo:0,at:2.5,act:null,actT:0,kos:0,hits:0,ai:{pace:.6*m.s}}}
     else people.push(...RIVALS.map((r,i)=>mk(r.name,r.look,[50,W/2,W-50][i],i===1?top+50:(top+bot)/2-20,r.pet,r.plv,r,mode===0?i+1:i+1)));
     // 2 players: Player 2 is your teammate in Team and Boss brawls, and takes a rival's place otherwise
@@ -85,10 +87,10 @@ A.register({
       if(mode===3&&humansOut)end()}
     function throwShell(e){const tg=human(e)?nearest(e):(e.tg&&!e.tg.out&&e.tg.team!==e.team?e.tg:nearest(e));if(!tg)return;let ax=tg.x+tg.vx*.25,ay=tg.y+tg.vy*.25;if(e.ai){const er=e.ai.err*60;ax+=A.rnd(-er,er);ay+=A.rnd(-er,er)}
       const dx=ax-e.x,dy=ay-e.y,d=Math.hypot(dx,dy)||1,a=Math.atan2(dy,dx);
-      if(e.mega>0){e.mega--;for(const da of [-.18,0,.18])shots.push({x:e.x,y:e.y-14,vx:Math.cos(a+da)*320,vy:Math.sin(a+da)*320,by:e,t:0,big:true})}
+      if(e.mega>0){e.mega--;for(const da of MEGA)shots.push({x:e.x,y:e.y-14,vx:Math.cos(a+da)*320,vy:Math.sin(a+da)*320,by:e,t:0,big:true})}
       else shots.push({x:e.x,y:e.y-14,vx:dx/d*290,vy:dy/d*290,by:e,t:0});
       e.cd=human(e)?.6:A.rnd(1.2,1.9)/e.ai.pace;e.face=dx>0?1:-1}
-    function applyMove(owner,p,tg,sup){const M=A.petMove(p.id),dmg=Math.round((16+3*p.lv)*M.dmg*(sup?1.5:1));const L=[tg],area=sup?Math.max(M.area||0,150):M.area;
+    function applyMove(owner,p,tg,sup){const M=A.petMove(p.id),dmg=Math.round(moveDmg(p.lv)*M.dmg*(sup?SUPER:1));const L=[tg],area=sup?Math.max(M.area||0,150):M.area;
       if(area)for(const o of foesOf(owner))if(o!==tg&&dist(o,sup?owner:tg)<area)L.push(o);
       rings.push({x:(sup?owner:tg).x,y:(sup?owner:tg).y-10,r:Math.min(area||26,160),col:M.col,t:0,txt:M.name});
       L.forEach((o,i)=>{if(o.out)return;const d=i&&!sup?Math.round(dmg*.7):dmg;hit(o,d,owner,i&&!sup?'-'+d:(sup?'SUPER ':'')+M.name+'! -'+d);if(o.out)return;const boss=o.kind==='boss';
@@ -132,7 +134,7 @@ A.register({
     function bossAI(dt){const b=boss;if(b.out)return;b.hurt=Math.max(0,b.hurt-dt);if(b.frozen>0)return;
       const f=PW.factor(b);
       if(b.act){b.actT-=dt;
-        if(b.act==='slam'&&b.actT<=0){rings.push({x:b.x,y:b.y,r:125,col:'#ffe48a',t:0});for(const o of foesOf(b))if(dist(o,b)<125)hit(o,22,b,'Slam! -22');A.puff(parts,b.x,b.y,30,'#d9bb80',220);b.act=null;b.at=A.rnd(1.6,2.6)}
+        if(b.act==='slam'&&b.actT<=0){rings.push({x:b.x,y:b.y,r:125,col:'#ffe48a',t:0});for(const o of foesOf(b))if(dist(o,b)<125)hit(o,DMG.slam,b,'Slam! -'+DMG.slam);A.puff(parts,b.x,b.y,30,'#d9bb80',220);b.act=null;b.at=A.rnd(1.6,2.6)}
         else if(b.act==='spray'&&b.actT<=0){for(let k=0;k<14;k++){const a=k/14*6.28+t;shots.push({x:b.x,y:b.y-20,vx:Math.cos(a)*230,vy:Math.sin(a)*230,by:b,t:0})}b.act=null;b.at=A.rnd(1.4,2.4)}
         else if(b.act==='call'&&b.actT<=0){for(let k=0;k<2;k++)minis.push({name:'Mini',kind:'mini',id:b.id==='shark'?'goldfish':b.id,x:b.x+(k?40:-40),y:b.y+20,vx:0,vy:0,hp:30,max:30,r:10,team:1,face:1,hurt:0,out:false,frozen:0,slow:0,ink:0,turbo:0,bt:1,kos:0,hits:0});b.act=null;b.at=A.rnd(2,3)}
         return}
@@ -156,7 +158,7 @@ A.register({
         itemT-=dt;if(itemT<=0){itemT=A.rnd(5,8);spawnItem()}
         for(const it of items)it.t+=dt;
         for(const b of balls){b.t-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x<20||b.x>W-20){b.vx*=-1;b.x=A.clamp(b.x,20,W-20)}if(b.y<top+20||b.y>bot){b.vy*=-1;b.y=A.clamp(b.y,top+20,bot)}
-          for(const o of foesOf(b.by)){const c=b.cool.get(o)||0;if(c>t)continue;if(Math.hypot(o.x-b.x,o.y-14-b.y)<o.r+12){b.cool.set(o,t+.6);hit(o,8,b.by,'Bonk! -8');if(o.kind==='p'){o.vx+=b.vx*.8;o.vy+=b.vy*.8;o.knockT=.3}}}}
+          for(const o of foesOf(b.by)){const c=b.cool.get(o)||0;if(c>t)continue;if(Math.hypot(o.x-b.x,o.y-14-b.y)<o.r+12){b.cool.set(o,t+.6);hit(o,DMG.ball,b.by,'Bonk! -'+DMG.ball);if(o.kind==='p'){o.vx+=b.vx*.8;o.vy+=b.vy*.8;o.knockT=.3}}}}
         balls=balls.filter(b=>b.t>0);
         if(arena===3){lavaT-=dt;if(lavaT<=0){lavaT=A.rnd(3,4.5);for(let q=0;q<2;q++){const o=ents().filter(e=>!e.out)[Math.floor(Math.random()*ents().filter(e=>!e.out).length)];const x=o?o.x+A.rnd(-40,40):A.rnd(40,W-40),y=o?o.y+A.rnd(-30,30):cy;warn.push({x:A.clamp(x,30,W-30),y:A.clamp(y,top+40,bot-10),r:34,t:1.3})}}}
         for(const w of warn){w.t-=dt;if(w.t<=0&&!w.boss)pools.push({x:w.x,y:w.y,r:w.r,t:3.2})}warn=warn.filter(w=>w.t>0);
@@ -170,9 +172,9 @@ A.register({
           if(e.fall>0){e.fall-=dt;if(e.fall<=0){const s=safeSpot();e.x=s.x;e.y=s.y;e.vx=e.vy=0;e.frozen=Math.max(e.frozen,.5)}continue}
           if(e.poison>0){e.poison-=dt;e.pt=(e.pt||0)-dt;if(e.pt<=0){e.pt=.5;hit(e,2,e.poisonBy,'-2');if(e.out)continue}}
           // arena hazards
-          if(inWater(e.x,e.y)){e.wt=(e.wt||0)-dt;if(e.wt<=0){e.wt=.5;hit(e,3,null,'Splash -3');if(e.out)continue}}
-          if(pools.some(p=>Math.hypot(e.x-p.x,e.y-p.y)<p.r)){e.lt=(e.lt||0)-dt;if(e.lt<=0){e.lt=.4;hit(e,5,null,'Hot! -5');if(e.out)continue}}
-          if(inHole(e.x,e.y)){e.fall=.9;A.puff(parts,e.x,e.y,14,'#bfe9ee',140);hit(e,15,null,'Fell in! -15');continue}
+          if(inWater(e.x,e.y)){e.wt=(e.wt||0)-dt;if(e.wt<=0){e.wt=EVERY.water;hit(e,DMG.water,null,'Splash -'+DMG.water);if(e.out)continue}}
+          if(pools.some(p=>Math.hypot(e.x-p.x,e.y-p.y)<p.r)){e.lt=(e.lt||0)-dt;if(e.lt<=0){e.lt=EVERY.lava;hit(e,DMG.lava,null,'Hot! -'+DMG.lava);if(e.out)continue}}
+          if(inHole(e.x,e.y)){e.fall=.9;A.puff(parts,e.x,e.y,14,'#bfe9ee',140);hit(e,DMG.hole,null,'Fell in! -'+DMG.hole);continue}
           const f=PW.factor(e),wet=inWater(e.x,e.y)?.6:1,sp=(e.isMe?150*(two?1:st.speed):e.isP2?150:150*e.ai.pace)*Math.abs(f)*(f<0?-1:1)*(e.boots>0?1.5:1)*wet;let mx=0,my=0;
           if(e.isMe){mx=(k.right?1:0)-(k.left?1:0);my=(k.down?1:0)-(k.up?1:0);if(env.pressed()&&e.cd<=0&&e.frozen<=0){throwShell(e);A.sfx('click')}}
           else if(e.isP2){mx=(k2.right?1:0)-(k2.left?1:0);my=(k2.down?1:0)-(k2.up?1:0);if(p2Throw&&e.cd<=0&&e.frozen<=0){throwShell(e);A.sfx('click')}}
@@ -198,7 +200,7 @@ A.register({
           const p=e.pet;p.cd-=dt;p.t-=dt;
           if(p.tgt&&(p.tgt.out||p.charge<=0))p.tgt=null;
           if(p.tgt){p.charge-=dt;const dx=p.tgt.x-p.x,dy=p.tgt.y-p.y,d=Math.hypot(dx,dy)||1,v=(p.big?420:300)*dt;p.face=dx>0?1:-1;
-            if(d<16+(p.tgt.r-16)){if(p.big)applyMove(e,p,p.tgt);else{const dmg=6+2*p.lv;hit(p.tgt,dmg,e,'Bite! -'+dmg)}p.tgt=null;p.charge=0}
+            if(d<16+(p.tgt.r-16)){if(p.big)applyMove(e,p,p.tgt);else{const dmg=biteDmg(p.lv);hit(p.tgt,dmg,e,'Bite! -'+dmg)}p.tgt=null;p.charge=0}
             else{const vv=p.big&&A.petMove(p.id).range?v*2:v;p.x+=dx/d*Math.min(vv,d);p.y+=dy/d*Math.min(vv,d)}}
           else{const hx=e.x-e.face*22,hy=e.y+4;p.x+=(hx-p.x)*Math.min(1,6*dt);p.y+=(hy-p.y)*Math.min(1,6*dt);p.face=e.face;
             if(p.t<=0){p.t=Math.max(1.6,3.6-p.lv*.2);const tg=nearest(e);if(tg&&dist(e,tg)<130)petBite(e,false)}}}
@@ -211,7 +213,7 @@ A.register({
         if(k.pet&&!petPrev&&!me.out&&me.frozen<=0&&!me.fall){if(me.sup>=100){superMove(me)}else if(petCd<=0){petBite(me,true);petCd=Math.max(3,6-myLv*.3);A.sfx('go')}}petPrev=k.pet;petCd-=dt;
         if(p2){if(k2.pet&&!p2.petPrev&&!p2.out&&p2.frozen<=0&&!p2.fall){if(p2.sup>=100)superMove(p2);else if(p2.petCd<=0){petBite(p2,true);p2.petCd=5;A.sfx('go')}}p2.petPrev=k2.pet;p2.petCd=(p2.petCd||0)-dt}
         // shells
-        for(const s of shots){s.t+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;for(const e of ents())if(!e.out&&!e.fall&&e!==s.by&&e.team!==s.by.team&&Math.hypot(e.x-s.x,e.y-14-s.y)<e.r+(s.big?6:0)){s.dead=true;hit(e,s.big?20:s.by.kind==='boss'?12:10,s.by);break}
+        for(const s of shots){s.t+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;for(const e of ents())if(!e.out&&!e.fall&&e!==s.by&&e.team!==s.by.team&&Math.hypot(e.x-s.x,e.y-14-s.y)<e.r+(s.big?6:0)){s.dead=true;hit(e,s.big?DMG.mega:s.by.kind==='boss'?DMG.bossShell:DMG.shell,s.by);break}
           if(s.t>1.6||s.x<0||s.x>W||s.y<top||s.y>H)s.dead=true}
         shots=shots.filter(s=>!s.dead);
         // bumping

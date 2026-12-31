@@ -54,24 +54,26 @@ function seaSpot(awayFrom){for(let i=0;i<60;i++){const x=rnd(SEA.x0+60,SEA.x1-60
 const FOE_LV=['Off','Few','Medium','Lots'];
 const foeLv=()=>S.foesLv!=null?S.foesLv:(S.foes===false?0:2),foesOn=()=>foeLv()>0;
 const tiers=(n1,n2,n3)=>Array.from({length:n3},(_,i)=>i<n1?1:i<n2?2:3);
+// Enemies: health (one hit beats the ones without it), gold for beating one, and the seconds until it is back
+const FOE={crab:{gold:3,back:25},gull:{gold:3,back:25},jelly:{gold:2,back:20},shark:{gold:4,back:30},pirate:{hp:3,gold:15,back:45},kraken:{hp:10,gold:40,back:90}},HURT=1;
 const ALL={crabs:[],sharks:[],pirates:[],gulls:[],jellies:[]};
 tiers(2,5,10).forEach(tier=>ALL.crabs.push({tier,L:LAND[0],...spotIn(LAND[0]),alive:true,t:0,h:0,wx:0,wz:0,flat:0}));
 for(let k=1;k<=ISL.length;k++)tiers(1,2,4).forEach(tier=>ALL.crabs.push({tier,L:LAND[k],...spotIn(LAND[k]),alive:true,t:0,h:0,wx:0,wz:0,flat:0}));
 tiers(3,6,12).forEach(tier=>ALL.sharks.push({tier,...seaSpot(),h:rnd(0,6),alive:true,t:0,cd:0,flat:0}));
-[[-800,1100],[850,1700],[-750,2150],[880,520],[-900,1700]].forEach(([x,z],i)=>ALL.pirates.push({tier:i<1?1:i<3?2:3,x,z,cx:x,cz:z,h:0,a:rnd(0,6),hp:3,alive:true,t:0,cd:2,sink:0,flash:0}));
+[[-800,1100],[850,1700],[-750,2150],[880,520],[-900,1700]].forEach(([x,z],i)=>ALL.pirates.push({tier:i<1?1:i<3?2:3,x,z,cx:x,cz:z,h:0,a:rnd(0,6),hp:FOE.pirate.hp,alive:true,t:0,cd:2,sink:0,flash:0}));
 [[0,520],[0,860],[620,1080],[260,2080],[-640,520],[0,300],[0,700],[-420,1620],[700,1180]].forEach(([hx,hz],i)=>ALL.gulls.push({tier:i<2?1:i<5?2:3,hx,hz,x:hx,y:110,z:hz,a:rnd(0,6),mode:'circle',t:rnd(2,5),alive:true,vx:0,vy:0,vz:0,flap:0}));
 tiers(4,9,16).forEach(tier=>ALL.jellies.push({tier,...seaSpot(),ph:rnd(0,6),alive:true,t:0,h:rnd(0,6)}));
 let crabs,sharks,pirates,gulls,jellies;
 function applyFoes(){const l=foeLv(),f=a=>a.filter(e=>e.tier<=l);crabs=f(ALL.crabs);sharks=f(ALL.sharks);pirates=f(ALL.pirates);gulls=f(ALL.gulls);jellies=f(ALL.jellies)}
 applyFoes();
-const KRAKEN={x:-260,z:2260,hp:10,max:10,alive:true,t:0,cd:2,slam:0,sx:0,sz:0,sink:0,flash:0};
+const KRAKEN={x:-260,z:2260,hp:FOE.kraken.hp,max:FOE.kraken.hp,alive:true,t:0,cd:2,slam:0,sx:0,sz:0,sink:0,flash:0};
 const where=()=>ship.on?{x:ship.x,z:ship.z}:{x:me.x,z:me.z};
 
 function day(){const d=A.today();if(!S.xplr||S.xplr.day!==d)S.xplr={day:d,gold:0};return S.xplr}
 function reward(n,x,y,z,what){S.stat.foes=(S.stat.foes||0)+1;const x2=day();const g=Math.max(0,Math.min(n,GOLD_DAY-x2.gold));
   if(g>0){x2.gold+=g;S.gold+=g;A.sfx('coin');A.renderGold&&A.renderGold()}
   pops.push({x,y,z,t:0,txt:g>0?`${what} +${g} gold`:what});A.save();A.metaTrophies&&A.metaTrophies()}
-function hurt(fx,fz){if(inv>0)return;hearts--;inv=1.4;regen=0;A.sfx('hit');const p=where(),d=Math.hypot(p.x-fx,p.z-fz)||1,ux=(p.x-fx)/d,uz=(p.z-fz)/d;
+function hurt(fx,fz){if(inv>0)return;hearts-=HURT;inv=1.4;regen=0;A.sfx('hit');const p=where(),d=Math.hypot(p.x-fx,p.z-fz)||1,ux=(p.x-fx)/d,uz=(p.z-fz)/d;
   if(ship.on){ship.vx+=ux*220;ship.vz+=uz*220}else{for(const [ax,v] of[['x',ux*28],['z',uz*28]]){const o=me[ax];me[ax]+=v;if(!landAt(me.x,me.z,8)||W3.wet(me.x,me.z)||CR.some(b=>inside(b,me.x,me.z)&&me.y<b.top-3))me[ax]=o}me.vy=Math.max(me.vy,200);me.ground=false}
   pops.push({x:p.x,y:60,z:p.z,t:0,txt:'Ouch!'});if(hearts<=0)knockout()}
 function knockout(){A.sfx('lose');A.toast('<b>Knocked out!</b> Back to the start of the dock.');hearts=MAXH;inv=2;ship.on=false;ship.vx=ship.vz=0;
@@ -86,14 +88,14 @@ function updEnemies(dt){if(!foesOn()){balls=balls.filter(b=>b.own);for(const b o
     const onSame=!ship.on&&inRect(c.L,me.x,me.z,-4),d=Math.hypot(me.x-c.x,me.z-c.z);let tx,tz,sp;
     if(onSame&&d<150){tx=me.x;tz=me.z;sp=62*lvl}else{c.t-=dt;if(c.t<=0){c.t=rnd(1.5,3.5);c.wx=rnd(-1,1);c.wz=rnd(-1,1)}tx=c.x+c.wx*50;tz=c.z+c.wz*50;sp=28}
     const dd=Math.hypot(tx-c.x,tz-c.z);if(dd>3){for(const [ax,v] of[['x',(tx-c.x)/dd*sp*dt],['z',(tz-c.z)/dd*sp*dt]]){const o=c[ax];c[ax]+=v;if(!inRect(c.L,c.x,c.z,10)||CR.some(b=>inside(b,c.x,c.z,6)))c[ax]=o}c.h+=dt*10}
-    if(onSame&&d<17&&me.y<16){if(me.vy<-40&&me.y>1){c.alive=false;c.flat=0;c.t=25;me.vy=330;me.ground=false;A.sfx('stomp');burst(c.x,6,c.z,14,['#e8602c','#ffc93c','#fff'],70);reward(3,c.x,40,c.z,'Crab stomped!')}else hurt(c.x,c.z)}}
+    if(onSame&&d<17&&me.y<16){if(me.vy<-40&&me.y>1){c.alive=false;c.flat=0;c.t=FOE.crab.back;me.vy=330;me.ground=false;A.sfx('stomp');burst(c.x,6,c.z,14,['#e8602c','#ffc93c','#fff'],70);reward(FOE.crab.gold,c.x,40,c.z,'Crab stomped!')}else hurt(c.x,c.z)}}
   for(const s of sharks){if(!s.alive){s.t-=dt;if(s.t<=0)Object.assign(s,seaSpot(p),{alive:true});continue}
     s.cd-=dt;const d=Math.hypot(ship.x-s.x,ship.z-s.z),chase=ship.on&&d<420&&s.cd<=0;let want=s.h;
     if(chase)want=ang(ship.x-s.x,ship.z-s.z);else{s.t-=dt;if(s.t<=0){s.t=rnd(2,4);s.wh=rnd(-1.2,1.2)}want=s.h+(s.wh||0)}
     let da=((want-s.h+Math.PI*3)%(Math.PI*2))-Math.PI;s.h+=A.clamp(da,-2.4*dt,2.4*dt);const sp=(chase?150*lvl:65)*(s.cd>0?1.3:1);
     const nx=s.x+Math.sin(s.h)*sp*dt,nz=s.z+Math.cos(s.h)*sp*dt;if(blocked(nx,nz,10)){s.h+=Math.PI*.6+rnd(0,.6)}else{s.x=nx;s.z=nz}
     if(ship.on&&d<44){hurt(s.x,s.z);s.cd=2;s.h+=Math.PI}}
-  for(const q of pirates){q.flash=Math.max(0,q.flash-dt);if(!q.alive){q.sink+=dt;q.t-=dt;if(q.t<=0){Object.assign(q,{alive:true,hp:3,sink:0,x:q.cx,z:q.cz,cd:3})}continue}
+  for(const q of pirates){q.flash=Math.max(0,q.flash-dt);if(!q.alive){q.sink+=dt;q.t-=dt;if(q.t<=0){Object.assign(q,{alive:true,hp:FOE.pirate.hp,sink:0,x:q.cx,z:q.cz,cd:3})}continue}
     const d=Math.hypot(ship.x-q.x,ship.z-q.z),near=ship.on&&d<480;let want;
     if(near){const a=ang(ship.x-q.x,ship.z-q.z);want=d>260?a:a+Math.PI/2}else{q.a+=dt*.25;want=ang(q.cx+Math.sin(q.a)*220-q.x,q.cz+Math.cos(q.a)*220-q.z)}
     let da=((want-q.h+Math.PI*3)%(Math.PI*2))-Math.PI;q.h+=A.clamp(da,-1.2*dt,1.2*dt);const sp=near?75:55,nx=q.x+Math.sin(q.h)*sp*dt,nz=q.z+Math.cos(q.h)*sp*dt;
@@ -108,8 +110,8 @@ function updEnemies(dt){if(!foesOn()){balls=balls.filter(b=>b.own);for(const b o
     else if(g.mode==='dive'){g.x+=g.vx*dt;g.y+=g.vy*dt;g.z+=g.vz*dt;if(g.y<=8){g.y=6;g.mode='dazed';g.t=1.8}else if(Math.hypot(g.x-g.hx,g.z-g.hz)>320){g.mode='up';g.vy=120}}
     else if(g.mode==='dazed'){g.t-=dt;if(g.t<=0){g.mode='up'}}
     else{g.y+=120*dt;g.x+=g.vx*.3*dt;g.z+=g.vz*.3*dt;if(g.y>=105){g.mode='circle';g.t=rnd(2.5,4.5)}}
-    if(!ship.on&&g.mode==='dazed'&&Math.hypot(g.x-me.x,g.z-me.z)<20&&me.y<22&&me.vy<-40&&me.y>1){g.alive=false;g.t=25;me.vy=330;me.ground=false;A.sfx('stomp');burst(g.x,g.y,g.z,16,['#fff','#ddd','#ffc93c'],80);reward(3,g.x,g.y+30,g.z,'Gull bopped!')}
-    else if(!ship.on&&(g.mode==='dive'||g.mode==='up')&&Math.hypot(g.x-me.x,g.y-(me.y+14),g.z-me.z)<30){if(!me.ground){g.alive=false;g.t=25;me.vy=Math.max(me.vy,250);A.sfx('stomp');burst(g.x,g.y,g.z,16,['#fff','#ddd','#ffc93c'],80);reward(3,g.x,g.y+30,g.z,'Gull bopped!')}else if(g.mode==='dive'){hurt(g.x,g.z);g.mode='up';g.vy=120}}}
+    if(!ship.on&&g.mode==='dazed'&&Math.hypot(g.x-me.x,g.z-me.z)<20&&me.y<22&&me.vy<-40&&me.y>1){g.alive=false;g.t=FOE.gull.back;me.vy=330;me.ground=false;A.sfx('stomp');burst(g.x,g.y,g.z,16,['#fff','#ddd','#ffc93c'],80);reward(FOE.gull.gold,g.x,g.y+30,g.z,'Gull bopped!')}
+    else if(!ship.on&&(g.mode==='dive'||g.mode==='up')&&Math.hypot(g.x-me.x,g.y-(me.y+14),g.z-me.z)<30){if(!me.ground){g.alive=false;g.t=FOE.gull.back;me.vy=Math.max(me.vy,250);A.sfx('stomp');burst(g.x,g.y,g.z,16,['#fff','#ddd','#ffc93c'],80);reward(FOE.gull.gold,g.x,g.y+30,g.z,'Gull bopped!')}else if(g.mode==='dive'){hurt(g.x,g.z);g.mode='up';g.vy=120}}}
   // jellyfish drift and sting the boat
   for(const j of jellies){if(!j.alive){j.t-=dt;if(j.t<=0)Object.assign(j,seaSpot(p),{alive:true});continue}
     j.ph+=dt;j.h+=dt*rnd(-.4,.4);const nx=j.x+Math.sin(j.h)*18*dt,nz=j.z+Math.cos(j.h)*18*dt;if(blocked(nx,nz,10))j.h+=Math.PI;else{j.x=nx;j.z=nz}
@@ -122,12 +124,12 @@ function updEnemies(dt){if(!foesOn()){balls=balls.filter(b=>b.own);for(const b o
     else if(ship.on&&d<560&&q.cd<=0){q.cd=rnd(2.2,3)/lvl;pirateShot({x:q.x,z:q.z,h:ang(ship.x-q.x,ship.z-q.z)},1)}}}
   // cannonballs
   for(const b of balls){b.t+=dt;b.vy-=400*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
-    if(b.own){for(const s of sharks)if(s.alive&&Math.hypot(b.x-s.x,b.z-s.z)<30&&b.y<30){s.alive=false;s.t=30;b.dead=1;burst(s.x,10,s.z,18,['#fff','#9fd4e0','#6b8a99'],80);A.sfx('stomp');reward(4,s.x,50,s.z,'Shark scared off!');break}
-      if(!b.dead)for(const j of jellies)if(j.alive&&Math.hypot(b.x-j.x,b.z-j.z)<26&&b.y<30){j.alive=false;j.t=20;b.dead=1;burst(j.x,6,j.z,14,['#ff9ad5','#fff','#c38aff'],70);A.sfx('stomp');reward(2,j.x,40,j.z,'Jellyfish popped!');break}
+    if(b.own){for(const s of sharks)if(s.alive&&Math.hypot(b.x-s.x,b.z-s.z)<30&&b.y<30){s.alive=false;s.t=FOE.shark.back;b.dead=1;burst(s.x,10,s.z,18,['#fff','#9fd4e0','#6b8a99'],80);A.sfx('stomp');reward(FOE.shark.gold,s.x,50,s.z,'Shark scared off!');break}
+      if(!b.dead)for(const j of jellies)if(j.alive&&Math.hypot(b.x-j.x,b.z-j.z)<26&&b.y<30){j.alive=false;j.t=FOE.jelly.back;b.dead=1;burst(j.x,6,j.z,14,['#ff9ad5','#fff','#c38aff'],70);A.sfx('stomp');reward(FOE.jelly.gold,j.x,40,j.z,'Jellyfish popped!');break}
       if(!b.dead&&KRAKEN.alive&&Math.hypot(b.x-KRAKEN.x,b.z-KRAKEN.z)<70&&b.y<100){const q=KRAKEN;b.dead=1;q.hp--;q.flash=.25;burst(b.x,b.y,b.z,14,['#c38aff','#6b4a9a','#fff'],90);A.sfx('hit');
-        if(q.hp<=0){q.alive=false;q.sink=0;q.t=90;A.sfx('win');reward(40,q.x,140,q.z,'Kraken defeated!');S.stat.krakens=(S.stat.krakens||0)+1;A.save();A.metaTrophies&&A.metaTrophies()}}
+        if(q.hp<=0){q.alive=false;q.sink=0;q.t=FOE.kraken.back;A.sfx('win');reward(FOE.kraken.gold,q.x,140,q.z,'Kraken defeated!');S.stat.krakens=(S.stat.krakens||0)+1;A.save();A.metaTrophies&&A.metaTrophies()}}
       if(!b.dead)for(const q of pirates)if(q.alive&&Math.hypot(b.x-q.x,b.z-q.z)<44&&b.y<70){b.dead=1;q.hp--;q.flash=.25;burst(b.x,b.y,b.z,14,['#ffc93c','#e8602c','#333'],90);A.sfx('hit');
-        if(q.hp<=0){q.alive=false;q.sink=0;q.t=45;A.sfx('win');reward(15,q.x,90,q.z,'Pirate ship sunk!');S.stat.pirates=(S.stat.pirates||0)+1}break}}
+        if(q.hp<=0){q.alive=false;q.sink=0;q.t=FOE.pirate.back;A.sfx('win');reward(FOE.pirate.gold,q.x,90,q.z,'Pirate ship sunk!');S.stat.pirates=(S.stat.pirates||0)+1}break}}
     else if(ship.on&&Math.hypot(b.x-ship.x,b.z-ship.z)<36&&b.y<40){b.dead=1;burst(b.x,b.y,b.z,14,['#ffc93c','#e8602c','#333'],90);hurt(b.x-b.vx,b.z-b.vz)}
     if(!b.dead&&b.y<0){b.dead=1;burst(b.x,0,b.z,10,['#fff','#bfe9ee'],50);A.sfx('splash')}}
   balls=balls.filter(b=>!b.dead&&b.t<4)}
@@ -270,7 +272,7 @@ A.drawExplore=(now,cv)=>{
   for(const [bx,bz,bc,bh] of BOATS){if(!vis(bz+50))continue;const bob=Math.sin(t*1.4+bz)*3;items.push({z:bz+50,f:()=>drawBoat(c,bx,bz,bh||0,bob,bc,'#ffffffdd',0,0)})}
   for(const q of pirates){if(!foesOn()||!vis(q.z)||q.sink>2.5)continue;const bob=Math.sin(t*1.3+q.cx)*3;items.push({z:q.z,f:()=>{c.globalAlpha=q.alive?1:Math.max(0,1-q.sink/2.5);drawBoat(c,q.x,q.z,q.h,bob,'#3b2a22','#1a1a1a',q.flash>0,q.alive?0:q.sink*30);
     const m=P(...(([a,b])=>[a,126+bob-(q.alive?0:q.sink*30),b])(at(q.x,q.z,q.h,0,8)));if(m){c.fillStyle='#111';c.fillRect(m.x,m.y-12*m.s,16*m.s,10*m.s);c.fillStyle='#fff';c.beginPath();c.arc(m.x+8*m.s,m.y-7*m.s,2.5*m.s,0,7);c.fill()}
-    if(q.alive&&q.hp<3){const hp=P(q.x,150+bob,q.z);if(hp)for(let i=0;i<3;i++){c.fillStyle=i<q.hp?'#ff5a6e':'#0006';c.fillRect(hp.x+(i-1.5)*10*hp.s,hp.y,8*hp.s,5*hp.s)}}c.globalAlpha=1}})}
+    if(q.alive&&q.hp<FOE.pirate.hp){const hp=P(q.x,150+bob,q.z);if(hp)for(let i=0;i<FOE.pirate.hp;i++){c.fillStyle=i<q.hp?'#ff5a6e':'#0006';c.fillRect(hp.x+(i-FOE.pirate.hp/2)*10*hp.s,hp.y,8*hp.s,5*hp.s)}}c.globalAlpha=1}})}
   if(foesOn()){for(const s of sharks)if(s.alive&&vis(s.z))items.push({z:s.z,f:()=>drawShark(c,s,t)});
   for(const g of gulls)if(g.alive&&vis(g.z))items.push({z:g.z,f:()=>drawGull(c,g)});
   for(const j of jellies)if(j.alive&&vis(j.z))items.push({z:j.z,f:()=>drawJelly(c,j,t)});
@@ -316,6 +318,6 @@ const active=e=>!$('hub').hidden&&$('modal').hidden&&!(e.target&&/INPUT|TEXTAREA
 addEventListener('keydown',e=>{const k=KM[e.code];if(!k||!active(e))return;e.preventDefault();if(k==='jump'&&document.activeElement&&document.activeElement.tagName==='BUTTON')document.activeElement.blur();if(k==='jump'&&!K.jump)edge=true;if(k==='act'&&!K.act)actEdge=true;K[k]=true});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)K[k]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false});
-A.STATS.dock={HEARTS:MAXH,DAY:GOLD_DAY,KRAKEN:KRAKEN.max};
+A.STATS.dock={HEARTS:MAXH,DAY:GOLD_DAY,FOE,HURT};
 A.__explore={me,K,ship,get crabs(){return crabs},get sharks(){return sharks},get pirates(){return pirates},get gulls(){return gulls},get jellies(){return jellies},ALL,applyFoes,KRAKEN,balls,LAND,press(){edge=true},act(){actEdge=true},get hearts(){return hearts},get action(){return actNow},SPOTS,CR,find,step,travel,W3,cam};
 })();

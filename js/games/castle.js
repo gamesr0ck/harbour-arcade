@@ -2,8 +2,11 @@
 (()=>{
 const A=Arcade,W=A.W,G=1700;
 const LEVELS=[{name:'Sunny beach',waves:5,sp:1,sky:['#7fc8e8','#f6e2b0']},{name:'Stormy shore',waves:7,sp:1.2,sky:['#55667a','#b8c2c8'],storm:1},{name:'Moonlit siege',waves:10,sp:1.35,sky:['#16204a','#4a4f73'],night:1}];
+// Enemies: hits to beat them, hearts they take from the castle, first wave, and speed (sp in the first wave of all, up more in every wave)
+const FOE={crab:{hp:1,hurts:1,from:1,sp:34,up:4},hermit:{hp:2,hurts:2,from:3,sp:25.5,up:3},gull:{hp:1,hurts:1,from:2,sp:70,up:5}},HEARTS=12,WALL={cost:4,hp:3,max:4};
+const foeSp=(k,wave,L)=>(FOE[k].sp+wave*FOE[k].up)*L.sp;
 // The numbers for the stat book (js/books.js)
-A.STATS.castle={LEVELS};
+A.STATS.castle={LEVELS,FOE,HEARTS,WALL,foeSp};
 A.register({
   id:'castle',name:'Sandcastle Siege',tag:'Crabs and gulls are attacking your sandcastle! Stomp them and build walls.',
   blurb:'Defend your sandcastle from waves of crabs, hermit crabs and diving gulls. Jump on crabs to stomp them (hermit crabs need two stomps) and jump into gulls to bonk them. Every enemy drops a shell. Spend 4 shells to build a sand wall that holds crabs back. Survive every wave to win.',
@@ -17,13 +20,13 @@ A.register({
     const L=LEVELS[A.opt('castleLevel')]||LEVELS[0],st=env.stats;
     const deck=()=>env.viewH-56,CX=W/2,CW=64;
     const me={x:CX-70,y:0,vx:0,vy:0,ground:true,face:1,sq:0,stun:0};me.y=deck();
-    let hp=12,maxHp=12,shells=4,wave=0,toSpawn=0,spawnT=0,pause=2,done=false,foes=[],walls=[],parts=[],pops=[],cleared=0,prev={},hitFlash=0;
+    let hp=HEARTS,maxHp=HEARTS,shells=4,wave=0,toSpawn=0,spawnT=0,pause=2,done=false,foes=[],walls=[],parts=[],pops=[],cleared=0,prev={},hitFlash=0;
     const mv=210*st.speed,jv=640*Math.sqrt(st.jump);
     function startWave(){wave++;toSpawn=4+wave*2;spawnT=.5;pops.push({x:W/2,y:env.viewH*.35,t:0,txt:'Wave '+wave,big:1})}
-    function spawn(){const side=Math.random()<.5?-1:1,r=Math.random(),sp=(34+wave*4)*L.sp;
-      if(wave>=2&&r<.25)foes.push({k:'gull',x:side<0?-20:W+20,y:deck()-160-Math.random()*60,dir:-side,vx:-side*(70+wave*5)*L.sp,dive:0,hp:1});
-      else if(wave>=3&&r<.45)foes.push({k:'hermit',x:side<0?-20:W+20,y:deck(),dir:-side,sp:sp*.75,hp:2,hurt:0});
-      else foes.push({k:'crab',x:side<0?-20:W+20,y:deck(),dir:-side,sp,hp:1,hurt:0})}
+    function spawn(){const side=Math.random()<.5?-1:1,r=Math.random();
+      if(wave>=FOE.gull.from&&r<.25)foes.push({k:'gull',x:side<0?-20:W+20,y:deck()-160-Math.random()*60,dir:-side,vx:-side*foeSp('gull',wave,L),dive:0,hp:FOE.gull.hp});
+      else if(wave>=FOE.hermit.from&&r<.45)foes.push({k:'hermit',x:side<0?-20:W+20,y:deck(),dir:-side,sp:foeSp('hermit',wave,L),hp:FOE.hermit.hp,hurt:0});
+      else foes.push({k:'crab',x:side<0?-20:W+20,y:deck(),dir:-side,sp:foeSp('crab',wave,L),hp:FOE.crab.hp,hurt:0})}
     function kill(f,how){f.dead=true;shells++;A.puff(parts,f.x,f.y-8,10,f.k==='gull'?'#f4f1e8':'#d9563c',120);pops.push({x:f.x,y:f.y-30,t:0,txt:how+' +1 shell'});A.sfx&&A.sfx('coin')}
     function finish(win){if(done)return;done=true;cleared=win?wave:wave-1;
       env.finish({place:win?1:0,score:cleared,cleared:win,big:win?'Castle saved!':cleared+(cleared===1?' wave':' waves'),title:win?L.name+' defended!':'The castle fell!',
@@ -43,19 +46,19 @@ A.register({
         if(jp&&me.ground&&me.stun<=0){me.vy=-jv;me.ground=false;me.sq=-.2}
         me.x=A.clamp(me.x+me.vx*dt,12,W-12);
         if(!me.ground){me.vy+=G*dt;me.y+=me.vy*dt;if(me.y>=deck()){me.y=deck();me.vy=0;me.ground=true;me.sq=.2}}
-        if(edge('pet')){if(shells>=4&&walls.length<4&&Math.abs(me.x-CX)>CW/2+10){shells-=4;walls.push({x:me.x,hp:3,t:0});A.puff(parts,me.x,deck(),12,'#d9b77a',110);pops.push({x:me.x,y:deck()-50,t:0,txt:'Sand wall!'})}
-          else pops.push({x:me.x,y:deck()-50,t:0,txt:shells<4?'Need 4 shells':walls.length>=4?'Too many walls':'Not on the castle'})}
+        if(edge('pet')){if(shells>=WALL.cost&&walls.length<WALL.max&&Math.abs(me.x-CX)>CW/2+10){shells-=WALL.cost;walls.push({x:me.x,hp:WALL.hp,t:0});A.puff(parts,me.x,deck(),12,'#d9b77a',110);pops.push({x:me.x,y:deck()-50,t:0,txt:'Sand wall!'})}
+          else pops.push({x:me.x,y:deck()-50,t:0,txt:shells<WALL.cost?'Need '+WALL.cost+' shells':walls.length>=WALL.max?'Too many walls':'Not on the castle'})}
         // foes
         for(const f of foes){if(f.dead)continue;f.hurt=Math.max(0,(f.hurt||0)-dt);
           if(f.k==='gull'){if(!f.dive&&Math.abs(f.x-CX)<90+Math.random()*10){f.dive=1;const dx=CX-f.x,dy=deck()-50-f.y,d=Math.hypot(dx,dy);f.vx=dx/d*170*L.sp;f.vy=dy/d*170*L.sp}
             f.x+=f.vx*dt;if(f.dive)f.y+=f.vy*dt;
-            if(f.dive&&Math.abs(f.x-CX)<CW/2&&f.y>deck()-70){f.dead=true;hp-=1;hitFlash=.3;A.puff(parts,f.x,f.y,10,'#e9cf98',130);pops.push({x:f.x,y:f.y-20,t:0,txt:'-1'})}
+            if(f.dive&&Math.abs(f.x-CX)<CW/2&&f.y>deck()-70){f.dead=true;hp-=FOE.gull.hurts;hitFlash=.3;A.puff(parts,f.x,f.y,10,'#e9cf98',130);pops.push({x:f.x,y:f.y-20,t:0,txt:'-'+FOE.gull.hurts})}
             if(Math.abs(f.x-me.x)<20&&Math.abs(f.y-(me.y-18))<22){if(!me.ground)kill(f,'Bonk!');else if(me.stun<=0){me.stun=.6;me.vx=Math.sign(f.vx)*160;f.dead=true;A.puff(parts,f.x,f.y,6,'#f4f1e8',90)}}
             continue}
           let blocked=null;for(const w of walls)if(w.hp>0&&Math.sign(w.x-f.x)===f.dir&&Math.abs(w.x-f.x)<14)blocked=w;
           if(blocked){blocked.t+=dt;if(blocked.t>1){blocked.t=0;blocked.hp--;A.puff(parts,blocked.x,deck()-10,6,'#d9b77a',80)}}
           else f.x+=f.dir*f.sp*dt;
-          if(Math.abs(f.x-CX)<CW/2){f.dead=true;hp-=f.k==='hermit'?2:1;hitFlash=.3;A.puff(parts,f.x,deck()-14,10,'#e9cf98',130);pops.push({x:f.x,y:deck()-60,t:0,txt:f.k==='hermit'?'-2':'-1'});continue}
+          if(Math.abs(f.x-CX)<CW/2){f.dead=true;hp-=FOE[f.k].hurts;hitFlash=.3;A.puff(parts,f.x,deck()-14,10,'#e9cf98',130);pops.push({x:f.x,y:deck()-60,t:0,txt:'-'+FOE[f.k].hurts});continue}
           const top=f.k==='hermit'?18:12;
           if(Math.abs(f.x-me.x)<18&&me.y>f.y-top-10&&me.y<f.y-top+12&&me.vy>0&&!me.ground){me.vy=-jv*.6;me.sq=.25;if(f.hurt<=0){f.hp--;f.hurt=.3;if(f.hp<=0)kill(f,'Stomp!');else{A.puff(parts,f.x,f.y-14,6,'#c7a26a',90);pops.push({x:f.x,y:f.y-40,t:0,txt:'Crack!'})}}}
           else if(me.ground&&Math.abs(f.x-me.x)<16&&me.stun<=0){me.vx=(me.x<f.x?-1:1)*220;me.x+=me.x<f.x?-6:6}}

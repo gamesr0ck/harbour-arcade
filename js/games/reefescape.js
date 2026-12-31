@@ -12,7 +12,7 @@ const BL={
 const GD={slow:{name:'Slow zapper',desc:'Slows monsters near you',cost:20,cd:12,icon:'❄️'},shield:{name:'Shield bubble',desc:'No damage for 4 seconds',cost:25,cd:15,icon:'🛡️'},speed:{name:'Speed boost',desc:'Run fast for 4 seconds',cost:15,cd:10,icon:'💨'}};
 const PADS={dmg:{name:'Blaster power up',cost:20,lbl:'POWER'},hp:{name:'Max health +40',cost:25,lbl:'HEALTH'},rate:{name:'Faster blasting',cost:30,lbl:'SPEED'}};
 const KEYC={blue:'#4f8fe8',gold:'#ffc93c'},SYM=['🐚','⭐','🐟','🦀'];
-const FOE={crab:{hp:5,r:12,dmg:10,sp:62},weed:{hp:8,r:14},turtle:{hp:10,r:14,dmg:12,sp:40},jelly:{hp:3,r:11,dmg:8,sp:105},pincher:{hp:90,r:24,dmg:18,sp:48},boss:{hp:420,r:34},pod:{hp:22,r:14},nest:{hp:30,r:18},queen:{hp:120,r:26,dmg:14,sp:38}};
+const FOE={crab:{hp:5,r:12,dmg:10,sp:62},weed:{hp:8,r:14,shot:8},turtle:{hp:10,r:14,dmg:12,sp:40},jelly:{hp:3,r:11,dmg:8,sp:105},pincher:{hp:90,r:24,dmg:18,sp:48},boss:{hp:420,r:34,shot:12},pod:{hp:22,r:14,shot:8},nest:{hp:30,r:18},queen:{hp:120,r:26,dmg:14,sp:38,shot:8}};
 const CLASSES=[{id:'blaster',name:'Blaster',desc:'+35% blaster damage'},{id:'medic',name:'Medic',desc:'Heals you and friends, revives fast'},{id:'scout',name:'Scout',desc:'Runs faster, sees the whole map, sees further in the dark'},{id:'engineer',name:'Engineer',desc:'Doors, shop and gadgets cost less'}];
 const PALS4={Kai:{look:{body:'#2a9d8f',hat:'cap'},skill:'fast',sk:'fast blaster'},Bo:{look:{body:'#c46a8a',hat:'bow'},skill:'heal',sk:'heals you'},Nia:{look:{body:'#5b7fd1',hat:'crown'},skill:'shield',sk:'shields you'},Rex:{look:{body:'#e8602c',hat:'bandana'},skill:'finder',sk:'points to keys and secrets'}};
 const PAIRS=[['Kai','Bo'],['Kai','Nia'],['Kai','Rex'],['Bo','Nia'],['Bo','Rex'],['Nia','Rex']];
@@ -107,8 +107,10 @@ function endlessFloor(r,rnd=Math.random){
     if(t==='switch')fl.main.items.push(['switch',R(100,260),R(.8,.88)])}
   else if(rnd()<.4)fl[side]={foes:[[pk(pool),R(80,280),R(.3,.7)]],items:[['coin',R(60,300),R(.2,.8)],['coin',R(60,300),R(.2,.8)],['orb',R(60,300),R(.2,.8)]]};
   return fl}
+// HARD: the Hard escape. PODS: vine pods around the Heart. PHASE: the Heart gets angrier under these parts of its HP. CALL: the Pincher calls crabs under this part.
+const HARD={hp:1.5,dmg:1.4},PODS=3,PHASE=[.66,.33],CALL={at:.5,n:2};
 // The numbers for the stat book (js/books.js)
-A.STATS.reefescape={FOE,BL,GD,PADS};
+A.STATS.reefescape={FOE,BL,GD,PADS,HARD,PODS,PHASE,CALL};
 A.register({
   id:'reefescape',name:'Reef Base Escape',tag:'Escape a sunken base! Answer questions for energy, find keys and blast your way out.',
   themeBlurb:id=>{const K=SKINS[id]||SKINS.harbour;return`You and two friends are trapped in ${K.place}. Answer questions at the glowing terminals for team energy, then spend it on blasters, gadgets, doors and upgrades. Explore side rooms for keys, switches, door codes and treasure, beat the ${K.mini} and the ${K.boss}, and reach the ${K.veh}!`},
@@ -128,7 +130,7 @@ A.register({
     const today=new Date().toISOString().slice(0,10);let sd=0;for(const ch of today)sd=(sd*31+ch.charCodeAt(0))>>>0;const drng=()=>{sd=(sd+0x6D2B79F5)>>>0;let t=sd;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
     const cost=c=>Math.round(c*(cls==='engineer'?.75:1));
     const SAVE=!endless&&A.opt('reefSave')===0&&S.reefSave&&S.reefSave.mode===mode?S.reefSave:null;
-    const HM=hard?1.5:1,DM=hard?1.4:1,CDM=hard?.75:1,EA=hard?4:5;
+    const HM=hard?HARD.hp:1,DM=hard?HARD.dmg:1,CDM=hard?.75:1,EA=hard?4:5;
     const FL=endless?Array.from({length:40},(_,r)=>endlessFloor(r,daily?drng:Math.random)):mode===4?mineFloors(S.reefBuild):STORY,NR=FL.length,MH=RH*NR;
     const roomTop=r=>MH-(r+1)*RH,gy=(r,f)=>roomTop(r)+RH*f,gx=(c,x)=>c*RW+x;
     const floorOf=y=>A.clamp(Math.floor((MH-y)/RH),0,NR-1),colOf=x=>A.clamp(Math.floor(x/RW),0,COLS-1),cellOf=o=>floorOf(o.y)*COLS+colOf(o.x);
@@ -526,24 +528,24 @@ A.register({
         const melee=(n,cd)=>{if(td<FOE[f.k].r+12){f.cd-=dt*sm;if(f.cd<=0){hurt(t,n);f.cd=cd*CDM}}};
         if(f.k==='nest'){f.spT=(f.spT??2.5)-dt*sm;f.kids=(f.kids||[]).filter(x=>x.hp>0);if(f.spT<=0){f.spT=6*CDM;if(f.kids.length<3){f.kids.push(spawn((f.n=(f.n||0)+1)%2?'crab':'jelly',f.x+A.rnd(-30,30),f.y+28,f));A.puff(parts,f.x,f.y,8,SK.deco,80)}}}
         else if(f.k==='queen'){chase(FOE.queen.sp);melee(FOE.queen.dmg,1);f.kids=(f.kids||[]).filter(x=>x.hp>0);f.spT=(f.spT??2)-dt*sm;if(f.spT<=0){f.spT=3*CDM;if(f.kids.length<4)f.kids.push(spawn('jelly',f.x+A.rnd(-40,40),f.y+30,f))}
-          f.zT=(f.zT??1.5)-dt*sm;if(f.zT<=0){f.zT=2.2*CDM;for(let i=0;i<6;i++){const aa=i/6*Math.PI*2+time;spores.push({x:f.x,y:f.y,vx:Math.cos(aa)*130,vy:Math.sin(aa)*130,t:0,zap:1})}}}
+          f.zT=(f.zT??1.5)-dt*sm;if(f.zT<=0){f.zT=2.2*CDM;for(let i=0;i<6;i++){const aa=i/6*Math.PI*2+time;spores.push({dmg:FOE.queen.shot,x:f.x,y:f.y,vx:Math.cos(aa)*130,vy:Math.sin(aa)*130,t:0,zap:1})}}}
         else if(f.k==='crab'){chase(FOE.crab.sp);melee(FOE.crab.dmg,.9)}
         else if(f.k==='turtle'){f.face=Math.cos(a)*6;if(!f.shell)chase(FOE.turtle.sp);melee(FOE.turtle.dmg,1)}
         else if(f.k==='jelly'){const aa=a+Math.sin(time*4+f.ph)*.8;if(!safe(f.x+Math.cos(aa)*20,f.y+Math.sin(aa)*20))move(f,Math.cos(aa)*FOE.jelly.sp*sm*dt,Math.sin(aa)*FOE.jelly.sp*sm*dt,9);melee(FOE.jelly.dmg,.8)}
         else if(f.k==='pincher'){if(f.chg>0){f.chg-=dt;move(f,f.cv.x*dt*sm,f.cv.y*dt*sm,20)}else{chase(FOE.pincher.sp);f.cd2=(f.cd2??3)-dt*sm;if(f.cd2<=0&&td<260){f.chg=.6;f.cv={x:Math.cos(a)*270,y:Math.sin(a)*270};f.cd2=4*CDM;say(`The ${SK.mini} charges!`)}}
-          melee(FOE.pincher.dmg,.7);if(!f.spawned&&f.hp<f.max/2){f.spawned=1;for(const sd of[-1,1])spawn('crab',f.x+sd*40,f.y,f);say(`The ${SK.mini} calls for help!`)}}
-        else if(f.k==='weed'){f.cd-=dt*sm;if(f.cd<=0&&td<320&&!blocked(f,t)){spores.push({x:f.x,y:f.y,vx:Math.cos(a)*150,vy:Math.sin(a)*150,t:0});f.cd=(1.8+Math.random())*CDM}}
-        else if(f.k==='pod'){f.cd-=dt*sm;if(f.cd<=0&&td<300&&!blocked(f,t)){spores.push({x:f.x,y:f.y,vx:Math.cos(a)*140,vy:Math.sin(a)*140,t:0});f.cd=(2.4+Math.random())*CDM}}
-        else if(f.k==='boss'){const ph=f.hp>f.max*.66?1:f.hp>f.max*.33?2:3;
-          const grow=()=>{f.pods=[0,1,2].map(i=>{const aa=i/3*Math.PI*2+Math.PI/2;return spawn('pod',f.x+Math.cos(aa)*95,f.y+Math.sin(aa)*80,f)});rings.push({x:f.x,y:f.y,t:0,R:110,col:'#7ee08a'})};
-          if(!f.pods){grow();say(`The ${SK.boss}! Blast its 3 vine pods first!`);sfx('alarm')}
+          melee(FOE.pincher.dmg,.7);if(!f.spawned&&f.hp<f.max*CALL.at){f.spawned=1;for(let i=0;i<CALL.n;i++)spawn('crab',f.x+(i%2?40:-40),f.y,f);say(`The ${SK.mini} calls for help!`)}}
+        else if(f.k==='weed'){f.cd-=dt*sm;if(f.cd<=0&&td<320&&!blocked(f,t)){spores.push({dmg:FOE.weed.shot,x:f.x,y:f.y,vx:Math.cos(a)*150,vy:Math.sin(a)*150,t:0});f.cd=(1.8+Math.random())*CDM}}
+        else if(f.k==='pod'){f.cd-=dt*sm;if(f.cd<=0&&td<300&&!blocked(f,t)){spores.push({dmg:FOE.pod.shot,x:f.x,y:f.y,vx:Math.cos(a)*140,vy:Math.sin(a)*140,t:0});f.cd=(2.4+Math.random())*CDM}}
+        else if(f.k==='boss'){const ph=f.hp>f.max*PHASE[0]?1:f.hp>f.max*PHASE[1]?2:3;
+          const grow=()=>{f.pods=Array.from({length:PODS},(_,i)=>{const aa=i/PODS*Math.PI*2+Math.PI/2;return spawn('pod',f.x+Math.cos(aa)*95,f.y+Math.sin(aa)*80,f)});rings.push({x:f.x,y:f.y,t:0,R:110,col:'#7ee08a'})};
+          if(!f.pods){grow();say(`The ${SK.boss}! Blast its ${PODS} vine pods first!`);sfx('alarm')}
           if(ph!==f.phase){f.phase=ph;shake=.5;sfx('alarm');if(ph===2){say(`The ${SK.boss} regrows its pods!`);grow()}else say(`The ${SK.boss} breaks free and comes for you!`)}
           if(ph===3)chase(34);
-          f.cd-=dt*sm;if(f.cd<=0&&td<380){const n=ph===3?12:8;for(let i=0;i<n;i++){const aa=i/n*Math.PI*2+f.ph;spores.push({x:f.x,y:f.y,vx:Math.cos(aa)*(ph===3?140:120),vy:Math.sin(aa)*(ph===3?140:120),t:0,big:1})}f.ph+=.3;f.cd=(ph===3?1.1:1.8)*CDM}
+          f.cd-=dt*sm;if(f.cd<=0&&td<380){const n=ph===3?12:8;for(let i=0;i<n;i++){const aa=i/n*Math.PI*2+f.ph;spores.push({dmg:FOE.boss.shot,x:f.x,y:f.y,vx:Math.cos(aa)*(ph===3?140:120),vy:Math.sin(aa)*(ph===3?140:120),t:0,big:1})}f.ph+=.3;f.cd=(ph===3?1.1:1.8)*CDM}
           if(ph>=2){f.vcd=(f.vcd??2)-dt*sm;if(f.vcd<=0){f.vcd=ph===3?2.5:3.5;vines.push({x:t.x+A.rnd(-20,20),y:t.y+A.rnd(-20,20),t:6});if(foes.filter(x=>x.k==='weed'&&x.hp>0&&x.r===f.r).length<2&&Math.random()<.3)spawn('weed',A.rnd(RW+60,2*RW-60),f.y+A.rnd(40,140),f)}}
-          if(ph===3){f.acd=(f.acd??2)-dt*sm;if(f.acd<=0){f.acd=2*CDM;for(const d of[-.2,0,.2])spores.push({x:f.x,y:f.y,vx:Math.cos(a+d)*200,vy:Math.sin(a+d)*200,t:0,big:1})}}}}
+          if(ph===3){f.acd=(f.acd??2)-dt*sm;if(f.acd<=0){f.acd=2*CDM;for(const d of[-.2,0,.2])spores.push({dmg:FOE.boss.shot,x:f.x,y:f.y,vx:Math.cos(a+d)*200,vy:Math.sin(a+d)*200,t:0,big:1})}}}}
       for(const s of spores){s.t+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(solid(s.x,s.y,2)||safe(s.x,s.y)){s.dead=1;continue}
-        for(const o of [me,...pals]){if(o.down<=0&&Math.hypot(o.x-s.x,o.y-10-s.y)<14){s.dead=1;if(o===me&&me.shield>0){A.puff(parts,s.x,s.y,4,'#bfe9ee',60);break}hurt(o,s.big?12:8);break}}}
+        for(const o of [me,...pals]){if(o.down<=0&&Math.hypot(o.x-s.x,o.y-10-s.y)<14){s.dead=1;if(o===me&&me.shield>0){A.puff(parts,s.x,s.y,4,'#bfe9ee',60);break}hurt(o,s.dmg);break}}}
       spores=spores.filter(s=>!s.dead&&s.t<4);
       const dmgFoe=(f,n,own)=>{if(f.k==='turtle'&&f.shell){A.puff(parts,f.x,f.y,3,'#bfe9ee',60);return false}
         if(f.k==='boss'&&(f.pods||[]).some(p=>p.hp>0)){A.puff(parts,f.x,f.y,3,'#7ee08a',60);if(time-(f.podMsg||-9)>3){f.podMsg=time;say('Blast the vine pods first! They protect the heart.')}return false}

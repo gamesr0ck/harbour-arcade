@@ -20,9 +20,9 @@ const TAC=[
   {name:'Closest',icon:'📍',lv:4,desc:'the enemy closest to this tower',by:(f,s)=>-Math.hypot(f.x-s.x,f.y-s.y)},
   {name:'Fastest',icon:'💨',lv:5,desc:'gulls and other quick ones',by:f=>FOES[f.k].sp},
   {name:'Healers',icon:'💗',lv:6,desc:'jellyfish, before they heal the others',by:f=>FOES[f.k].heal?1:0}],TCOLS=3;
-const FOES={crab:{hp:6,sp:52,gold:3,col:'#d9563c',r:9},gull:{hp:4,sp:88,gold:3,col:'#f4f1e8',r:8,fly:1},hermit:{hp:20,sp:34,gold:8,col:'#c58b4a',r:11},boss:{hp:150,sp:24,gold:60,col:'#8a2a3a',r:18},
+const FOES={crab:{hp:6,sp:52,gold:3,col:'#d9563c',r:9},gull:{hp:4,sp:88,gold:3,col:'#f4f1e8',r:8,fly:1},hermit:{hp:20,sp:34,gold:8,col:'#c58b4a',r:11},boss:{hp:150,sp:24,gold:60,leak:5,col:'#8a2a3a',r:18},
   lob:{hp:13,sp:44,gold:6,col:'#3f6fb5',r:10,armor:.5},jelly:{hp:11,sp:42,gold:6,col:'#e58ad0',r:9,heal:.05}};
-// lob: its armour halves shots, but fire and lightning go straight through. jelly: heals the enemies around it.
+// leak: hearts it costs when it gets in (1 if not given). lob: its armour halves shots, but fire and lightning go straight through. jelly: heals the enemies around it.
 const KINDS=['gull','hermit','boss','lob','jelly'];
 // The levels. Roads and build spots are [x, y] parts of the beach (y 0 = top road, 1 = lighthouse road). Two roads = enemies come from both.
 // hp: how tough the enemies are here. Twists: cover (parts of the road where towers can't see), ice (parts where enemies slide), rest (something stops a tower for a while), night (towers see less far, except next to a lamp: lit).
@@ -57,8 +57,13 @@ const towerSpec=(s,night)=>{const T=TW[s.tw],l=s.lv-1,x=Math.max(0,s.lv-3),dm=1+
 const upCost=s=>Math.round(TW[s.tw].cost*(s.lv<3?.8+.4*s.lv:1.25+.25*s.lv));
 // Normal, Easy, Hard: [enemy health, extra health for every wave]
 const DIFF=[[1.03,.18],[.75,.16],[1.08,.18]];
+const START=110,SHORT=12,LONG=25,leak=k=>FOES[k].leak||1;
+// The enemies of a wave, in order. last: this is the final wave.
+function waveKinds(wave,last){const q=[],n=6+wave*2;for(let i=0;i<n;i++){let k='crab';if(wave>=3&&i%4===3)k='gull';if(wave>=5&&i%5===4)k='hermit';if(wave>=8&&i%3===2)k='gull';if(wave>=4&&i%6===2)k='lob';if(wave>=7&&i%7===5)k='jelly';q.push(k)}
+  if(wave%6===0||last)q.push('boss');if(wave>12){for(let i=0;i<wave-12;i++)q.push(['lob','hermit','gull','crab','jelly'][i%5]);if(wave%10===0)q.push('boss')}return q}
+const firstWave=k=>{for(let w=1;w<=LONG;w++)if(waveKinds(w).includes(k))return w};
 // The numbers for the stat book (js/books.js)
-A.STATS.defend={FOES,TW,TAC,MAPS,MAXLV,spec:towerSpec,upCost,hpAt:(k,w)=>FOES[k].hp*DIFF[0][0]*(1+w*DIFF[0][1])};
+A.STATS.defend={FOES,TW,TAC,MAPS,MAXLV,spec:towerSpec,upCost,START,SHORT,leak,firstWave,hpAt:(k,w)=>FOES[k].hp*DIFF[0][0]*MAPS[0].hp*(1+w*DIFF[0][1])};
 A.register({
   id:'defend',name:'Harbour Defenders',tag:'Build towers to stop the crab army!',
   blurb:'Crabs, hermit crabs and gulls march along the beach to the lighthouse. Build cannons, ice towers, water, fire, lightning and more on the build spots, and upgrade them all the way to level 10 with the gold you win. Survive every wave and beat the Crab Emperor!',
@@ -89,8 +94,8 @@ A.register({
     // Picking Tactic opens a panel over the shop. It is one stop after the last shop button for ▲ ▼. With a low top level, everything unlocks by then.
     const TACON=A.optOn('defExtra',2),STOPS=TACON?[...LIST,TACT]:LIST,tacLv=i=>Math.min(TAC[i].lv,TOP);let panel=false,tsel=0;
     const off=KINDS.filter(k=>!FOE[k]).length,pay=1-off*.15;// fewer kinds of enemies pay a little less
-    const mode=A.opt('defMode'),endless=mode===1,WAVES=mode===2?25:12;let nextLane=0,restT=14,gold=110+(MAP.gold||0),bought=0,tower=LIST[0],zaps=[],lives=10,wave=0,queue=[],spawnT=0,foes=[],shots=[],parts=[],pops=[],sel=0,pick=LIST[0],pre=1,done=false,between=2.5,t=0,kills=0;
-    function startWave(){wave++;queue=[];const n=6+wave*2;for(let i=0;i<n;i++){let k='crab';if(wave>=3&&i%4===3)k='gull';if(wave>=5&&i%5===4)k='hermit';if(wave>=8&&i%3===2)k='gull';if(wave>=4&&i%6===2)k='lob';if(wave>=7&&i%7===5)k='jelly';queue.push(k)}if(wave%6===0||(!endless&&wave===WAVES))queue.push('boss');if(wave>12){for(let i=0;i<wave-12;i++)queue.push(['lob','hermit','gull','crab','jelly'][i%5]);if(wave%10===0)queue.push('boss')}queue=queue.filter(k=>k!=='boss'||FOE.boss).map(k=>FOE[k]===false?'crab':k);spawnT=.5;
+    const mode=A.opt('defMode'),endless=mode===1,WAVES=mode===2?LONG:SHORT;let nextLane=0,restT=14,gold=START+(MAP.gold||0),bought=0,tower=LIST[0],zaps=[],lives=10,wave=0,queue=[],spawnT=0,foes=[],shots=[],parts=[],pops=[],sel=0,pick=LIST[0],pre=1,done=false,between=2.5,t=0,kills=0;
+    function startWave(){wave++;queue=waveKinds(wave,!endless&&wave===WAVES);queue=queue.filter(k=>k!=='boss'||FOE.boss).map(k=>FOE[k]===false?'crab':k);spawnT=.5;
       for(const s of spots)if(s.tw!=null&&TW[s.tw].mine){const n=spec(s).mine;gold+=n;pops.push({x:s.x,y:s.y-20,t:0,txt:'+'+n+' gold'});A.sfx('coin')}pops.push({x:W/2,y:env.viewH*.35,t:0,txt:wave===WAVES?'Final wave!':wave===1?MAP.name:'Wave '+wave})}
     const spec=s=>towerSpec(s,MAP.night);
     const heartCost=()=>50+bought*30,worth=s=>{let c=TW[s.tw].cost;for(let l=1;l<s.lv;l++)c+=upCost({tw:s.tw,lv:l});return Math.round(c*.6)};
@@ -140,7 +145,7 @@ A.register({
         for(const [k,d,ln] of born.splice(0))add(k,d,ln);
         for(const f of foes){const F=FOES[f.k];f.slow=Math.max(0,f.slow-dt);f.wet=(f.wet||0)-dt;if(f.burnT>0){f.burnT-=dt;hit(f,f.burn*dt,true);if(f.dead)continue}
           if(f.back>0){const q=Math.min(f.back,150*dt);f.back-=q;f.d=Math.max(0,f.d-q-F.sp*(f.slow>0?.5:1)*dt)}f.d+=F.sp*(f.slow>0?.5:1)*(zone(MAP.ice,f)?1.6:1)*dt;f.hid=zone(MAP.cover,f);const p=at(f.ln,f.d);f.x=p.x;f.y=p.y;
-          if(f.d>=lanes[f.ln].total){f.dead=1;lives-=f.k==='boss'?5:1;A.sfx('hit');pops.push({x:p.x,y:p.y-20,t:0,txt:'-'+(f.k==='boss'?5:1)+' heart'})}}
+          if(f.d>=lanes[f.ln].total){f.dead=1;lives-=leak(f.k);A.sfx('hit');pops.push({x:p.x,y:p.y-20,t:0,txt:'-'+leak(f.k)+' heart'})}}
         for(const s of spots){if(s.tw==null)continue;const S=spec(s);if(s.out>0){s.out-=dt;continue}if(S.mine)continue;s.cd-=dt;if(s.cd>0)continue;
           const near=foes.filter(f=>!f.dead&&!f.hid&&Math.hypot(f.x-s.x,f.y-s.y)<=S.range).map(f=>[TAC[s.tac||0].by(f,s),f]).sort((a,b)=>b[0]-a[0]||b[1].d-a[1].d).slice(0,S.shots).map(q=>q[1]);
           if(!near.length)continue;s.cd=S.rate;s.ang=Math.atan2(near[0].y-s.y,near[0].x-s.x);

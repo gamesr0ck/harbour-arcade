@@ -5,9 +5,9 @@
 (()=>{
 const A=Arcade,W=A.W,TL=24,ROWS=16,G=1150,RUN=150,JUMPV=430,DASH=320;
 const WEAP={
-  spread:{name:'Spread Shot',col:'#ff8f5a',cost:1},homing:{name:'Seeker Orb',col:'#7fd3ff',cost:1},wave:{name:'Wave Beam',col:'#c58bff',cost:1},
-  bomb:{name:'Tusk Bomb',col:'#ffd34a',cost:2},boomer:{name:'Fin Boomerang',col:'#5ff0c0',cost:1},ice:{name:'Frost Shot',col:'#bfe9ff',cost:1},
-  zap:{name:'Sky Lightning',col:'#fff36a',cost:2},orb:{name:'Shield Orbs',col:'#9affc8',cost:4},mine:{name:'Sticky Mine',col:'#ff7a5a',cost:1},twister:{name:'Twister',col:'#bfefff',cost:1}};
+  spread:{name:'Spread Shot',col:'#ff8f5a',cost:1,dmg:2,n:3},homing:{name:'Seeker Orb',col:'#7fd3ff',cost:1,dmg:2},wave:{name:'Wave Beam',col:'#c58bff',cost:1,dmg:2},
+  bomb:{name:'Tusk Bomb',col:'#ffd34a',cost:2,dmg:4},boomer:{name:'Fin Boomerang',col:'#5ff0c0',cost:1,dmg:2},ice:{name:'Frost Shot',col:'#bfe9ff',cost:1,dmg:2},
+  zap:{name:'Sky Lightning',col:'#fff36a',cost:2,dmg:3},orb:{name:'Shield Orbs',col:'#9affc8',cost:4,dmg:2,n:3},mine:{name:'Sticky Mine',col:'#ff7a5a',cost:1,dmg:4},twister:{name:'Twister',col:'#bfefff',cost:1,dmg:2}};
 // name, colour, look, weapon given, attack patterns, stage name
 const GAMES=[
   {id:'bolt1',name:'Bolt Runner',boss:'Dr. Wreck',feat:{},bosses:[
@@ -57,8 +57,13 @@ const ARMOR=[['Leg Armor','longer dash','#7fd3ff'],['Helmet','spikes only hurt n
 const MID=["............","............","............",".....+......","############","############"];
 function room(){const r=[];for(let y=0;y<ROWS;y++){let s='';for(let x=0;x<14;x++){const edge=x===13||(x===0&&(y<11||y>13));s+=y>=14||y<=1||edge?'#':x===0?'G':'.'}r.push(s)}return r}
 const pad=c=>{const r=[];for(let i=0;i<ROWS-c.length;i++)r.push('.'.repeat(c[0].length));return r.concat(c)};
+// Your arm blaster: damage of a normal, charged and fully charged shot. HEALTH: yours at the start. A boss takes extra from the weapon it is weak to.
+const BUSTER=[1,3,5],HEALTH=16,WEAK={mul:3,add:2},weakTo=(bosses,i)=>bosses[(i+7)%8][3];
+// Small enemies, by their letter in the level maps: health, what a touch costs, and a shot. They get tougher in later games (gi) and in the fortress.
+const FOE={w:{hp:3,touch:2},f:{hp:1,touch:2},t:{hp:4,touch:2,shot:2},h:{hp:3,touch:2},b:{hp:2,touch:2},s:{hp:4,touch:2},c:{hp:99,touch:4}},FORT=1,foeHp=(k,gi,fort)=>FOE[k].hp+(fort?FORT:0)+Math.floor(gi/2);
+const BOSS={hp:28,rush:16,intro:16,fin:40,touch:3};
 // The numbers for the stat books (js/books.js)
-A.STATS.bolt={GAMES,WEAP,draw:drawBoss};
+A.STATS.bolt={GAMES,WEAP,BUSTER,HEALTH,WEAK,weakTo,FOE,FORT,foeHp,BOSS,draw:drawBoss};
 GAMES.forEach((GM,gi)=>{
 A.register({
   id:GM.id,name:GM.name,tag:['Run, jump, wall-jump and blast 8 robot bosses!','Now with air dash: 8 new bosses!','Double jump and 8 new bosses!','Play as Bolt or Nova the sword hero!','Guard armor, Nova and a giant boss rush!'][gi],
@@ -90,9 +95,9 @@ A.register({
       parts.push(pad(START));parts.push(room());LV=[];for(let r=0;r<ROWS;r++)LV.push(parts.map(p=>p[r]).join(''));COLS=LV[0].length;roomX=(COLS-14)*TL;
       foes=[];items=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const ch=LV[r][c];if('wfthbsc+CHSTR'.includes(ch)){const x=c*TL+TL/2,y=(r+1)*TL;if(ch==='+')items.push({x,y,k:'hp',big:1});else if(ch==='R')items.push({x,y,k:'mech'});else if('CHST'.includes(ch))items.push({x,y,k:{C:'cap',H:'heart',S:'sub',T:'sub2'}[ch]});else foes.push(mkFoe(ch,x,y,idx));LV[r]=LV[r].slice(0,c)+'.'+LV[r].slice(c+1)}}
       const midC=parts.slice(0,Math.floor(n/2)+1).reduce((s,p)=>s+p[0].length,0);check={x:24*TL/12*3,y:14*TL,mid:midC*TL+TL*2}}
-    function mkFoe(k,x,y,idx){const hp={w:3,f:1,t:4,h:3,b:2,s:4,c:99}[k]+(idx===FIN?1:0)+Math.floor(gi/2);return{k,x,y,vx:k==='w'?-50:0,vy:0,hp,max:hp,t:A.rnd(0,2),cd:A.rnd(1,2),face:-1,x0:x,y0:y,frz:0,hurt:0}}
+    function mkFoe(k,x,y,idx){const hp=foeHp(k,gi,idx===FIN);return{k,x,y,vx:k==='w'?-50:0,vy:0,hp,max:hp,t:A.rnd(0,2),cd:A.rnd(1,2),face:-1,x0:x,y0:y,frz:0,hurt:0}}
     function startStage(i){stageIdx=i;if(i===5)SV.intro=1;build(i);const b=i<4?GM.bosses[i]:null;theme={col:b?b[1]:i===5?'#3b8fd1':'#9a5aff',name:b?b[5]:i===5?'Harbor Highway':'Wreck Fortress'};
-      const mh=16+2*SV.hearts.filter(Boolean).length;P={x:2*TL,y:14*TL,vx:0,vy:0,hp:mh,max:mh,face:1,ground:false,dash:0,airDash:0,jumps:0,charge:0,inv:0,wall:0,kick:0,slash:0,shoot:0,guard:F.armor?1:0};
+      const mh=HEALTH+2*SV.hearts.filter(Boolean).length;P={x:2*TL,y:14*TL,vx:0,vy:0,hp:mh,max:mh,face:1,ground:false,dash:0,airDash:0,jumps:0,charge:0,inv:0,wall:0,kick:0,slash:0,shoot:0,guard:F.armor?1:0};
       lives=3;shots=[];eshots=[];boss=null;inRoom=false;cam=0;won=null;wsel=0;
       wlist=['buster',...GM.bosses.map((b,j)=>SV.beat[j]?b[3]:null).filter(Boolean)];ammo={};for(const w of wlist)ammo[w]=28;
       rushQ=i===FIN&&F.rush?[0,1,2,3,4,5,6,7]:[];mode='stage';banner={txt:theme.name,t:2};A.sfx('go')}
@@ -104,8 +109,9 @@ A.register({
     function spawnBoss(){let def=bossDef(),fin=false;
       if(stageIdx===INTRO)def=['Wreck Drone','#5b7fd1','spikes',null,['dash','shoot3','jump'],''];
       if(stageIdx===FIN){if(rushQ.length){def=GM.bosses[rushQ.shift()]}else{fin=true;def=[GM.boss,'#9a5aff','spikes',null,['jump','shoot3','dash','rain','wave','hover'],'']}}
-      const bi=GM.bosses.indexOf(def),weak=fin||bi<0?null:GM.bosses[(bi+7)%8][3];
-      boss={name:def[0],col:def[1],feat:def[2],pats:def[4],weak,fin,x:roomX+10*TL,y:14*TL,vx:0,vy:0,hp:fin?40:stageIdx===INTRO?16:stageIdx===FIN?16:28,max:fin?40:stageIdx===INTRO?16:stageIdx===FIN?16:28,face:-1,st:'intro',t:1.6,hurt:0,frz:0,w:fin?44:36,h:fin?54:40,ground:true,n:0};
+      const bi=GM.bosses.indexOf(def),weak=fin||bi<0?null:weakTo(GM.bosses,bi);
+      const hp=fin?BOSS.fin:stageIdx===INTRO?BOSS.intro:stageIdx===FIN?BOSS.rush:BOSS.hp;
+      boss={name:def[0],col:def[1],feat:def[2],pats:def[4],weak,fin,x:roomX+10*TL,y:14*TL,vx:0,vy:0,hp,max:hp,face:-1,st:'intro',t:1.6,hurt:0,frz:0,w:fin?44:36,h:fin?54:40,ground:true,n:0};
       banner={txt:'WARNING',t:1.6,warn:1};A.sfx('alarm')}
     function bossAI(dt){const b=boss;b.hurt=Math.max(0,b.hurt-dt);if(b.frz>0){b.frz-=dt;return}b.t-=dt;b.face=P.x<b.x?-1:1;
       const toward=Math.sign(P.x-b.x)||1;
@@ -123,9 +129,9 @@ A.register({
       if(b.st!=='hover'||b.t<=0){b.vy+=G*dt}
       b.x+=b.vx*dt;if(boxHit(b.x,b.y,b.w,b.h)){b.x-=b.vx*dt;b.vx=0}
       b.y+=b.vy*dt;if(b.vy>0&&boxHit(b.x,b.y,b.w,b.h)){while(boxHit(b.x,b.y,b.w,b.h))b.y-=1;b.vy=0;b.ground=true}else if(b.vy<0&&boxHit(b.x,b.y,b.w,b.h)){b.y+=b.vy*-dt;b.vy=0}
-      if(Math.abs(P.x-b.x)<b.w/2+7&&P.y>b.y-b.h&&P.y-22<b.y)hurtP(3)}
+      if(Math.abs(P.x-b.x)<b.w/2+7&&P.y>b.y-b.h&&P.y-22<b.y)hurtP(BOSS.touch)}
     function hitBoss(s){const b=boss;if(!b||b.st==='intro'||b.hurt>.25)return false;if(Math.abs(s.x-b.x)>b.w/2+s.r||s.y<b.y-b.h-s.r||s.y>b.y+s.r)return false;
-      let d=s.d;if(b.weak&&s.w===b.weak){d=d*3+2;b.frz=.5;pop(b.x,b.y-b.h-10,'Weak spot!','#ffe48a')}if(s.w==='ice'&&!b.weak)b.frz=.6;
+      let d=s.d;if(b.weak&&s.w===b.weak){d=d*WEAK.mul+WEAK.add;b.frz=.5;pop(b.x,b.y-b.h-10,'Weak spot!','#ffe48a')}if(s.w==='ice'&&!b.weak)b.frz=.6;
       b.hp-=d;b.hurt=.35;A.sfx('hit');A.puff(parts,s.x,s.y,10,b.col,140);
       if(b.hp<=0){b.hp=0;A.puff(parts,b.x,b.y-b.h/2,40,'#ffd34a',260);A.sfx('boom');
         if(stageIdx===FIN&&!b.fin){boss=null;setTimeout(()=>{},0);rushT=1.2;return true}
@@ -137,23 +143,23 @@ A.register({
       else{SV.fin=1;won={t:3.2,txt:GM.boss+' is beaten!',col:'#ffd34a',fin:1}}
       if(first){S.gold+=stageIdx<NB?15:50;pop(P.x,P.y-50,'+'+(stageIdx<NB?15:50)+' gold','#ffc93c')}save();A.sfx('win')}
     function fire(charge){if(P.mech>0){P.slash=.2;const hx=P.x+P.face*28;for(const e of foes)if(e.hp>0&&Math.abs(e.x-hx)<30&&Math.abs(e.y-12-(P.y-16))<32)dmgFoe(e,4,'punch');if(boss)hitBoss({x:hx,y:P.y-16,r:24,d:charge>=.6?6:4,w:'punch'});for(const q of eshots)if(Math.abs(q.x-hx)<28&&Math.abs(q.y-P.y+16)<28)q.dead=true;A.puff(parts,hx,P.y-16,6,'#ffd34a',90);A.sfx('stomp');return}P.flash=charge>=.6?.12:.07;const w=wlist[wsel];const y=P.y-13,x=P.x+P.face*14,f=P.face;
-      if(nova&&w==='buster'){if(charge>=.6){shots.push({x,y,vx:f*330,vy:0,r:10,d:charge>=1.2?5:3,w:'slashwave',life:1.2,pierce:1});A.sfx('zap')}P.slash=.18;
+      if(nova&&w==='buster'){if(charge>=.6){shots.push({x,y,vx:f*330,vy:0,r:10,d:BUSTER[charge>=1.2?2:1],w:'slashwave',life:1.2,pierce:1});A.sfx('zap')}P.slash=.18;
         const hx=P.x+f*20;for(const e of foes)if(e.hp>0&&Math.abs(e.x-hx)<24&&Math.abs(e.y-12-y)<26)dmgFoe(e,3,'sword');if(boss)hitBoss({x:hx,y,r:20,d:3,w:'sword'});
         for(const s of eshots)if(Math.abs(s.x-hx)<24&&Math.abs(s.y-y)<24)s.dead=true;A.sfx('click');return}
       if(w!=='buster'){if(ammo[w]<WEAP[w].cost){pop(P.x,P.y-40,'Out of ammo','#ff8fb1');return}ammo[w]-=WEAP[w].cost}
       if(shots.filter(s=>s.w===w).length>=(w==='buster'?3:2)&&charge<.6)return;
-      if(w==='buster'){const lvl=charge>=1.2?2:charge>=.6?1:0;shots.push({x,y,vx:f*(380+lvl*40),vy:0,r:[4,8,13][lvl],d:[1,3,5][lvl],w,life:1,pierce:lvl===2});A.sfx(lvl?'zap':'jump')}
-      else if(w==='spread'){for(const a of[-.3,0,.3])shots.push({x,y,vx:f*Math.cos(a)*340,vy:Math.sin(a)*340,r:5,d:2,w,life:.8})}
-      else if(w==='homing'){shots.push({x,y,vx:f*220,vy:-40,r:6,d:2,w,life:2,home:1})}
-      else if(w==='wave'){shots.push({x,y,vx:f*260,vy:0,r:7,d:2,w,life:1.4,wave:1,y0:y,t:0,pierce:1})}
-      else if(w==='bomb'){shots.push({x,y,vx:f*190,vy:-320,r:7,d:4,w,life:2,grav:1,boom:1})}
-      else if(w==='boomer'){shots.push({x,y,vx:f*320,vy:0,r:8,d:2,w,life:1.6,back:1,pierce:1})}
-      else if(w==='ice'){shots.push({x,y,vx:f*340,vy:0,r:6,d:2,w,life:1,ice:1})}
+      if(w==='buster'){const lvl=charge>=1.2?2:charge>=.6?1:0;shots.push({x,y,vx:f*(380+lvl*40),vy:0,r:[4,8,13][lvl],d:BUSTER[lvl],w,life:1,pierce:lvl===2});A.sfx(lvl?'zap':'jump')}
+      else if(w==='spread'){for(let i=0;i<WEAP.spread.n;i++){const a=(i-(WEAP.spread.n-1)/2)*.3;shots.push({x,y,vx:f*Math.cos(a)*340,vy:Math.sin(a)*340,r:5,d:WEAP[w].dmg,w,life:.8})}}
+      else if(w==='homing'){shots.push({x,y,vx:f*220,vy:-40,r:6,d:WEAP[w].dmg,w,life:2,home:1})}
+      else if(w==='wave'){shots.push({x,y,vx:f*260,vy:0,r:7,d:WEAP[w].dmg,w,life:1.4,wave:1,y0:y,t:0,pierce:1})}
+      else if(w==='bomb'){shots.push({x,y,vx:f*190,vy:-320,r:7,d:WEAP[w].dmg,w,life:2,grav:1,boom:1})}
+      else if(w==='boomer'){shots.push({x,y,vx:f*320,vy:0,r:8,d:WEAP[w].dmg,w,life:1.6,back:1,pierce:1})}
+      else if(w==='ice'){shots.push({x,y,vx:f*340,vy:0,r:6,d:WEAP[w].dmg,w,life:1,ice:1})}
       else if(w==='zap'){const cand=[...foes.filter(e=>e.hp>0).map(e=>({x:e.x,y:e.y-12})),...(boss?[{x:boss.x,y:boss.y-boss.h/2}]:[])].filter(o=>(o.x-P.x)*f>0&&Math.abs(o.x-P.x)<260).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];
-        const tx=cand?cand.x:P.x+f*90,ty=cand?cand.y:y;shots.push({x:tx,y:ty,vx:0,vy:0,r:16,d:3,w,life:.28,pierce:1,zap:1,top:ty-200})}
-      else if(w==='orb'){for(const o of shots)if(o.orb)o.dead=true;for(let i=0;i<3;i++)shots.push({x:P.x,y:P.y-13,vx:0,vy:0,r:7,d:2,w,life:6,pierce:1,orb:1,a:i*2.094})}
-      else if(w==='mine'){shots.push({x,y,vx:f*170,vy:-200,r:7,d:4,w,life:6,grav:1,boom:1,mine:1})}
-      else if(w==='twister'){shots.push({x,y:y+4,vx:f*150,vy:-30,r:11,d:2,w,life:1.8,pierce:1,twist:1})}
+        const tx=cand?cand.x:P.x+f*90,ty=cand?cand.y:y;shots.push({x:tx,y:ty,vx:0,vy:0,r:16,d:WEAP[w].dmg,w,life:.28,pierce:1,zap:1,top:ty-200})}
+      else if(w==='orb'){for(const o of shots)if(o.orb)o.dead=true;for(let i=0;i<WEAP.orb.n;i++)shots.push({x:P.x,y:P.y-13,vx:0,vy:0,r:7,d:WEAP[w].dmg,w,life:6,pierce:1,orb:1,a:i*6.283/WEAP.orb.n})}
+      else if(w==='mine'){shots.push({x,y,vx:f*170,vy:-200,r:7,d:WEAP[w].dmg,w,life:6,grav:1,boom:1,mine:1})}
+      else if(w==='twister'){shots.push({x,y:y+4,vx:f*150,vy:-30,r:11,d:WEAP[w].dmg,w,life:1.8,pierce:1,twist:1})}
       if(w!=='buster'&&charge>=.9&&SV.armor[3]){for(const s2 of shots.slice(-3))if(s2.w===w){s2.d*=2;s2.r*=1.6;s2.pierce=1}pop(P.x,P.y-44,'Charged!',WEAP[w].col)}A.sfx('jump')}
     function dmgFoe(e,d,w){if(e.hp<=0)return;e.hp-=d;e.hurt=.15;if(w==='ice')e.frz=2;A.puff(parts,e.x,e.y-10,6,'#fff',90);if(e.hp<=0){A.puff(parts,e.x,e.y-10,14,'#ffb35a',150);A.sfx('stomp');if(Math.random()<.25)items.push({x:e.x,y:e.y,k:'hp',big:0,vy:-120})}}
     function stepStage(dt){
@@ -189,13 +195,13 @@ A.register({
       for(const e of foes){if(e.hp<=0)continue;e.hurt=Math.max(0,e.hurt-dt);if(Math.abs(e.x-P.x)>W)continue;if(e.frz>0){e.frz-=dt;continue}e.t+=dt;e.face=P.x<e.x?-1:1;
         if(e.k==='w'){e.x+=e.vx*dt;const c=Math.floor((e.x+Math.sign(e.vx)*10)/TL),r=Math.floor((e.y-4)/TL);if(solid(c,r)||!solid(c,r+1))e.vx*=-1}
         if(e.k==='f'){e.x+=Math.sign(P.x-e.x)*45*dt;e.y=e.y0-20+Math.sin(e.t*2.5)*22}
-        if(e.k==='t'){e.cd-=dt;if(e.cd<=0&&Math.abs(P.x-e.x)<260){e.cd=2-gi*.12;const a=Math.atan2(P.y-12-(e.y-12),P.x-e.x);eshots.push({x:e.x,y:e.y-14,vx:Math.cos(a)*170,vy:Math.sin(a)*170,r:4,d:2,col:'#ff5a5a'})}}
+        if(e.k==='t'){e.cd-=dt;if(e.cd<=0&&Math.abs(P.x-e.x)<260){e.cd=2-gi*.12;const a=Math.atan2(P.y-12-(e.y-12),P.x-e.x);eshots.push({x:e.x,y:e.y-14,vx:Math.cos(a)*170,vy:Math.sin(a)*170,r:4,d:FOE.t.shot,col:'#ff5a5a'})}}
         if(e.k==='b'){if(!e.awake&&Math.abs(P.x-e.x)<130)e.awake=1;if(e.awake){const a=Math.atan2(P.y-14-e.y,P.x-e.x);e.x+=Math.cos(a)*75*dt;e.y+=Math.sin(a)*75*dt+Math.sin(e.t*8)*40*dt;e.face=Math.sign(P.x-e.x)||1}}
         if(e.k==='s'){e.face=Math.sign(P.x-e.x)||1;if(Math.abs(P.x-e.x)<200){const nx=e.x+e.face*35*dt,c=Math.floor((nx+e.face*10)/TL),r=Math.floor((e.y-4)/TL);if(!solid(c,r)&&solid(c,r+1))e.x=nx}}
         if(e.k==='c'){e.st=e.st||'up';if(e.st==='up'&&Math.abs(P.x-e.x)<26&&P.y>e.y){e.st='fall';e.vy=0}if(e.st==='fall'){e.vy+=1800*dt;e.y+=e.vy*dt;if(solid(Math.floor(e.x/TL),Math.floor(e.y/TL))){e.y=Math.floor(e.y/TL)*TL;e.st='wait';e.cd=.8;A.sfx('stomp');A.puff(parts,e.x,e.y,8,'#bbbbbb',80)}}
           else if(e.st==='wait'){e.cd-=dt;if(e.cd<=0)e.st='rise'}else if(e.st==='rise'){e.y-=60*dt;if(e.y<=e.y0){e.y=e.y0;e.st='up'}}}
         if(e.k==='h'){e.vy+=G*dt;e.y+=e.vy*dt;if(e.y>=e.y0){e.y=e.y0;e.vy=0;e.cd-=dt;if(e.cd<=0){e.cd=1.2;e.vy=-380;e.vx=Math.sign(P.x-e.x)*80}else e.vx=0}e.x+=e.vx*dt;if(boxHit(e.x,e.y,14,14))e.x-=e.vx*dt}
-        if(e.k==='c'?(Math.abs(e.x-P.x)<20&&P.y>e.y-24&&P.y-22<e.y):(Math.abs(e.x-P.x)<16&&P.y>e.y-18&&P.y-22<e.y))hurtP(e.k==='c'?4:2)}
+        if(e.k==='c'?(Math.abs(e.x-P.x)<20&&P.y>e.y-24&&P.y-22<e.y):(Math.abs(e.x-P.x)<16&&P.y>e.y-18&&P.y-22<e.y))hurtP(FOE[e.k].touch)}
       // player shots
       for(const s of shots){s.life-=dt;if(s.life<=0){s.dead=true;continue}
         if(s.home){const tg=boss||foes.filter(e=>e.hp>0).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];if(tg){const a=Math.atan2(tg.y-14-s.y,tg.x-s.x),sp=250;s.vx+=(Math.cos(a)*sp-s.vx)*dt*4;s.vy+=(Math.sin(a)*sp-s.vy)*dt*4}}

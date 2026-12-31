@@ -77,7 +77,7 @@ Gold is earned for doing well, not just for playing: height climbed, stars caugh
 4. If upgrades should work in it: set `powers:true` and use `A.makePowers`.
 5. Use `A.bgFill` for flat backgrounds; set `themed:true` only if the game handles themes itself.
 6. Add its row to the README games table, and a trophy in `A.TROPHIES` if it deserves one.
-7. A game with enemies needs a stat book: put its numbers in `A.STATS.<id>` and add an entry to `BOOKS` in `js/books.js`.
+7. Give it a stat book. Every new game needs one, and it reads the game's own constants through `A.STATS.<id>`, never a copy (see "Every new game needs a stat book" in ARCHITECTURE.md).
 
 **A new upgrade:** add it to `A.UPG` (cost array length is the max level), add its number to `A.stats()`, and if it acts inside games, add its logic to `A.makePowers`. Manual powers also need a key and pad button in `shell.js`.
 
