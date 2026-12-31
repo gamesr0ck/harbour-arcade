@@ -14,16 +14,16 @@ const BASE=[
   {id:'poison',name:'Poison',icon:'☠️',cost:65,col:'#7ac143',range:82,rate:1.1,dmg:1,splash:32,tox:2,desc:'Poisoned enemies can not be healed'},
   {id:'harpoon',name:'Harpoon',icon:'🎯',cost:70,col:'#8fa3b0',range:118,rate:1.3,dmg:4,hunt:3,desc:'Aims at healers and hurts them 3 times as much'},
   {id:'horn',name:'Horn',icon:'📯',cost:80,col:'#e0a03a',range:76,rate:1.6,dmg:2.4,pulse:1,hush:3,desc:'Hits everyone near it, and healers stop healing'}];
-// Two different towers can merge into one of these (of: the two ids). stun: seconds an enemy stands still. pierce: goes through armour.
+// Two different towers can merge into one of these (of: the two ids). spell: freezes the healing of healers (for hush seconds) and doesn't slow them; everyone else is slowed. stun: seconds an enemy stands still. pierce: goes through armour.
 const MIX=[
   {id:'rock',name:'Rock',icon:'🪨',of:['water','fire'],col:'#8d8378',range:96,rate:1.4,dmg:8,splash:36,stun:.5,desc:'Boulders that stop enemies for a moment'},
   {id:'storm',name:'Storm',icon:'⛈️',of:['water','zap'],col:'#4a63c8',range:96,rate:.95,dmg:4.6,chain:4,push:12,desc:'Lightning that washes enemies back'},
-  {id:'hail',name:'Hail',icon:'🌨️',of:['ice','water'],col:'#5fa8d8',range:86,rate:.8,dmg:2.6,splash:34,slow:2,desc:'Slows down a whole group'},
+  {id:'hail',name:'Hail',icon:'🌨️',of:['ice','water'],col:'#5fa8d8',range:86,rate:.8,dmg:2.6,splash:34,slow:2,spell:1,hush:2.5,desc:'Slows a whole group. Healers keep walking, but their healing spell freezes'},
   {id:'steam',name:'Steam',icon:'♨️',of:['ice','fire'],col:'#c9b8b0',range:82,rate:.8,dmg:1.8,splash:42,slow:1.2,burn:3.6,desc:'A hot cloud that burns and slows'},
   {id:'meteor',name:'Meteor',icon:'☄️',of:['cata','fire'],col:'#c8452a',range:114,rate:1.5,dmg:6,splash:44,burn:4,desc:'Burning rocks for big groups'},
   {id:'mega',name:'Mega cannon',icon:'💥',of:['cannon','cata'],col:'#3c4650',range:112,rate:1,dmg:7,splash:30,desc:'Cannonballs that explode'},
   {id:'thunder',name:'Thunder gun',icon:'🌩️',of:['cannon','zap'],col:'#b89a1a',range:100,rate:.8,dmg:6.2,chain:2,desc:'Big sparks that go through armour'},
-  {id:'frost',name:'Frost ray',icon:'🧊',of:['ice','laser'],col:'#4cc7e8',range:114,rate:.12,dmg:1.5,slow:.6,beam:1,desc:'A beam that freezes'},
+  {id:'frost',name:'Frost ray',icon:'🧊',of:['ice','laser'],col:'#4cc7e8',range:114,rate:.12,dmg:1.5,slow:.6,spell:1,hush:2.5,beam:1,desc:'A freezing beam. Healers keep walking, but their healing spell freezes'},
   {id:'sun',name:'Sun ray',icon:'☀️',of:['fire','laser'],col:'#f0a020',range:118,rate:.12,dmg:1.6,burn:3.4,beam:1,desc:'A beam that sets enemies on fire'},
   {id:'plasma',name:'Plasma',icon:'🔮',of:['zap','laser'],col:'#9a4ae0',range:116,rate:.12,dmg:1.05,chain:3,beam:1,desc:'A beam that jumps between enemies'},
   {id:'acid',name:'Acid rain',icon:'🌧️',of:['poison','water'],col:'#5f9e3a',range:92,rate:.9,dmg:2.4,splash:44,tox:3,push:16,desc:'Poisons a whole group and washes it back'},
@@ -32,7 +32,7 @@ const MIX=[
   {id:'sniper',name:'Sniper',icon:'🔭',of:['harpoon','cannon'],col:'#4a5a50',range:165,rate:1.5,dmg:12,hunt:2.5,desc:'Hits healers very hard from very far'},
   {id:'spear',name:'Storm spear',icon:'🔱',of:['harpoon','zap'],col:'#3a7ad0',range:118,rate:1,dmg:5,chain:3,hunt:2.5,desc:'Lightning that looks for healers'},
   {id:'drum',name:'Thunder drum',icon:'🥁',of:['horn','zap'],col:'#c07a1a',range:90,rate:1.3,dmg:5,pulse:1,hush:3,pierce:1,desc:'Booms through armour, and healers stop healing'},
-  {id:'chill',name:'Ice horn',icon:'🎐',of:['horn','ice'],col:'#7fc4d8',range:86,rate:1.2,dmg:2.2,pulse:1,hush:3,slow:1.6,desc:'Slows everyone near it and stops healing'},
+  {id:'chill',name:'Ice horn',icon:'🎐',of:['horn','ice'],col:'#7fc4d8',range:86,rate:1.2,dmg:2.2,pulse:1,hush:3,slow:1.6,spell:1,desc:'Slows everyone near it. Healers keep walking, but their healing spell freezes'},
   {id:'quake',name:'Quake',icon:'🌋',of:['horn','cata'],col:'#9a5a3a',range:86,rate:1.8,dmg:5,pulse:1,hush:2.4,stun:.45,desc:'Shakes everyone near it to a stop'}];
 for(const m of MIX)m.cost=m.of.reduce((n,id)=>n+BASE.find(t=>t.id===id).cost,0);// only for upgrade prices: you can't buy these
 const TW=[...BASE,...MIX],mixOf=(a,b)=>TW.findIndex(t=>t.of&&a!==b&&t.of.includes(TW[a].id)&&t.of.includes(TW[b].id));
@@ -86,7 +86,7 @@ function drawTower(ctx,s,tt){const T=TW[s.tw],l=s.lv,x=s.x,y=s.y,R=(a,b,w,h,c,r=
   R(x-9,y+8,18,13,'#0e2f3a',5);ctx.fillStyle='#ffd34a';ctx.textAlign='center';ctx.font='800 12px Nunito,sans-serif';ctx.fillText(String(l),x,y+18.5)}
 // Levels 1 to 3 climb fast; from level 4 speed and range grow gently while the damage keeps climbing
 const towerSpec=(s,night)=>{const T=TW[s.tw],l=s.lv-1,x=Math.max(0,s.lv-3),dm=1+.6*l;return{range:T.range*(night&&!s.lamp?.82:1)*(1+.15*Math.min(l,2)+.05*x),rate:T.rate*(1-.15*Math.min(l,2))*Math.pow(.94,x),dmg:T.dmg*dm,slow:T.slow&&T.slow+.15*x,splash:T.splash&&T.splash*(1+.05*l),
-  push:T.push&&T.push+4*l,burn:T.burn&&T.burn*dm,chain:T.chain&&T.chain+Math.floor(l/2),beam:T.beam,tox:T.tox&&T.tox*dm,hunt:T.hunt,pulse:T.pulse,pierce:T.pierce,hush:T.hush&&T.hush+.1*x,stun:T.stun&&T.stun+.05*x,mine:T.mine&&Math.round(T.mine*(1+.7*l)),shots:s.lv>=MAXLV?2:1}};
+  push:T.push&&T.push+4*l,burn:T.burn&&T.burn*dm,chain:T.chain&&T.chain+Math.floor(l/2),beam:T.beam,tox:T.tox&&T.tox*dm,hunt:T.hunt,pulse:T.pulse,pierce:T.pierce,spell:T.spell,hush:T.hush&&T.hush+.1*x,stun:T.stun&&T.stun+.05*x,mine:T.mine&&Math.round(T.mine*(1+.7*l)),shots:s.lv>=MAXLV?2:1}};
 const upCost=s=>Math.round(TW[s.tw].cost*(s.lv<3?.8+.4*s.lv:1.25+.25*s.lv));
 // Normal, Easy, Hard: [enemy health, extra health for every wave]
 const DIFF=[[1.03,.18],[.75,.16],[1.08,.18]];
@@ -192,7 +192,7 @@ A.register({
         if(env.pressed())act();
         if(!queue.length&&!foes.length){if(!endless&&wave>=WAVES){end(true);return}between-=dt;if(between<=0){between=3;startWave()}}
         if(queue.length&&(spawnT-=dt)<=0){const k=queue.shift();add(k,0);spawnT=k==='boss'?2:.75-Math.min(.35,wave*.03)}
-        for(const j of foes){const F=FOES[j.k];if(j.hush>0)j.hush-=dt;else if(F.heal)for(const g of foes)if(g!==j&&!g.dead&&!(g.toxT>0)&&g.k!=='boss'&&g.hp<g.max&&Math.hypot(g.x-j.x,g.y-j.y)<48)g.hp=Math.min(g.max,g.hp+g.max*F.heal*dt);
+        for(const j of foes){const F=FOES[j.k];if(j.iced>0)j.iced-=dt;if(j.hush>0)j.hush-=dt;else if(F.heal)for(const g of foes)if(g!==j&&!g.dead&&!(g.toxT>0)&&g.k!=='boss'&&g.hp<g.max&&Math.hypot(g.x-j.x,g.y-j.y)<48)g.hp=Math.min(g.max,g.hp+g.max*F.heal*dt);
           // the Crab Emperor calls crabs to walk in front of him
           if(j.k==='boss'&&wave>6&&!j.dead&&(j.call=(j.call||3)-dt)<=0){j.call=6;for(const q of[26,44])born.push(['crab',j.d+q,j.ln])}}
         for(const [k,d,ln] of born.splice(0))add(k,d,ln);
@@ -200,7 +200,7 @@ A.register({
           if(f.back>0){const q=Math.min(f.back,150*dt);f.back-=q;f.d=Math.max(0,f.d-q-F.sp*(f.slow>0?.5:1)*dt)}if(f.stun>0)f.stun-=dt;else f.d+=F.sp*(f.slow>0?.5:1)*(zone(MAP.ice,f)?1.6:1)*dt;f.hid=zone(MAP.cover,f);const p=at(f.ln,f.d);f.x=p.x;f.y=p.y;
           if(f.d>=lanes[f.ln].total){f.dead=1;lives-=leak(f.k);A.sfx('hit');pops.push({x:p.x,y:p.y-20,t:0,txt:'-'+leak(f.k)+' heart'})}}
         // one hit with everything the tower does: damage, slow, fire, water push and stun
-        const strike=(f,S,d=S.dmg,pierce=!!S.pierce)=>{const heals=FOES[f.k].heal;hit(f,S.hunt&&heals?d*S.hunt:d,pierce);if(S.tox){f.tox=Math.max(f.toxT>0?f.tox:0,S.tox);f.toxT=4}if(S.hush&&heals)f.hush=Math.max(f.hush||0,S.hush);if(S.slow)f.slow=Math.max(f.slow,S.slow);if(S.burn){f.burn=Math.max(f.burnT>0?f.burn:0,S.burn);f.burnT=3}if(S.push&&f.wet<=0){f.wet=1.4;f.back=S.push*(f.k==='boss'?.2:1);if(!S.burn)f.burnT=0}if(S.stun&&!(f.held>0)){f.stun=S.stun*(f.k==='boss'?.3:1);f.held=f.stun+1}};
+        const strike=(f,S,d=S.dmg,pierce=!!S.pierce)=>{const heals=FOES[f.k].heal;hit(f,S.hunt&&heals?d*S.hunt:d,pierce);if(S.tox){f.tox=Math.max(f.toxT>0?f.tox:0,S.tox);f.toxT=4}if(S.hush&&heals){f.hush=Math.max(f.hush||0,S.hush);if(S.spell)f.iced=f.hush}if(S.slow&&!(S.spell&&heals))f.slow=Math.max(f.slow,S.slow);if(S.burn){f.burn=Math.max(f.burnT>0?f.burn:0,S.burn);f.burnT=3}if(S.push&&f.wet<=0){f.wet=1.4;f.back=S.push*(f.k==='boss'?.2:1);if(!S.burn)f.burnT=0}if(S.stun&&!(f.held>0)){f.stun=S.stun*(f.k==='boss'?.3:1);f.held=f.stun+1}};
         for(const s of spots){if(s.tw==null)continue;const S=spec(s);if(s.out>0){s.out-=dt;continue}if(S.mine)continue;s.cd-=dt;if(s.cd>0)continue;
           const near=foes.filter(f=>!f.dead&&!f.hid&&Math.hypot(f.x-s.x,f.y-s.y)<=S.range).map(f=>[TAC[s.tac||0].by(f,s),f]).sort((a,b)=>b[0]-a[0]||b[1].d-a[1].d).slice(0,S.shots).map(q=>q[1]);
           if(!near.length)continue;s.cd=S.rate;s.ang=Math.atan2(near[0].y-s.y,near[0].x-s.x);
@@ -246,7 +246,7 @@ A.register({
             ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(f.x-3,f.y-r*.6,2,0,7);ctx.arc(f.x+3,f.y-r*.6,2,0,7);ctx.fill();if(f.k==='boss'){ctx.fillStyle='#ffd34a';ctx.beginPath();ctx.moveTo(f.x-9,f.y-r*.6);ctx.lineTo(f.x-6,f.y-r-8);ctx.lineTo(f.x,f.y-r*.8);ctx.lineTo(f.x+6,f.y-r-8);ctx.lineTo(f.x+9,f.y-r*.6);ctx.fill()}}
           if(f.burnT>0)for(const q of[-5,1,6]){const h=7+Math.sin(tt*16+q)*3;ctx.fillStyle=q===1?'#ffd34a':'#ff6a2a';ctx.beginPath();ctx.moveTo(f.x+q-3,f.y-r*.4);ctx.quadraticCurveTo(f.x+q-3,f.y-r*.4-h*.6,f.x+q,f.y-r*.4-h);ctx.quadraticCurveTo(f.x+q+3,f.y-r*.4-h*.6,f.x+q+3,f.y-r*.4);ctx.fill()}
           if(f.toxT>0)for(let q=0;q<3;q++){const k=(tt*1.2+q/3)%1;ctx.globalAlpha=1-k;ctx.fillStyle='#8be04a';ctx.beginPath();ctx.arc(f.x-6+q*6,f.y-r*.3-k*14,2.6,0,7);ctx.fill();ctx.globalAlpha=1}
-          if(f.hush>0){ctx.textAlign='center';ctx.font='12px sans-serif';ctx.fillText('🔇',f.x+r+4,f.y-r-2)}
+          if(f.hush>0){ctx.textAlign='center';ctx.font='12px sans-serif';ctx.fillText(f.iced>0?'❄️':'🔇',f.x+r+4,f.y-r-2);if(f.iced>0){ctx.strokeStyle='#bfefff';ctx.lineWidth=2;ctx.setLineDash([4,5]);ctx.beginPath();ctx.arc(f.x,f.y,17,0,7);ctx.stroke();ctx.setLineDash([])}}
           if(f.hp<f.max){ctx.fillStyle='#0e2f3a88';ctx.fillRect(f.x-12,f.y-r-10,24,4);ctx.fillStyle='#7ee08a';ctx.fillRect(f.x-12,f.y-r-10,24*f.hp/f.max,4)}}
         strip(MAP.cover,(p,d)=>{const n=Math.round(d/14);if(n%2)return;for(let i=0;i<5;i++){const a=i*1.257+n+Math.sin(tt+n)*.06;ctx.fillStyle=i%2?'#2f7f3fdd':'#3f9a4fdd';ctx.beginPath();ctx.ellipse(p.x+Math.cos(a)*11,p.y+Math.sin(a)*11-4,15,6,a,0,7);ctx.fill()}});
         for(const sh of shots){ctx.fillStyle=['#2e3a44','#bfe9ff','#8a6a3a','#5fb4ff','#ff8a2a'][sh.tw]||TW[sh.tw].col;ctx.beginPath();ctx.arc(sh.x,sh.y,TW[sh.tw].of?6.5:sh.tw>=2?5:3.5,0,7);ctx.fill()}
