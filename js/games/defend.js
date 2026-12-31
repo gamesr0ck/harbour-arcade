@@ -66,7 +66,13 @@ const MIX=[
   {id:'pumpkin',name:'Pumpkin',icon:'🎃',of:['ghost','bubble'],col:'#e07a1a',range:118,rate:1.1,dmg:6,splash:34,stun:.8,pierce:1,sees:1,desc:'Scares a group so much that they stop'},
   {id:'space',name:'Space dragon',icon:'🐲',of:['dragon','rocket'],col:'#5a3ac8',range:155,rate:1.2,dmg:10,line:1,burn:7,pierce:1,desc:'Star fire through a whole line, from very far'}];
 for(const m of MIX)m.cost=m.of.reduce((n,id)=>n+BASE.find(t=>t.id===id).cost,0);// only for upgrade prices: you can't buy these
-const TW=[...BASE,...MIX],mixOf=(a,b)=>TW.findIndex(t=>t.of&&a!==b&&t.of.includes(TW[a].id)&&t.of.includes(TW[b].id));
+const TW=[...BASE,...MIX],BONUS=1.2;
+// Merging again: two merged towers make a double, two doubles a triple, and so on. Such a tower has the weapons (arms) of everything in it, and each does BONUS times more damage for every extra merge.
+// They are made when they are needed and get the numbers -2, -3, ... K finds any tower by its number, tier says how many times it was merged.
+const COMBO=[],TIERS=['','Merged','Double merged','Triple merged'],K=i=>i<-1?COMBO[-i-2]:TW[i],tier=i=>K(i).arms?K(i).tier:K(i).of?1:0;
+function combo(a,b){const arms=[...(K(a).arms||[a]),...(K(b).arms||[b])].sort((p,q)=>p-q),id=arms.join();let n=COMBO.findIndex(c=>c.id===id);
+  if(n<0){const L=arms.map(i=>TW[i]),t=tier(a)+1;n=COMBO.push({id,arms,tier:t,name:TIERS[t]||t+' times merged',icon:L[0].icon,icons:[...new Set(L.map(q=>q.icon))].slice(0,4).join(''),col:L[0].col,cost:L.reduce((m,q)=>m+q.cost,0),dmg:1,range:Math.max(...L.map(q=>q.range)),boost:Math.max(0,...L.map(q=>q.boost||0))})-1}return-n-2}
+const mixOf=(a,b)=>{const t=tier(a);return t&&t===tier(b)?combo(a,b):TW.findIndex(t=>t.of&&a!==b&&t.of.includes(K(a).id)&&t.of.includes(K(b).id))};
 // A merged tower gets the level in the middle of the two, rounded up
 const mixLv=(a,b)=>Math.ceil((a+b)/2);
 // The last two shop buttons are not towers
@@ -99,9 +105,13 @@ const stars=i=>((A.S.defMap||[])[i]|0)||(i===0&&A.S.trophies&&A.S.trophies.defen
 let okMap=0;
 A.TROPHIES.push({id:'defmaps',name:'Defender of every harbour',desc:'Beat all '+MAPS.length+' levels in Harbour Defenders',gold:250,test:()=>MAPS.every((m,i)=>stars(i)>0)});
 // A tower on its spot. The base turns silver from level 4, gold from level 7, and level 10 glows and wears a crown.
-function drawTower(ctx,s,tt){const T=TW[s.tw],l=s.lv,x=s.x,y=s.y,R=(a,b,w,h,c,r=2)=>{ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(a,b,w,h,r);ctx.fill()},C=(a,b,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(a,b,r,0,7);ctx.fill()};
+function drawTower(ctx,s,tt){const T=K(s.tw),l=s.lv,x=s.x,y=s.y,R=(a,b,w,h,c,r=2)=>{ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(a,b,w,h,r);ctx.fill()},C=(a,b,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(a,b,r,0,7);ctx.fill()};
   if(l>=MAXLV)C(x,y-3,21+Math.sin(tt*5)*2,'#ffe48a66');R(x-14,y-10,28,21,l>=7?'#d9a520':l>=4?'#aab7c2':'#6b5a4a',5);R(x-14,y-10,28,4,'#ffffff44',4);
-  if(T.of){const [p,q]=T.of.map(id=>BASE.find(t=>t.id===id).col),L=13+l*.5,w=7+l*.3;ctx.save();ctx.translate(x,y-4);ctx.rotate(s.ang);R(0,-w/2,L,w,'#2e3a44');R(L-3,-w/2-1.5,4,w+3,T.col);ctx.restore();
+  if(T.arms){const L=14+l*.5,h=13+l*.2,n=T.arms.length;ctx.save();ctx.translate(x,y-4);ctx.rotate(s.ang);for(const q of[-6,6]){R(0,q-3,L,6,'#2e3a44');R(L-3,q-4,4,8,'#ffd34a')}ctx.restore();
+    C(x,y-4,h+2,'#ffd34a');T.arms.forEach((a,i)=>{ctx.fillStyle=TW[a].col;ctx.beginPath();ctx.moveTo(x,y-4);ctx.arc(x,y-4,h,Math.PI*2*i/n,Math.PI*2*(i+1)/n);ctx.fill()});C(x,y-4,h-3.5,'#fffdf4');
+    const I=[...new Set(T.arms)].slice(0,4);ctx.textAlign='center';ctx.font=(I.length>2?8:I.length>1?10:14)+'px sans-serif';I.forEach((a,i)=>ctx.fillText(TW[a].icon,x+(I.length<2?0:i%2?5:-5),y-4+(I.length>2?(i<2?-1:8):I.length>1?3.5:5)));
+    for(let i=0;i<T.tier;i++){const a=tt*2+Math.PI*2*i/T.tier;C(x+Math.cos(a)*(h+5),y-4+Math.sin(a)*(h+5),2.4,'#fff6c0')}}
+  else if(T.of){const [p,q]=T.of.map(id=>BASE.find(t=>t.id===id).col),L=13+l*.5,w=7+l*.3;ctx.save();ctx.translate(x,y-4);ctx.rotate(s.ang);R(0,-w/2,L,w,'#2e3a44');R(L-3,-w/2-1.5,4,w+3,T.col);ctx.restore();
     const h=11+l*.2;C(x,y-4,h+1.5,'#fff');for(const [a,b,c] of[[.5,1.5,p],[1.5,2.5,q]]){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y-4,h,Math.PI*a,Math.PI*b);ctx.fill()}C(x,y-4,h-3,T.col);ctx.textAlign='center';ctx.font='13px sans-serif';ctx.fillText(T.icon,x,y+.8)}
   else if(T.id==='mine'){R(x-10,y-12,20,19,'#4a3a2e',8);R(x-12,y-14,24,4,'#8a5a34');for(const [a,b] of[[-5,3],[3,4],[-1,-1]])C(x+a,y+b,3.4,Math.sin(tt*4+a)>.6?'#fff6c0':'#ffcf3a')}
   else if(T.shop){const L=13+l*.5,w=7+l*.3,h=11+l*.2;ctx.save();ctx.translate(x,y-4);ctx.rotate(s.ang);R(0,-w/2,L,w,'#2e3a44');R(L-3,-w/2-1.5,4,w+3,'#ffd34a');ctx.restore();C(x,y-4,h+1.5,'#ffd34a');C(x,y-4,h-1,T.col);ctx.textAlign='center';ctx.font='14px sans-serif';ctx.fillText(T.icon,x,y+1)}
@@ -123,9 +133,11 @@ function drawTower(ctx,s,tt){const T=TW[s.tw],l=s.lv,x=s.x,y=s.y,R=(a,b,w,h,c,r=
   if(l>=MAXLV){ctx.fillStyle='#ffd34a';ctx.beginPath();ctx.moveTo(x-7,y-15);ctx.lineTo(x-8,y-24);ctx.lineTo(x-3,y-19);ctx.lineTo(x,y-26);ctx.lineTo(x+3,y-19);ctx.lineTo(x+8,y-24);ctx.lineTo(x+7,y-15);ctx.fill()}
   R(x-9,y+8,18,13,'#0e2f3a',5);ctx.fillStyle='#ffd34a';ctx.textAlign='center';ctx.font='800 12px Nunito,sans-serif';ctx.fillText(String(l),x,y+18.5)}
 // Levels 1 to 3 climb fast; from level 4 speed and range grow gently while the damage keeps climbing
-const towerSpec=(s,night)=>{const T=TW[s.tw],l=s.lv-1,x=Math.max(0,s.lv-3),dm=1+.6*l;return{range:T.range*(night&&!s.lamp?.82:1)*(1+.15*Math.min(l,2)+.05*x),rate:T.rate*(1-.15*Math.min(l,2))*Math.pow(.94,x),dmg:T.dmg*dm,slow:T.slow&&T.slow+.15*x,splash:T.splash&&T.splash*(1+.05*l),
+const towerSpec=(s,night)=>{const T=K(s.tw),l=s.lv-1,x=Math.max(0,s.lv-3),dm=(1+.6*l)*(s.bonus||1);return{range:T.range*(night&&!s.lamp?.82:1)*(1+.15*Math.min(l,2)+.05*x),rate:T.rate*(1-.15*Math.min(l,2))*Math.pow(.94,x),dmg:T.dmg*dm,slow:T.slow&&T.slow+.15*x,splash:T.splash&&T.splash*(1+.05*l),
   push:T.push&&T.push+4*l,burn:T.burn&&T.burn*dm,chain:T.chain&&T.chain+Math.floor(l/2),beam:T.beam,tox:T.tox&&T.tox*dm,hunt:T.hunt,pulse:T.pulse,line:T.line,trap:T.trap&&T.trap+Math.floor(l/3),loot:T.loot&&T.loot+.05*l,boost:T.boost&&T.boost+.03*l,pierce:T.pierce,spell:T.spell,sticky:T.sticky,lucky:T.lucky,sees:T.sees,hush:T.hush&&T.hush+.1*x,stun:T.stun&&T.stun+.05*x,mine:T.mine&&Math.round(T.mine*(1+.7*l)),shots:s.lv>=MAXLV?2:1}};
-const upCost=s=>Math.round(TW[s.tw].cost*(s.lv<3?.8+.4*s.lv:1.25+.25*s.lv));
+// One weapon of a tower that was merged more than once
+const armSpec=(s,tw,night)=>towerSpec({tw,lv:s.lv,lamp:s.lamp,bonus:Math.pow(BONUS,Math.max(0,tier(s.tw)-1))},night);
+const upCost=s=>Math.round(K(s.tw).cost*(s.lv<3?.8+.4*s.lv:1.25+.25*s.lv));
 // Normal, Easy, Hard: [enemy health, extra health for every wave]
 const DIFF=[[1.03,.18],[.75,.16],[1.08,.18]];
 const START=110,SHORT=12,LONG=25,leak=k=>FOES[k].leak||1;
@@ -134,11 +146,11 @@ function waveKinds(wave,last){const q=[],n=6+wave*2;for(let i=0;i<n;i++){let k='
   if(wave%6===0||last)q.push('boss');if(wave>12){for(let i=0;i<wave-12;i++)q.push(['lob','hermit','gull','crab','jelly'][i%5]);if(wave%10===0)q.push('boss')}return q}
 const firstWave=k=>{for(let w=1;w<=LONG;w++)if(waveKinds(w).includes(k))return w};
 // The numbers for the stat book (js/books.js)
-A.STATS.defend={FOES,TW,BASE,MIX,mixLv,TAC,MAPS,MAXLV,spec:towerSpec,upCost,START,SHORT,leak,firstWave,draw:drawTower,owned,hpAt:(k,w)=>FOES[k].hp*DIFF[0][0]*MAPS[0].hp*(1+w*DIFF[0][1])};
+A.STATS.defend={FOES,TW,BASE,MIX,mixLv,BONUS,TAC,MAPS,MAXLV,spec:towerSpec,upCost,START,SHORT,leak,firstWave,draw:drawTower,owned,hpAt:(k,w)=>FOES[k].hp*DIFF[0][0]*MAPS[0].hp*(1+w*DIFF[0][1])};
 A.register({
   id:'defend',name:'Harbour Defenders',tag:'Build towers to stop the crab army!',
   blurb:'Crabs, hermit crabs and gulls march along the beach to the lighthouse. Build cannons, ice towers, water, fire, lightning and more on the build spots, and upgrade them all the way to level 10 with the gold you win. Survive every wave and beat the Crab Emperor!',
-  how:['Beat a level to open the next one. There are 8, each with its own road and a surprise. Keep 6 hearts for 2 stars, 9 for 3 stars','◀ ▶ pick a build spot (or tap it)','▲ ▼ pick what to buy (or tap it)','Build (Space) builds or upgrades the tower, up to level 10','The start card lets you choose the cannons, the highest level and the enemies','At level 10 a tower shoots two enemies at once','Upgrade a tower to unlock tactics, like shooting the enemy with the most HP. Pick the tower and press the Tactic button above the shop (or ▼ past the last thing in the shop, then Build)','Merge two different towers into a new one, like Water + Fire = Rock. Pick a tower, press Merge above the shop, then pick what to merge it with. Merging frees a build spot','Special cannons: an Arrow goes through a whole line, a Trap waits on the road, a Bubble holds an enemy, a Magnet gets you more gold, a Radio makes the towers near it shoot faster, and a Rocket reaches very far','You can buy special cannons, like the Dragon, in the Cannons tab of the Shop','Speed (X), or the button at the top right, makes everything go 2 or 3 times as fast','Lobster armour halves shots, but fire and lightning go through it. Pop jellyfish first: they heal the others','To beat healers, build a Poison tower (poisoned enemies can not be healed), a Harpoon (aims at healers) or a Horn (healers near it stop healing)','Each enemy that reaches the lighthouse costs a heart'],
+  how:['Beat a level to open the next one. There are 8, each with its own road and a surprise. Keep 6 hearts for 2 stars, 9 for 3 stars','◀ ▶ pick a build spot (or tap it)','▲ ▼ pick what to buy (or tap it)','Build (Space) builds or upgrades the tower, up to level 10','The start card lets you choose the cannons, the highest level and the enemies','At level 10 a tower shoots two enemies at once','Upgrade a tower to unlock tactics, like shooting the enemy with the most HP. Pick the tower and press the Tactic button above the shop (or ▼ past the last thing in the shop, then Build)','Merge two different towers into a new one, like Water + Fire = Rock. Pick a tower, press Merge above the shop, then pick what to merge it with. Merging frees a build spot','Merge again! Two merged towers make a double, two doubles make a triple, and so on. The new tower has all the weapons of both, and they get stronger','Special cannons: an Arrow goes through a whole line, a Trap waits on the road, a Bubble holds an enemy, a Magnet gets you more gold, a Radio makes the towers near it shoot faster, and a Rocket reaches very far','You can buy special cannons, like the Dragon, in the Cannons tab of the Shop','Speed (X), or the button at the top right, makes everything go 2 or 3 times as fast','Lobster armour halves shots, but fire and lightning go through it. Pop jellyfish first: they heal the others','To beat healers, build a Poison tower (poisoned enemies can not be healed), a Harpoon (aims at healers) or a Horn (healers near it stop healing)','Each enemy that reaches the lighthouse costs a heart'],
   pad:['left','right','up','down','jump','pet'],jumpLabel:'Build',petLabel:'Speed',topdown:true,grid:true,fmt:s=>'wave '+s,
   opts:[{key:'defMap',
       // Read each time the start card is drawn. Tapping a locked level puts the choice back and says how to open it.
@@ -159,42 +171,44 @@ A.register({
     // The shop bar: two rows, or three lower ones when there is a lot to buy. PR: row height of the Tactic and Merge panels, always two rows.
     const COLS=LIST.length>21?8:LIST.length>10?7:5,ROWS=Math.max(2,Math.ceil(LIST.length/COLS)),ROW=ROWS>2?31:34,BAR=ROW*ROWS+8,PR=ROW*ROWS/2,po=(PR-34)/2;
     const XY=([x,y])=>{const t=50,b=env.viewH-BAR-44;return[W*x,t+(b-t)*y]};
-    let spots=MAP.spots.map((q,i)=>{const [x,y]=XY(q);return{x,y,tw:null,lv:0,cd:0,ang:0,out:0,lamp:!!MAP.lit&&MAP.lit.includes(i)}});
+    let spots=MAP.spots.map((q,i)=>{const [x,y]=XY(q);return{x,y,tw:null,lv:0,cds:[],ang:0,out:0,lamp:!!MAP.lit&&MAP.lit.includes(i)}});
     let lanes=[],builtFor=0;function build(){builtFor=env.viewH;lanes=MAP.roads.map(R=>{const path=R.map(XY),seg=[];let L=0;for(let i=0;i<path.length-1;i++){const [ax,ay]=path[i],[bx,by]=path[i+1],l=Math.hypot(bx-ax,by-ay);seg.push({ax,ay,bx,by,l,L});L+=l}return{path,seg,total:L}});MAP.spots.forEach((q,i)=>{const [x,y]=XY(q);spots[i].x=x;spots[i].y=y})}build();
     const at=(ln,d)=>{const seg=lanes[ln].seg;for(const s of seg)if(d<=s.L+s.l){const k=(d-s.L)/s.l;return{x:s.ax+(s.bx-s.ax)*k,y:s.ay+(s.by-s.ay)*k}}const s=seg[seg.length-1];return{x:s.bx,y:s.by}};
     const zone=(Z,f)=>!!Z&&Z.some(([a,b])=>f.d>a*lanes[f.ln].total&&f.d<b*lanes[f.ln].total);
     const TOP=TOPS[A.opt('defTop')]||MAXLV,FOE=Object.fromEntries(KINDS.map((k,i)=>[k,A.optOn('defFoe',i)]));
     // Picking Tactic opens a panel over the shop. It is one stop after the last shop button for ▲ ▼. With a low top level, everything unlocks by then.
-    const TACON=A.optOn('defExtra',2),MIXON=A.optOn('defExtra',3),STOPS=[...LIST,...(TACON?[TACT]:[]),...(MIXON?[MERGE]:[])],tacLv=(i,s)=>s&&TW[s.tw].hunt&&i===HEALTAC?1:Math.min(TAC[i].lv,TOP),firstTac=k=>TW[k].hunt?HEALTAC:0;let panel=false,tsel=0,mix=null;// mix: open Merge panel {list: recipes of the picked tower, i: picked recipe, to: spot of the partner or -1}
+    const TACON=A.optOn('defExtra',2),MIXON=A.optOn('defExtra',3),STOPS=[...LIST,...(TACON?[TACT]:[]),...(MIXON?[MERGE]:[])],tacLv=(i,s)=>s&&K(s.tw).hunt&&i===HEALTAC?1:Math.min(TAC[i].lv,TOP),firstTac=k=>K(k).hunt?HEALTAC:0;let panel=false,tsel=0,mix=null;// mix: open Merge panel {list: recipes of the picked tower, i: picked recipe, to: spot of the partner or -1}
     const off=KINDS.filter(k=>!FOE[k]).length,pay=1-off*.15;// fewer kinds of enemies pay a little less
     const mode=A.opt('defMode'),endless=mode===1,WAVES=mode===2?LONG:SHORT;let nextLane=0,restT=14,gold=START+(MAP.gold||0),bought=0,tower=LIST[0],zaps=[],waves=[],traps=[],lives=10,wave=0,queue=[],spawnT=0,foes=[],shots=[],parts=[],pops=[],sel=0,pick=LIST[0],pre=1,done=false,between=2.5,t=0,kills=0;
     function startWave(){wave++;queue=waveKinds(wave,!endless&&wave===WAVES);queue=queue.filter(k=>k!=='boss'||FOE.boss).map(k=>FOE[k]===false?'crab':k);spawnT=.5;
-      for(const s of spots)if(s.tw!=null&&TW[s.tw].mine){const n=spec(s).mine;gold+=n;pops.push({x:s.x,y:s.y-20,t:0,txt:'+'+n+' gold'});A.sfx('coin')}pops.push({x:W/2,y:env.viewH*.35,t:0,txt:wave===WAVES?'Final wave!':wave===1?MAP.name:'Wave '+wave})}
+      for(const s of spots)if(s.tw!=null&&K(s.tw).mine){const n=spec(s).mine;gold+=n;pops.push({x:s.x,y:s.y-20,t:0,txt:'+'+n+' gold'});A.sfx('coin')}pops.push({x:W/2,y:env.viewH*.35,t:0,txt:wave===WAVES?'Final wave!':wave===1?MAP.name:'Wave '+wave})}
     const spec=s=>towerSpec(s,MAP.night);
     const heartCost=()=>50+bought*30,worth=s=>Math.round((s.paid||0)*.6);// paid: all the gold that went into a tower
     const no=(s,txt)=>{pops.push({x:A.clamp(s.x,80,W-80),y:s.y-20,t:0,txt});A.sfx('hit')};
     // Hearts and Sell are used once, then the shop goes back to the last tower, so the next press can't sell something by accident
-    const aims=T=>!!T.dmg&&!T.trap,canTac=s=>TACON&&s.tw!=null&&aims(TW[s.tw]);
+    const aims=T=>!!T.dmg&&!T.trap,canTac=s=>TACON&&s.tw!=null&&aims(K(s.tw));
     function openTac(){const s=spots[sel];if(!canTac(s)){no(s,s.tw==null?'Build a tower first':'This one does not aim');return}mix=null;panel=true;tsel=s.tac||0;A.sfx('click')}
     function setTac(i){const s=spots[sel];if(!TAC[i])return;tsel=i;if(s.lv<tacLv(i,s)){no(s,'Unlocks at level '+tacLv(i,s));return}s.tac=i;panel=false;if(pick===TACT)pick=tower;A.sfx('buy');pops.push({x:A.clamp(s.x,80,W-80),y:s.y-24,t:0,txt:TAC[i].name})}
     // Merging: the picked tower goes to its partner's spot, and both become one new tower
-    const canMix=s=>MIXON&&s.tw!=null&&!TW[s.tw].mine&&!TW[s.tw].of;
+    const canMix=s=>MIXON&&s.tw!=null&&!K(s.tw).mine;
     const partners=k=>spots.map((q,i)=>i).filter(i=>i!==sel&&spots[i].tw!=null&&mixOf(spots[sel].tw,spots[i].tw)===k);
     const best=k=>partners(k).sort((a,b)=>spots[b].lv-spots[a].lv)[0]??-1;
+    // The tower that recipe k still needs: the one on the best partner spot, or the other half of the recipe
+    const other=k=>{const a=K(spots[sel].tw),q=spots[best(k)];return q?K(q.tw):K(k).arms?a:TW.find(t=>K(k).of.includes(t.id)&&t.id!==a.id)};
     const mixTo=i=>{mix.i=i;mix.to=best(mix.list[i])};
-    function openMix(){const s=spots[sel];if(!canMix(s)){no(s,s.tw==null?'Build a tower first':TW[s.tw].of?'Already merged':'Mines can not merge');return}
-      panel=false;mix={list:TW.map((T,i)=>i).filter(i=>TW[i].of&&TW[i].of.includes(TW[s.tw].id)&&TW[i].of.every(id=>id===TW[s.tw].id||LIST.some(k=>TW[k].id===id)||spots.some(q=>q.tw!=null&&TW[q.tw].id===id))),i:0,to:-1};if(!mix.list.length){mix=null;no(s,'Nothing to merge with');return}mixTo(Math.max(0,mix.list.findIndex(k=>best(k)>=0)));A.sfx('click')}
-    function doMix(){const a=spots[sel],k=mix.list[mix.i],b=spots[mix.to],T=TW[k];
-      if(!b||b.tw==null||mixOf(a.tw,b.tw)!==k){mix.to=best(k);if(mix.to<0)no(a,'Build a '+TW.find(t=>T.of.includes(t.id)&&t.id!==TW[a.tw].id).name+' tower first'),mix=null,pick=tower;return}
-      const lv=Math.min(TOP,mixLv(a.lv,b.lv));Object.assign(b,{tw:k,lv,cd:0,out:Math.max(a.out,b.out),paid:a.paid+b.paid,tac:b.tac&&lv>=tacLv(b.tac,{tw:k})?b.tac:firstTac(k)});Object.assign(a,{tw:null,lv:0,tac:0,paid:0,out:0});
-      A.puff(parts,a.x,a.y,14,'#fff',130);A.puff(parts,b.x,b.y,26,T.col,170);A.sfx('record');pops.push({x:A.clamp(b.x,110,W-110),y:b.y-26,t:-.6,txt:`${T.name}, level ${lv}!`});goSpot(mix.to);pick=tower}
+    function openMix(){const s=spots[sel];if(!canMix(s)){no(s,s.tw==null?'Build a tower first':'Mines can not merge');return}
+      panel=false;const lv=tier(s.tw);mix={list:lv?[...new Set(spots.filter(q=>q!==s&&q.tw!=null&&tier(q.tw)===lv).map(q=>mixOf(s.tw,q.tw)))].slice(0,6):TW.map((T,i)=>i).filter(i=>TW[i].of&&TW[i].of.includes(K(s.tw).id)&&TW[i].of.every(id=>id===K(s.tw).id||LIST.some(k=>TW[k]&&TW[k].id===id)||spots.some(q=>q.tw!=null&&K(q.tw).id===id))),i:0,to:-1};if(!mix.list.length){mix=null;no(s,lv?'You need another '+TIERS[Math.min(3,lv)].toLowerCase()+' one':'Nothing to merge with');return}mixTo(Math.max(0,mix.list.findIndex(k=>best(k)>=0)));A.sfx('click')}
+    function doMix(){const a=spots[sel],k=mix.list[mix.i],b=spots[mix.to],T=K(k);
+      if(!b||b.tw==null||mixOf(a.tw,b.tw)!==k){mix.to=best(k);if(mix.to<0)no(a,'Build a '+other(k).name+' tower first'),mix=null,pick=tower;return}
+      const lv=Math.min(TOP,mixLv(a.lv,b.lv));Object.assign(b,{tw:k,lv,cds:[],out:Math.max(a.out,b.out),paid:a.paid+b.paid,tac:b.tac&&lv>=tacLv(b.tac,{tw:k})?b.tac:firstTac(k)});Object.assign(a,{tw:null,lv:0,tac:0,paid:0,out:0});
+      A.puff(parts,a.x,a.y,14,'#fff',130);A.puff(parts,b.x,b.y,26,T.col,170);A.sfx('record');pops.push({x:A.clamp(b.x,T.arms?145:110,W-(T.arms?145:110)),y:b.y-26,t:-.6,txt:`${T.name}, level ${lv}!`});goSpot(mix.to);pick=tower}
     // Moving to another spot closes the panel, so the next Build goes to the shop again
     const goSpot=i=>{sel=i;panel=false;mix=null;if(pick===TACT||pick===MERGE)pick=tower};
     function act(){const s=spots[sel];
       if(mix){doMix();return}if(pick===MERGE){openMix();return}if(panel){setTac(tsel);return}if(pick===TACT){openTac();return}
       if(pick===HEART){const c=heartCost();if(lives>=MAXHEARTS){no(s,'Hearts are full');return}if(gold<c){no(s,'Need '+c+' gold');return}gold-=c;bought++;lives++;pick=tower;A.sfx('buy');pops.push({x:W/2,y:env.viewH*.4,t:0,txt:'+1 heart'});return}
       if(pick===SELL){if(s.tw==null){no(s,'Nothing to sell');return}const c=worth(s);gold+=c;A.puff(parts,s.x,s.y,12,'#ffd34a',110);pops.push({x:s.x,y:s.y-20,t:0,txt:'+'+c+' gold'});s.tw=null;s.lv=0;s.tac=0;s.paid=0;pick=tower;A.sfx('coin');return}
-      if(s.tw==null){const T=TW[pick];if(gold<T.cost){pops.push({x:s.x,y:s.y-20,t:0,txt:'Need '+T.cost+' gold'});return}gold-=T.cost;s.paid=T.cost;s.tw=pick;s.lv=1;s.tac=firstTac(pick);s.cd=0;A.sfx('buy');A.puff(parts,s.x,s.y,10,T.col,100)}
+      if(s.tw==null){const T=TW[pick];if(gold<T.cost){pops.push({x:s.x,y:s.y-20,t:0,txt:'Need '+T.cost+' gold'});return}gold-=T.cost;s.paid=T.cost;s.tw=pick;s.lv=1;s.tac=firstTac(pick);s.cds=[];A.sfx('buy');A.puff(parts,s.x,s.y,10,T.col,100)}
       else if(s.lv<TOP){const c=upCost(s);if(gold<c){pops.push({x:s.x,y:s.y-20,t:0,txt:'Need '+c+' gold'});return}gold-=c;s.paid+=c;s.lv++;A.sfx('level');A.puff(parts,s.x,s.y,12,'#ffd34a',110);pops.push({x:s.x,y:s.y-24,t:0,txt:'Level '+s.lv+'!'});if(canTac(s)){const n=TAC.filter((q,i)=>tacLv(i,s)===s.lv);if(n.length)pops.push({x:A.clamp(s.x,120,W-120),y:s.y+34,t:-.6,txt:n.length>1?n.length+' new tactics!':'New tactic: '+n[0].name})}}
       else pops.push({x:s.x,y:s.y-20,t:0,txt:'Max level'})}
     function hit(f,d,pierce){if(!pierce&&FOES[f.k].armor)d*=FOES[f.k].armor;f.hp-=d;if(f.hp<=0&&!f.dead){f.dead=1;const g=Math.round(FOES[f.k].gold*(1+(f.loot||0)));gold+=g;if(f.loot)pops.push({x:A.clamp(f.x,40,W-40),y:f.y-14,t:.4,txt:'+'+g});kills++;A.puff(parts,f.x,f.y,8,FOES[f.k].col,100)}}
@@ -206,7 +220,7 @@ A.register({
     const step=k=>choose(STOPS[(STOPS.indexOf(pick)+k+STOPS.length)%STOPS.length]);
     const choose=i=>{pick=i;if(i<HEART)tower=i;A.sfx('click')};
     return{
-      get dbg(){return{TW,BASE,MIX,openMix,doMix,mixTo,get mix(){return mix},set mix(v){mix=v},MAP,MAPS,get lanes(){return lanes},TAC,openTac,setTac,get panel(){return panel},get speed(){return speed},get t(){return t},LIST,TOP,get queue(){return queue},startWave,spec,upCost,worth,WAVES,set lives(v){lives=v},spots,get foes(){return foes},get wave(){return wave},get lives(){return lives},get gold(){return gold},set gold(v){gold=v},get sel(){return sel},set sel(v){sel=v},get pick(){return pick},set pick(v){pick=v},act,get done(){return done}}},
+      get dbg(){return{TW,K,tier,BASE,MIX,openMix,doMix,mixTo,get mix(){return mix},set mix(v){mix=v},MAP,MAPS,get lanes(){return lanes},TAC,openTac,setTac,get panel(){return panel},get speed(){return speed},get t(){return t},LIST,TOP,get queue(){return queue},startWave,spec,upCost,worth,WAVES,set lives(v){lives=v},spots,get foes(){return foes},get wave(){return wave},get lives(){return lives},get gold(){return gold},set gold(v){gold=v},get sel(){return sel},set sel(v){sel=v},get pick(){return pick},set pick(v){pick=v},act,get done(){return done}}},
       // Speed runs whole extra steps instead of longer ones, so shots and enemies behave the same at every speed
       update(dt){if(env.hit('pet')&&!done)faster();const onBtn=q=>q.x>W-72&&q.y<54,n=env.taps.filter(onBtn).length;if(n){const rest=env.taps.filter(q=>!onBtn(q));env.taps.length=0;env.taps.push(...rest);if(!done)faster()}
         for(let i=done?1:speed;i>0;i--)this.tick(dt)},
@@ -222,7 +236,7 @@ A.register({
             if(top){if(hitTac)openTac();else mix=null}
             else if(bar){const i=A.clamp(Math.floor((tp.y-env.viewH+BAR)/PR),0,1)*TCOLS+A.clamp(Math.floor(tp.x/(W/TCOLS)),0,TCOLS-1);if(i>=mix.list.length)continue;if(i===mix.i)doMix();else{mixTo(i);A.sfx('click')}}
             else if(bi===sel)mix=null
-            else if(bi>=0&&spots[bi].tw!=null){const i=mix.list.indexOf(mixOf(spots[sel].tw,spots[bi].tw));if(i<0)no(spots[bi],'These do not merge');else if(bi===mix.to)doMix();else{mix.i=i;mix.to=bi;A.sfx('click')}}
+            else if(bi>=0&&spots[bi].tw!=null){const i=mix.list.indexOf(mixOf(spots[sel].tw,spots[bi].tw));if(i<0)no(spots[bi],tier(spots[sel].tw)!==tier(spots[bi].tw)&&tier(spots[bi].tw)?tier(spots[sel].tw)?'Needs a '+TIERS[Math.min(3,tier(spots[sel].tw))].toLowerCase()+' one':'Merge this one first':'These do not merge');else if(bi===mix.to)doMix();else{mix.i=i;mix.to=bi;A.sfx('click')}}
             else if(bi>=0)goSpot(bi)}
           else if(bi>=0){if(bi!==sel)goSpot(bi);else if(panel)panel=false;else act()}
           else if(tp.x>W-(TACON?TBW+6:3)-MBW-3&&(!TACON||tp.x<=W-TBW-6)&&tp.y>env.viewH-BAR-34&&tp.y<=env.viewH-BAR&&canMix(spots[sel]))openMix()
@@ -242,25 +256,26 @@ A.register({
         // one hit with everything the tower does: damage, slow, fire, water push and stun
         const strike=(f,S,d=S.dmg,pierce=!!S.pierce)=>{const heals=FOES[f.k].heal;if(S.lucky){const n=1+Math.floor(Math.random()*S.lucky);d*=n;if(n===S.lucky)pops.push({x:A.clamp(f.x,60,W-60),y:f.y-16,t:.3,txt:'Lucky '+n+'!'})}if(S.loot)f.loot=Math.max(f.loot||0,S.loot);hit(f,S.hunt&&heals?d*S.hunt:d,pierce);if(S.tox){f.tox=Math.max(f.toxT>0?f.tox:0,S.tox);f.toxT=4}if(S.hush&&heals){f.hush=Math.max(f.hush||0,S.hush);if(S.spell)f.iced=f.hush}if(S.slow&&!(S.spell&&heals)){f.slow=Math.max(f.slow,S.slow);if(S.sticky)f.stick=Math.max(f.stick||0,S.slow)}if(S.burn){f.burn=Math.max(f.burnT>0?f.burn:0,S.burn);f.burnT=3}if(S.push&&f.wet<=0){f.wet=1.4;f.back=S.push*(f.k==='boss'?.2:1);if(!S.burn)f.burnT=0}if(S.stun&&!(S.spell&&heals)&&!(f.held>0)){f.stun=S.stun*(f.k==='boss'?.3:1);f.held=f.stun+1;f.bub=!S.splash&&!S.pulse}};
         // Radios: the towers in reach shoot faster. Only the best one counts.
-        const radios=spots.filter(s=>s.tw!=null&&TW[s.tw].boost&&!(s.out>0)).map(s=>[s,spec(s)]);for(const s of spots)s.fast=radios.reduce((m,[q,S])=>q!==s&&Math.hypot(q.x-s.x,q.y-s.y)<=S.range?Math.max(m,S.boost):m,0);
-        for(const s of spots){if(s.tw==null)continue;const S=spec(s);if(s.out>0){s.out-=dt;continue}if(!S.dmg)continue;s.cd-=dt*(1+(s.fast||0));if(s.cd>0)continue;
+        const radios=spots.filter(s=>s.tw!=null&&K(s.tw).boost&&!(s.out>0)).map(s=>[s,spec(s)]);for(const s of spots)s.fast=radios.reduce((m,[q,S])=>q!==s&&Math.hypot(q.x-s.x,q.y-s.y)<=S.range?Math.max(m,S.boost):m,0);
+        for(const s of spots){if(s.tw==null)continue;if(s.out>0){s.out-=dt;continue}const arms=K(s.tw).arms||[s.tw];
+          for(let n=0;n<arms.length;n++){const w=arms[n],S=armSpec(s,w,MAP.night),tac=s.tac||(arms.length>1?firstTac(w):0);if(!S.dmg)continue;s.cds[n]=(s.cds[n]||0)-dt*(1+(s.fast||0));if(s.cds[n]>0)continue;
           if(S.trap){// a trap on a free piece of road in reach, also under the palm leaves
-            for(let n=S.shots;n>0&&traps.filter(q=>q.s===s).length<S.trap;n--){const P=[];lanes.forEach((l,ln)=>{for(let d=30;d<l.total-20;d+=12){const p=at(ln,d);if(Math.hypot(p.x-s.x,p.y-s.y)<=S.range&&!traps.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<20))P.push(p)}});if(!P.length)break;const p=P[Math.floor(Math.random()*P.length)];traps.push({x:p.x,y:p.y,s,S,tw:s.tw,t:0});s.cd=S.rate}continue}
-          const near=foes.filter(f=>!f.dead&&(!f.hid||S.sees)&&Math.hypot(f.x-s.x,f.y-s.y)<=S.range).map(f=>[TAC[s.tac||0].by(f,s),f]).sort((a,b)=>(S.stun?(a[1].held>0)-(b[1].held>0):0)||b[0]-a[0]||b[1].d-a[1].d).slice(0,S.shots).map(q=>q[1]);
-          if(!near.length)continue;s.cd=S.rate;s.ang=Math.atan2(near[0].y-s.y,near[0].x-s.x);
+            for(let m=S.shots;m>0&&traps.filter(q=>q.s===s&&q.n===n).length<S.trap;m--){const P=[];lanes.forEach((l,ln)=>{for(let d=30;d<l.total-20;d+=12){const p=at(ln,d);if(Math.hypot(p.x-s.x,p.y-s.y)<=S.range&&!traps.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<20))P.push(p)}});if(!P.length)break;const p=P[Math.floor(Math.random()*P.length)];traps.push({x:p.x,y:p.y,s,n,S,tw:w,t:0});s.cds[n]=S.rate}continue}
+          const near=foes.filter(f=>!f.dead&&(!f.hid||S.sees)&&Math.hypot(f.x-s.x,f.y-s.y)<=S.range).map(f=>[TAC[tac].by(f,s),f]).sort((a,b)=>(S.stun?(a[1].held>0)-(b[1].held>0):0)||b[0]-a[0]||b[1].d-a[1].d).slice(0,S.shots).map(q=>q[1]);
+          if(!near.length)continue;s.cds[n]=S.rate;s.ang=Math.atan2(near[0].y-s.y,near[0].x-s.x);
           if(S.pulse){// a sound wave: everyone in reach at once
-            for(const f of foes)if(!f.dead&&!f.hid&&Math.hypot(f.x-s.x,f.y-s.y)<=S.range)strike(f,S);waves.push({x:s.x,y:s.y-4,r:S.range,t:0,c:TW[s.tw].col});continue}
-          if(S.line){for(const f of near){const a=Math.atan2(f.y-s.y,f.x-s.x),c=Math.cos(a),n=Math.sin(a),R=S.range*1.15;for(const g of foes){const x=g.x-s.x,y=g.y-s.y,q=x*c+y*n;if(!g.dead&&!g.hid&&q>0&&q<=R&&Math.abs(y*c-x*n)<=12)strike(g,S)}zaps.push({p:[[s.x+c*14,s.y-4+n*14],[s.x+c*R,s.y-4+n*R]],t:.16,w:2.5,c:TW[s.tw].col})}continue}
-          for(const f of near){if(S.beam&&!S.chain){zaps.push({p:[[s.x,s.y-4],[f.x,f.y]],t:.12,w:2+s.lv*.3,c:TW[s.tw].col});strike(f,S)}
+            for(const f of foes)if(!f.dead&&!f.hid&&Math.hypot(f.x-s.x,f.y-s.y)<=S.range)strike(f,S);waves.push({x:s.x,y:s.y-4,r:S.range,t:0,c:TW[w].col});continue}
+          if(S.line){for(const f of near){const a=Math.atan2(f.y-s.y,f.x-s.x),c=Math.cos(a),z=Math.sin(a),R=S.range*1.15;for(const g of foes){const x=g.x-s.x,y=g.y-s.y,q=x*c+y*z;if(!g.dead&&!g.hid&&q>0&&q<=R&&Math.abs(y*c-x*z)<=12)strike(g,S)}zaps.push({p:[[s.x+c*14,s.y-4+z*14],[s.x+c*R,s.y-4+z*R]],t:.16,w:2.5,c:TW[w].col})}continue}
+          for(const f of near){if(S.beam&&!S.chain){zaps.push({p:[[s.x,s.y-4],[f.x,f.y]],t:.12,w:2+s.lv*.3,c:TW[w].col});strike(f,S)}
             else if(S.chain){// lightning: from enemy to enemy, a little weaker each jump
-              const p=[[s.x,s.y-8]],got=new Set();let c=f,d=S.dmg;while(c&&got.size<S.chain){got.add(c);p.push([c.x,c.y]);const at2=c;strike(c,S,d,true);d*=.85;c=null;let bd=62;for(const g of foes){if(g.dead||got.has(g))continue;const q=Math.hypot(g.x-at2.x,g.y-at2.y);if(q<bd){bd=q;c=g}}}zaps.push({p,t:S.beam?.12:.18,zig:!S.beam,w:2.5,c:TW[s.tw].of?TW[s.tw].col:'#fff27a'})}
-            else shots.push({x:s.x,y:s.y,tg:f,tw:s.tw,S,t:0})}}
+              const p=[[s.x,s.y-8]],got=new Set();let c=f,d=S.dmg;while(c&&got.size<S.chain){got.add(c);p.push([c.x,c.y]);const at2=c;strike(c,S,d,true);d*=.85;c=null;let bd=62;for(const g of foes){if(g.dead||got.has(g))continue;const q=Math.hypot(g.x-at2.x,g.y-at2.y);if(q<bd){bd=q;c=g}}}zaps.push({p,t:S.beam?.12:.18,zig:!S.beam,w:2.5,c:TW[w].of?TW[w].col:'#fff27a'})}
+            else shots.push({x:s.x,y:s.y,tg:f,tw:w,S,t:0})}}}
         // ash or a kraken arm stops one tower for 3.5 seconds, from wave 3
-        if(MAP.rest&&wave>=3&&foes.length&&(restT-=dt)<=0){restT=12;const L=spots.filter(s=>s.tw!=null&&!TW[s.tw].mine);if(L.length>1){const s=L[Math.floor(Math.random()*L.length)];s.out=3.5;A.sfx('boom');A.puff(parts,s.x,s.y,14,MAP.rest==='ash'?'#8a7a74':'#8a5fc0',110);pops.push({x:A.clamp(s.x,90,W-90),y:s.y-24,t:0,txt:MAP.rest==='ash'?'Covered in ash!':'Kraken arm!'})}}
-        for(const q of traps){q.t+=dt;if(q.t>.4&&foes.some(f=>!f.dead&&Math.hypot(f.x-q.x,f.y-q.y)<13)){q.gone=1;for(const g of foes)if(!g.dead&&Math.hypot(g.x-q.x,g.y-q.y)<q.S.splash)strike(g,q.S);A.puff(parts,q.x,q.y,12,TW[q.tw].col,130)}}traps=traps.filter(q=>!q.gone);
+        if(MAP.rest&&wave>=3&&foes.length&&(restT-=dt)<=0){restT=12;const L=spots.filter(s=>s.tw!=null&&!K(s.tw).mine);if(L.length>1){const s=L[Math.floor(Math.random()*L.length)];s.out=3.5;A.sfx('boom');A.puff(parts,s.x,s.y,14,MAP.rest==='ash'?'#8a7a74':'#8a5fc0',110);pops.push({x:A.clamp(s.x,90,W-90),y:s.y-24,t:0,txt:MAP.rest==='ash'?'Covered in ash!':'Kraken arm!'})}}
+        for(const q of traps){q.t+=dt;if(q.t>.4&&foes.some(f=>!f.dead&&Math.hypot(f.x-q.x,f.y-q.y)<13)){q.gone=1;for(const g of foes)if(!g.dead&&Math.hypot(g.x-q.x,g.y-q.y)<q.S.splash)strike(g,q.S);A.puff(parts,q.x,q.y,12,K(q.tw).col,130)}}traps=traps.filter(q=>!q.gone);
         waves=waves.filter(q=>(q.t+=dt)<.35);zaps=zaps.filter(z=>(z.t-=dt)>0);
-        for(const sh of shots){const f=sh.tg,dx=f.x-sh.x,dy=f.y-sh.y,d=Math.hypot(dx,dy),v=(TW[sh.tw].id==='cata'||TW[sh.tw].stun?220:TW[sh.tw].hunt?520:360)*dt;
-          if(d<=v||f.dead){sh.gone=1;if(f.dead&&d>v)continue;if(sh.S.splash){for(const g of foes)if(Math.hypot(g.x-f.x,g.y-f.y)<sh.S.splash)strike(g,sh.S)}else strike(f,sh.S);if(sh.S.splash||sh.S.push)A.puff(parts,f.x,f.y,10,TW[sh.tw].col,120)}
+        for(const sh of shots){const f=sh.tg,dx=f.x-sh.x,dy=f.y-sh.y,d=Math.hypot(dx,dy),v=(K(sh.tw).id==='cata'||K(sh.tw).stun?220:K(sh.tw).hunt?520:360)*dt;
+          if(d<=v||f.dead){sh.gone=1;if(f.dead&&d>v)continue;if(sh.S.splash){for(const g of foes)if(Math.hypot(g.x-f.x,g.y-f.y)<sh.S.splash)strike(g,sh.S)}else strike(f,sh.S);if(sh.S.splash||sh.S.push)A.puff(parts,f.x,f.y,10,K(sh.tw).col,120)}
           else{sh.x+=dx/d*v;sh.y+=dy/d*v}}
         shots=shots.filter(s=>!s.gone);foes=foes.filter(f=>!f.dead);
         if(lives<=0){lives=0;end(false)}},
@@ -275,7 +290,7 @@ A.register({
         ctx.strokeStyle=MAP.road[1];ctx.lineWidth=2;ctx.setLineDash([6,8]);for(const l of lanes)road(l.path);ctx.setLineDash([]);
         const L=lanes[0].path[lanes[0].path.length-1];ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.moveTo(L[0]-12,L[1]+14);ctx.lineTo(L[0]+12,L[1]+14);ctx.lineTo(L[0]+7,L[1]-30);ctx.lineTo(L[0]-7,L[1]-30);ctx.fill();ctx.fillStyle='#e0344c';ctx.fillRect(L[0]-10,L[1]-8,20,6);ctx.fillRect(L[0]-8,L[1]-22,16,5);
         ctx.fillStyle='#ffe48a';ctx.beginPath();ctx.arc(L[0],L[1]-34,5+Math.sin(tt*4),0,7);ctx.fill();
-        for(const q of traps){const c=TW[q.tw],k=Math.min(1,q.t*4);ctx.fillStyle='#3a2a20';ctx.beginPath();for(let a=0;a<16;a++){const R=(a%2?6:10)*k;ctx.lineTo(q.x+Math.cos(a*.3927)*R,q.y+Math.sin(a*.3927)*R)}ctx.fill();ctx.fillStyle=c.of?c.col:'#e0344c';ctx.beginPath();ctx.arc(q.x,q.y,4*k,0,7);ctx.fill()}
+        for(const q of traps){const c=K(q.tw),k=Math.min(1,q.t*4);ctx.fillStyle='#3a2a20';ctx.beginPath();for(let a=0;a<16;a++){const R=(a%2?6:10)*k;ctx.lineTo(q.x+Math.cos(a*.3927)*R,q.y+Math.sin(a*.3927)*R)}ctx.fill();ctx.fillStyle=c.of?c.col:'#e0344c';ctx.beginPath();ctx.arc(q.x,q.y,4*k,0,7);ctx.fill()}
         spots.forEach((s,i)=>{const on=i===sel;
           if(on&&s.tw!=null){ctx.strokeStyle='#ffffff88';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(s.x,s.y,spec(s).range,0,7);ctx.stroke()}
           if(on&&s.tw==null){ctx.strokeStyle='#ffffff66';ctx.beginPath();ctx.arc(s.x,s.y,TW[tower].range*(MAP.night&&!s.lamp?.82:1),0,7);ctx.stroke()}
@@ -298,7 +313,7 @@ A.register({
           if(f.hush>0){ctx.textAlign='center';ctx.font='12px sans-serif';ctx.fillText(f.iced>0?'❄️':'🔇',f.x+r+4,f.y-r-2);if(f.iced>0){ctx.strokeStyle='#bfefff';ctx.lineWidth=2;ctx.setLineDash([4,5]);ctx.beginPath();ctx.arc(f.x,f.y,17,0,7);ctx.stroke();ctx.setLineDash([])}}
           if(f.hp<f.max){ctx.fillStyle='#0e2f3a88';ctx.fillRect(f.x-12,f.y-r-10,24,4);ctx.fillStyle='#7ee08a';ctx.fillRect(f.x-12,f.y-r-10,24*f.hp/f.max,4)}}
         strip(MAP.cover,(p,d)=>{const n=Math.round(d/14);if(n%2)return;for(let i=0;i<5;i++){const a=i*1.257+n+Math.sin(tt+n)*.06;ctx.fillStyle=i%2?'#2f7f3fdd':'#3f9a4fdd';ctx.beginPath();ctx.ellipse(p.x+Math.cos(a)*11,p.y+Math.sin(a)*11-4,15,6,a,0,7);ctx.fill()}});
-        for(const sh of shots){ctx.fillStyle=['#2e3a44','#bfe9ff','#8a6a3a','#5fb4ff','#ff8a2a'][sh.tw]||TW[sh.tw].col;ctx.beginPath();ctx.arc(sh.x,sh.y,TW[sh.tw].of?6.5:sh.tw>=2?5:3.5,0,7);ctx.fill()}
+        for(const sh of shots){ctx.fillStyle=['#2e3a44','#bfe9ff','#8a6a3a','#5fb4ff','#ff8a2a'][sh.tw]||K(sh.tw).col;ctx.beginPath();ctx.arc(sh.x,sh.y,K(sh.tw).of?6.5:sh.tw>=2?5:3.5,0,7);ctx.fill()}
         for(const q of waves){ctx.globalAlpha=1-q.t/.35;ctx.strokeStyle=q.c;ctx.lineWidth=4;for(const k of[1,.7]){ctx.beginPath();ctx.arc(q.x,q.y,Math.max(1,q.r*q.t/.35*k),0,7);ctx.stroke()}ctx.globalAlpha=1}
         for(const z of zaps){ctx.lineCap=ctx.lineJoin='round';ctx.globalAlpha=Math.min(1,z.t*10);for(const [w,c] of[[z.w+3,z.c+'66'],[z.w,z.c],[1,'#fff']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();z.p.forEach(([x,y],i)=>{if(!i){ctx.moveTo(x,y);return}const [a,b]=z.p[i-1];if(z.zig)for(let k=1;k<4;k++)ctx.lineTo(a+(x-a)*k/4+Math.sin(k*9+x)*5,b+(y-b)*k/4+Math.cos(k*7+y)*5);ctx.lineTo(x,y)});ctx.stroke()}ctx.globalAlpha=1}
         A.drawParts(ctx,parts);
@@ -308,20 +323,20 @@ A.register({
         // the shop: the towers that are switched on, a heart and Sell
         const by=vh-BAR,s=spots[sel],cw=W/COLS;ctx.fillStyle='#0b2530';ctx.fillRect(0,by-26,W,BAR+26);
         const chip=(x,y,w,h,on)=>{ctx.fillStyle=on?'#ffc93c':'#1f4a5a';ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.fillStyle=on?'#0e2f3a':'#fff'};
-        if(mix){const tw=W/TCOLS;mix.list.forEach((k,i)=>{const T=TW[k],o=TW.find(t=>T.of.includes(t.id)&&t.id!==TW[s.tw].id),x=(i%TCOLS)*tw+2,y=by+(i/TCOLS|0)*PR+2+po,ok=best(k)>=0,on=i===mix.i;ctx.globalAlpha=ok?1:.6;chip(x,y-po,tw-4,PR-4,on);ctx.textAlign='left';ctx.font='17px sans-serif';ctx.fillText(T.icon,x+5,y+21);ctx.font='800 13px Nunito,sans-serif';ctx.fillText(T.name,x+29,y+13,tw-36);if(!on)ctx.fillStyle='#ffd34a';ctx.font='800 11px Nunito,sans-serif';ctx.fillText('+ '+o.name,x+29,y+25,tw-36);ctx.globalAlpha=1})}
+        if(mix){const tw=W/TCOLS;mix.list.forEach((k,i)=>{const T=K(k),o=other(k),x=(i%TCOLS)*tw+2,y=by+(i/TCOLS|0)*PR+2+po,ok=best(k)>=0,on=i===mix.i;ctx.globalAlpha=ok?1:.6;chip(x,y-po,tw-4,PR-4,on);ctx.textAlign='left';ctx.font='17px sans-serif';ctx.fillText(T.arms?o.icon:T.icon,x+5,y+21);ctx.font='800 13px Nunito,sans-serif';ctx.fillText(T.name,x+29,y+13,tw-36);if(!on)ctx.fillStyle='#ffd34a';ctx.font='800 11px Nunito,sans-serif';ctx.fillText('+ '+(o.icons||o.name),x+29,y+25,tw-36);ctx.globalAlpha=1})}
         else if(panel){const tw=W/TCOLS;TAC.forEach((q,i)=>{const x=(i%TCOLS)*tw+2,y=by+(i/TCOLS|0)*PR+2+po,ok=s.lv>=tacLv(i,s),on=(s.tac||0)===i;ctx.globalAlpha=ok?1:.6;chip(x,y-po,tw-4,PR-4,on);ctx.textAlign='left';ctx.font='15px sans-serif';ctx.fillText(ok?q.icon:'🔒',x+7,y+20);ctx.font='800 13px Nunito,sans-serif';ctx.fillText(q.name,x+29,ok?y+20:y+13,tw-36);if(!ok){ctx.fillStyle='#ffd34a';ctx.font='800 11px Nunito,sans-serif';ctx.fillText('Level '+tacLv(i,s),x+29,y+25)}ctx.globalAlpha=1;
           if(tsel===i){ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(x+1,y+1-po,tw-6,PR-6,7);ctx.stroke()}})}
         else LIST.forEach((i,n)=>{const T=SHOP[i],x=(n%COLS)*cw+2,y=by+(n/COLS|0)*ROW+2,on=i===pick,c=i===HEART?heartCost():i===SELL?(s.tw!=null?worth(s):0):T.cost,ok=i===SELL?s.tw!=null:gold>=c;
           chip(x,y,cw-4,ROW-4,on);ctx.fillStyle=on?'#0e2f3a':'#fff';const pc=on?(ok?'#0e2f3a':'#a3261b'):ok?'#ffd34a':'#ff9d9d',cost=i===SELL?(c?'+'+c:'pick one'):String(c);
           if(COLS>5){ctx.textAlign='center';ctx.font='800 10.5px Nunito,sans-serif';ctx.fillText(T.name.replace(' tower',''),x+cw/2-2,y+11,cw-7);ctx.font='12px sans-serif';if(i!==SELL||c){ctx.fillText(T.icon,x+11,y+ROW-8);ctx.fillStyle=pc;ctx.font='800 12px Nunito,sans-serif';ctx.fillText(cost,x+cw/2+7,y+ROW-8,cw-27)}else{ctx.fillStyle=pc;ctx.font='800 10px Nunito,sans-serif';ctx.fillText(cost,x+cw/2-2,y+25,cw-7)}return}
           ctx.textAlign='left';ctx.font='15px sans-serif';ctx.fillText(T.icon,x+3,y+21);ctx.font='800 12px Nunito,sans-serif';ctx.fillText(T.name,x+22,y+13,cw-28);ctx.fillStyle=pc;ctx.fillText(i===SELL?cost:cost+' gold',x+22,y+26,cw-28)});
-        const tacBtn=canTac(s),mixBtn=canMix(s),mixInfo=()=>{const T=TW[mix.list[mix.i]],o=TW.find(t=>T.of.includes(t.id)&&t.id!==TW[s.tw].id),q=spots[mix.to];return`${TW[s.tw].name} + ${o.name} = ${T.name}${q?' level '+Math.min(TOP,mixLv(s.lv,q.lv)):''}. ${q?'Tap again or Build to merge':'Build a '+o.name+' first'}`},info=mix?mixInfo():pick===MERGE?(mixBtn?'Build: choose what to merge with':'Pick a tower that can merge'):panel?`${TAC[tsel].name}: shoots ${TAC[tsel].desc}`:pick===TACT?(tacBtn?'Build: choose a tactic':'Pick a tower to choose its tactic'):pick===HEART?`One more heart for ${heartCost()} gold`:pick===SELL?(s.tw!=null?`Sell this ${TW[s.tw].name} for ${worth(s)} gold`:'Pick a tower to sell'):s.tw==null?`${TW[tower].name}: ${TW[tower].desc}`:s.lv<TOP?`${TW[s.tw].name} level ${s.lv}. Build for level ${s.lv+1}: ${upCost(s)} gold`:`${TW[s.tw].name} level ${s.lv}: the highest there is!`;
+        const tacBtn=canTac(s),mixBtn=canMix(s),mixInfo=()=>{const T=K(mix.list[mix.i]),o=other(mix.list[mix.i]),q=spots[mix.to];return`${K(s.tw).name} + ${o.name} = ${T.name}${q?' level '+Math.min(TOP,mixLv(s.lv,q.lv)):''}. ${q?'Tap again or Build to merge':'Build a '+o.name+' first'}`},info=mix?mixInfo():pick===MERGE?(mixBtn?'Build: choose what to merge with':'Pick a tower that can merge'):panel?`${TAC[tsel].name}: shoots ${TAC[tsel].desc}`:pick===TACT?(tacBtn?'Build: choose a tactic':'Pick a tower to choose its tactic'):pick===HEART?`One more heart for ${heartCost()} gold`:pick===SELL?(s.tw!=null?`Sell this ${K(s.tw).name} for ${worth(s)} gold`:'Pick a tower to sell'):s.tw==null?`${TW[tower].name}: ${TW[tower].desc}`:s.lv<TOP?`${K(s.tw).name}${K(s.tw).icons?' '+K(s.tw).icons:''} level ${s.lv}. Build for level ${s.lv+1}: ${upCost(s)} gold`:`${K(s.tw).name} level ${s.lv}: the highest there is!`;
         // the info line; with buttons next to it, it goes on two lines
         const bw=(tacBtn?TBW+3:0)+(mixBtn?MBW+3:0),iw=W-bw-12;ctx.textAlign='center';ctx.font='800 14px Nunito,sans-serif';ctx.fillStyle='#ffe48a';
         if(ctx.measureText(info).width<=iw)ctx.fillText(info,6+iw/2,by-8);
         else{ctx.font='800 12px Nunito,sans-serif';const ws=info.split(' ');let a='',n=0;while(n<ws.length-1&&ctx.measureText(a+ws[n]).width<ctx.measureText(info).width/2+6)a+=ws[n++]+' ';ctx.fillText(a.trim(),6+iw/2,by-15,iw);ctx.fillText(ws.slice(n).join(' '),6+iw/2,by-3,iw)}
         if(tacBtn){chip(W-TBW-3,by-24,TBW,22,panel||pick===TACT);ctx.font='800 12px Nunito,sans-serif';ctx.fillText(panel?'✕ Close':`${TAC[s.tac||0].icon} ${s.lv>=2||TOP<2||s.tac?TAC[s.tac||0].name:'Tactics'}`,W-TBW/2-3,by-9,TBW-10)}
-        if(mixBtn){const x=W-3-(tacBtn?TBW+3:0)-MBW,rdy=!mix&&spots.some((q,i)=>i!==sel&&q.tw!=null&&mixOf(s.tw,q.tw)>=0);chip(x,by-24,MBW,22,!!mix||pick===MERGE);if(rdy&&pick!==MERGE){ctx.strokeStyle='#7ee08a';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x+1,by-23,MBW-2,20,7);ctx.stroke()}ctx.font='800 12px Nunito,sans-serif';ctx.fillText(mix?'✕ Close':'🧪 Merge',x+MBW/2,by-9,MBW-8)}
+        if(mixBtn){const x=W-3-(tacBtn?TBW+3:0)-MBW,rdy=!mix&&spots.some((q,i)=>i!==sel&&q.tw!=null&&mixOf(s.tw,q.tw)!==-1);chip(x,by-24,MBW,22,!!mix||pick===MERGE);if(rdy&&pick!==MERGE){ctx.strokeStyle='#7ee08a';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x+1,by-23,MBW-2,20,7);ctx.stroke()}ctx.font='800 12px Nunito,sans-serif';ctx.fillText(mix?'✕ Close':'🧪 Merge',x+MBW/2,by-9,MBW-8)}
         ctx.textAlign='center';ctx.font='400 22px "Lilita One",sans-serif';for(const p of pops){ctx.globalAlpha=Math.min(1,1.1-p.t);ctx.lineWidth=4;ctx.strokeStyle='#0e2f3a';ctx.strokeText(p.txt,p.x,p.y-p.t*24);ctx.fillStyle='#ffe48a';ctx.fillText(p.txt,p.x,p.y-p.t*24)}ctx.globalAlpha=1}
     }}
 });
