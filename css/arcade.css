@@ -390,3 +390,10 @@ body{background:radial-gradient(120% 60% at 50% -10%,light-dark(#fff6e0,#1d3d4a)
 .bkhp{height:8px;border-radius:4px;background:var(--chip);margin-bottom:6px;overflow:hidden}.bkhp i{display:block;height:100%;background:#e0344c;border-radius:4px}
 .bklist dl{display:flex;flex-wrap:wrap;gap:6px;margin:0}.bklist dl div{background:var(--panel);border-radius:9px;padding:4px 9px;font-size:14px}.bklist dt{display:inline;color:var(--muted)}.bklist dt::after{content:': '}.bklist dd{display:inline;margin:0;font-weight:800}
 .bookcard .go:disabled{opacity:.6;cursor:default}
+/* special cannons in the shop */
+.canlist{display:grid;gap:10px}
+.canlist article{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:16px;background:#ffffff14}
+.canlist canvas{width:72px;height:72px;border-radius:14px;background:#e8d29a}
+.canlist h3,.canlist p{margin:0 0 3px;text-align:left}
+.canown{color:#1f8a5a}
+@media(max-width:460px){.canlist article{grid-template-columns:60px 1fr}.canlist canvas{width:60px;height:60px}.canlist article>button,.canlist article>b{grid-column:1/-1;text-align:center}}

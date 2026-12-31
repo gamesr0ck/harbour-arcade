@@ -20,7 +20,16 @@ const BASE=[
   {id:'bubble',name:'Bubble',icon:'🫧',cost:65,col:'#5fd0e0',range:88,rate:.95,dmg:1.6,stun:1.3,desc:'Traps an enemy in a bubble'},
   {id:'magnet',name:'Magnet',icon:'🧲',cost:80,col:'#d8402f',range:90,rate:.7,dmg:2.4,loot:.5,desc:'Enemies it hits drop more gold'},
   {id:'radio',name:'Radio',icon:'📻',cost:95,col:'#4f8f86',range:125,rate:1,dmg:0,boost:.25,desc:'Towers near it shoot faster'},
-  {id:'rocket',name:'Rocket',icon:'🚀',cost:130,col:'#c9d3dc',range:150,rate:2.4,dmg:9,splash:46,desc:'Big booms from very far away'}];
+  {id:'rocket',name:'Rocket',icon:'🚀',cost:130,col:'#c9d3dc',range:150,rate:2.4,dmg:9,splash:46,desc:'Big booms from very far away'},
+  // Special cannons: you buy them once in the arcade's Shop (js/cannons.js). shop: that price in arcade gold.
+  // sticky: slows much more than ice does. lucky: every hit does 1 to this many times the damage. sees: also shoots enemies under palm leaves.
+  {id:'honey',name:'Honey',icon:'🍯',shop:150,cost:60,col:'#d98a1a',range:90,rate:1.2,dmg:1.8,splash:34,slow:2.4,sticky:1,desc:'Sticky honey makes a group very slow'},
+  {id:'dice',name:'Dice',icon:'🎲',shop:250,cost:70,col:'#e8505a',range:94,rate:.8,dmg:1.3,lucky:6,desc:'Rolls a dice for every shot, and a 6 hits 6 times as hard'},
+  {id:'tornado',name:'Tornado',icon:'🌪️',shop:400,cost:95,col:'#8fa8b8',range:86,rate:1.7,dmg:3,pulse:1,push:24,desc:'Blows everyone near it back'},
+  {id:'ghost',name:'Ghost',icon:'👻',shop:600,cost:100,col:'#8a78d0',range:125,rate:.8,dmg:5,pierce:1,sees:1,desc:'Shoots through armour and sees enemies under the leaves'},
+  {id:'dragon',name:'Dragon',icon:'🐉',shop:1000,cost:140,col:'#3a9a4a',range:112,rate:1.1,dmg:5.5,line:1,burn:4,pierce:1,desc:'Breathes fire through a whole line'}];
+// S.cannons: the ids of the special cannons this player bought
+const owned=T=>!T.shop||(A.S.cannons||[]).includes(T.id);
 // Two different towers can merge into one of these (of: the two ids). spell: freezes the healing of healers (for hush seconds) and doesn't slow or stop them; everyone else is slowed. stun: seconds an enemy stands still. pierce: goes through armour.
 const MIX=[
   {id:'rock',name:'Rock',icon:'🪨',of:['water','fire'],col:'#8d8378',range:96,rate:1.4,dmg:8,splash:36,stun:.5,desc:'Boulders that stop enemies for a moment'},
@@ -50,7 +59,12 @@ const MIX=[
   {id:'hook',name:'Treasure hook',icon:'🪝',of:['magnet','harpoon'],col:'#c79a2a',range:125,rate:1,dmg:6.4,hunt:2.5,loot:.7,desc:'Goes for healers and takes their gold'},
   {id:'band',name:'Rock band',icon:'🎸',of:['radio','horn'],col:'#b0408a',range:125,rate:1.4,dmg:3.2,pulse:1,hush:3,boost:.3,desc:'Loud music hurts enemies, and towers near it shoot faster'},
   {id:'captain',name:'Captain',icon:'⚓',of:['radio','cannon'],col:'#2f4a7a',range:125,rate:.7,dmg:5.4,boost:.3,desc:'Shoots, and towers near it shoot faster'},
-  {id:'boom',name:'Firework',icon:'🎆',of:['rocket','cannon'],col:'#7a3ac0',range:160,rate:1.7,dmg:11,splash:54,desc:'Giant booms that reach almost everywhere'}];
+  {id:'boom',name:'Firework',icon:'🎆',of:['rocket','cannon'],col:'#7a3ac0',range:160,rate:1.7,dmg:11,splash:54,desc:'Giant booms that reach almost everywhere'},
+  {id:'bee',name:'Bee trap',icon:'🐝',of:['honey','trap'],col:'#e0b020',range:102,rate:1.5,dmg:9,splash:38,trap:4,slow:3,sticky:1,desc:'Sticky traps full of angry bees'},
+  {id:'jackpot',name:'Jackpot',icon:'🎰',of:['dice','magnet'],col:'#c02a5a',range:100,rate:.7,dmg:2,lucky:6,loot:1,desc:'Lucky shots, and enemies drop twice the gold'},
+  {id:'blizzard',name:'Blizzard',icon:'🌬️',of:['tornado','ice'],col:'#6fb8dc',range:96,rate:1.5,dmg:4,pulse:1,push:26,slow:2,desc:'An icy wind that blows everyone back and slows them'},
+  {id:'pumpkin',name:'Pumpkin',icon:'🎃',of:['ghost','bubble'],col:'#e07a1a',range:118,rate:1.1,dmg:6,splash:34,stun:.8,pierce:1,sees:1,desc:'Scares a group so much that they stop'},
+  {id:'space',name:'Space dragon',icon:'🐲',of:['dragon','rocket'],col:'#5a3ac8',range:155,rate:1.2,dmg:10,line:1,burn:7,pierce:1,desc:'Star fire through a whole line, from very far'}];
 for(const m of MIX)m.cost=m.of.reduce((n,id)=>n+BASE.find(t=>t.id===id).cost,0);// only for upgrade prices: you can't buy these
 const TW=[...BASE,...MIX],mixOf=(a,b)=>TW.findIndex(t=>t.of&&a!==b&&t.of.includes(TW[a].id)&&t.of.includes(TW[b].id));
 // A merged tower gets the level in the middle of the two, rounded up
@@ -90,6 +104,7 @@ function drawTower(ctx,s,tt){const T=TW[s.tw],l=s.lv,x=s.x,y=s.y,R=(a,b,w,h,c,r=
   if(T.of){const [p,q]=T.of.map(id=>BASE.find(t=>t.id===id).col),L=13+l*.5,w=7+l*.3;ctx.save();ctx.translate(x,y-4);ctx.rotate(s.ang);R(0,-w/2,L,w,'#2e3a44');R(L-3,-w/2-1.5,4,w+3,T.col);ctx.restore();
     const h=11+l*.2;C(x,y-4,h+1.5,'#fff');for(const [a,b,c] of[[.5,1.5,p],[1.5,2.5,q]]){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y-4,h,Math.PI*a,Math.PI*b);ctx.fill()}C(x,y-4,h-3,T.col);ctx.textAlign='center';ctx.font='13px sans-serif';ctx.fillText(T.icon,x,y+.8)}
   else if(T.id==='mine'){R(x-10,y-12,20,19,'#4a3a2e',8);R(x-12,y-14,24,4,'#8a5a34');for(const [a,b] of[[-5,3],[3,4],[-1,-1]])C(x+a,y+b,3.4,Math.sin(tt*4+a)>.6?'#fff6c0':'#ffcf3a')}
+  else if(T.shop){const L=13+l*.5,w=7+l*.3,h=11+l*.2;ctx.save();ctx.translate(x,y-4);ctx.rotate(s.ang);R(0,-w/2,L,w,'#2e3a44');R(L-3,-w/2-1.5,4,w+3,'#ffd34a');ctx.restore();C(x,y-4,h+1.5,'#ffd34a');C(x,y-4,h-1,T.col);ctx.textAlign='center';ctx.font='14px sans-serif';ctx.fillText(T.icon,x,y+1)}
   else{C(x,y-4,10+l*.2,T.col);C(x-3,y-8,3.4,'#ffffff55');ctx.save();ctx.translate(x,y-4);ctx.rotate(s.ang);const L=13+l*.5,w=6+l*.3,id=T.id;
     if(id==='zap'){R(0,-2,L,4,'#5b6470');C(L,0,4,'#fff27a');if(Math.sin(tt*20+x)>.5)C(L,0,6,'#fff27a66')}
     else if(id==='laser'){R(0,-2.5,L+3,5,'#3a2440');C(L+2,0,3,'#ffb3dd')}
@@ -109,7 +124,7 @@ function drawTower(ctx,s,tt){const T=TW[s.tw],l=s.lv,x=s.x,y=s.y,R=(a,b,w,h,c,r=
   R(x-9,y+8,18,13,'#0e2f3a',5);ctx.fillStyle='#ffd34a';ctx.textAlign='center';ctx.font='800 12px Nunito,sans-serif';ctx.fillText(String(l),x,y+18.5)}
 // Levels 1 to 3 climb fast; from level 4 speed and range grow gently while the damage keeps climbing
 const towerSpec=(s,night)=>{const T=TW[s.tw],l=s.lv-1,x=Math.max(0,s.lv-3),dm=1+.6*l;return{range:T.range*(night&&!s.lamp?.82:1)*(1+.15*Math.min(l,2)+.05*x),rate:T.rate*(1-.15*Math.min(l,2))*Math.pow(.94,x),dmg:T.dmg*dm,slow:T.slow&&T.slow+.15*x,splash:T.splash&&T.splash*(1+.05*l),
-  push:T.push&&T.push+4*l,burn:T.burn&&T.burn*dm,chain:T.chain&&T.chain+Math.floor(l/2),beam:T.beam,tox:T.tox&&T.tox*dm,hunt:T.hunt,pulse:T.pulse,line:T.line,trap:T.trap&&T.trap+Math.floor(l/3),loot:T.loot&&T.loot+.05*l,boost:T.boost&&T.boost+.03*l,pierce:T.pierce,spell:T.spell,hush:T.hush&&T.hush+.1*x,stun:T.stun&&T.stun+.05*x,mine:T.mine&&Math.round(T.mine*(1+.7*l)),shots:s.lv>=MAXLV?2:1}};
+  push:T.push&&T.push+4*l,burn:T.burn&&T.burn*dm,chain:T.chain&&T.chain+Math.floor(l/2),beam:T.beam,tox:T.tox&&T.tox*dm,hunt:T.hunt,pulse:T.pulse,line:T.line,trap:T.trap&&T.trap+Math.floor(l/3),loot:T.loot&&T.loot+.05*l,boost:T.boost&&T.boost+.03*l,pierce:T.pierce,spell:T.spell,sticky:T.sticky,lucky:T.lucky,sees:T.sees,hush:T.hush&&T.hush+.1*x,stun:T.stun&&T.stun+.05*x,mine:T.mine&&Math.round(T.mine*(1+.7*l)),shots:s.lv>=MAXLV?2:1}};
 const upCost=s=>Math.round(TW[s.tw].cost*(s.lv<3?.8+.4*s.lv:1.25+.25*s.lv));
 // Normal, Easy, Hard: [enemy health, extra health for every wave]
 const DIFF=[[1.03,.18],[.75,.16],[1.08,.18]];
@@ -119,18 +134,18 @@ function waveKinds(wave,last){const q=[],n=6+wave*2;for(let i=0;i<n;i++){let k='
   if(wave%6===0||last)q.push('boss');if(wave>12){for(let i=0;i<wave-12;i++)q.push(['lob','hermit','gull','crab','jelly'][i%5]);if(wave%10===0)q.push('boss')}return q}
 const firstWave=k=>{for(let w=1;w<=LONG;w++)if(waveKinds(w).includes(k))return w};
 // The numbers for the stat book (js/books.js)
-A.STATS.defend={FOES,TW,BASE,MIX,mixLv,TAC,MAPS,MAXLV,spec:towerSpec,upCost,START,SHORT,leak,firstWave,hpAt:(k,w)=>FOES[k].hp*DIFF[0][0]*MAPS[0].hp*(1+w*DIFF[0][1])};
+A.STATS.defend={FOES,TW,BASE,MIX,mixLv,TAC,MAPS,MAXLV,spec:towerSpec,upCost,START,SHORT,leak,firstWave,draw:drawTower,owned,hpAt:(k,w)=>FOES[k].hp*DIFF[0][0]*MAPS[0].hp*(1+w*DIFF[0][1])};
 A.register({
   id:'defend',name:'Harbour Defenders',tag:'Build towers to stop the crab army!',
   blurb:'Crabs, hermit crabs and gulls march along the beach to the lighthouse. Build cannons, ice towers, water, fire, lightning and more on the build spots, and upgrade them all the way to level 10 with the gold you win. Survive every wave and beat the Crab Emperor!',
-  how:['Beat a level to open the next one. There are 8, each with its own road and a surprise. Keep 6 hearts for 2 stars, 9 for 3 stars','◀ ▶ pick a build spot (or tap it)','▲ ▼ pick what to buy (or tap it)','Build (Space) builds or upgrades the tower, up to level 10','The start card lets you choose the cannons, the highest level and the enemies','At level 10 a tower shoots two enemies at once','Upgrade a tower to unlock tactics, like shooting the enemy with the most HP. Pick the tower and press the Tactic button above the shop (or ▼ past the last thing in the shop, then Build)','Merge two different towers into a new one, like Water + Fire = Rock. Pick a tower, press Merge above the shop, then pick what to merge it with. Merging frees a build spot','Special cannons: an Arrow goes through a whole line, a Trap waits on the road, a Bubble holds an enemy, a Magnet gets you more gold, a Radio makes the towers near it shoot faster, and a Rocket reaches very far','Speed (X), or the button at the top right, makes everything go 2 or 3 times as fast','Lobster armour halves shots, but fire and lightning go through it. Pop jellyfish first: they heal the others','To beat healers, build a Poison tower (poisoned enemies can not be healed), a Harpoon (aims at healers) or a Horn (healers near it stop healing)','Each enemy that reaches the lighthouse costs a heart'],
+  how:['Beat a level to open the next one. There are 8, each with its own road and a surprise. Keep 6 hearts for 2 stars, 9 for 3 stars','◀ ▶ pick a build spot (or tap it)','▲ ▼ pick what to buy (or tap it)','Build (Space) builds or upgrades the tower, up to level 10','The start card lets you choose the cannons, the highest level and the enemies','At level 10 a tower shoots two enemies at once','Upgrade a tower to unlock tactics, like shooting the enemy with the most HP. Pick the tower and press the Tactic button above the shop (or ▼ past the last thing in the shop, then Build)','Merge two different towers into a new one, like Water + Fire = Rock. Pick a tower, press Merge above the shop, then pick what to merge it with. Merging frees a build spot','Special cannons: an Arrow goes through a whole line, a Trap waits on the road, a Bubble holds an enemy, a Magnet gets you more gold, a Radio makes the towers near it shoot faster, and a Rocket reaches very far','You can buy special cannons, like the Dragon, in the Cannons tab of the Shop','Speed (X), or the button at the top right, makes everything go 2 or 3 times as fast','Lobster armour halves shots, but fire and lightning go through it. Pop jellyfish first: they heal the others','To beat healers, build a Poison tower (poisoned enemies can not be healed), a Harpoon (aims at healers) or a Horn (healers near it stop healing)','Each enemy that reaches the lighthouse costs a heart'],
   pad:['left','right','up','down','jump','pet'],jumpLabel:'Build',petLabel:'Speed',topdown:true,grid:true,fmt:s=>'wave '+s,
   opts:[{key:'defMap',
       // Read each time the start card is drawn. Tapping a locked level puts the choice back and says how to open it.
       get label(){const i=A.opt('defMap');if(MAPS[i]&&open(i)){okMap=i;return'Level: '+MAPS[i].tip}A.S.opt.defMap=open(okMap)?okMap:lastOpen();return MAPS[i]?`🔒 Beat ${MAPS[i-1].name} to open ${MAPS[i].name}`:'Level'},
       get items(){return MAPS.map((m,i)=>open(i)?`${m.icon} ${i+1}. ${m.name}${stars(i)?' '+'⭐'.repeat(stars(i)):''}`:`🔒 ${i+1}. ${m.name}`)}},
     {key:'defHard',label:'Difficulty',items:['Normal','Easy','Hard']},{key:'defMode',label:'Waves',items:['12 waves','Endless ♾','25 waves']},
-    {key:'defTw',label:'Which cannons? (tap to turn on or off)',multi:true,items:BASE.map(T=>T.name)},
+    {key:'defTw',label:'Which cannons? (tap to turn on or off)',multi:true,get items(){return BASE.map(T=>owned(T)?T.name:'')}},
     {key:'defTop',label:'Highest cannon level',items:TOPS.map(String)},
     {key:'defFoe',label:'Which enemies? (crabs always come)',multi:true,items:['Gulls','Hermit crabs','Crab Emperor','Lobsters','Jellyfish']},
     {key:'defExtra',label:'Extras in the shop',multi:true,items:['Extra hearts','Selling','Tactics','Merging']}],
@@ -140,9 +155,9 @@ A.register({
     const hard=A.opt('defHard'),[hpM,GROW]=DIFF[hard];
     const mi=open(A.opt('defMap'))&&MAPS[A.opt('defMap')]?A.opt('defMap'):lastOpen(),MAP=MAPS[mi];
     // What the player switched on. At least one tower that shoots is always there.
-    const LIST=BASE.map((T,i)=>i).filter(i=>A.optOn('defTw',i)).sort((a,b)=>!!BASE[a].mine-!!BASE[b].mine);if(!LIST.some(i=>BASE[i].dmg))LIST.unshift(0);if(A.optOn('defExtra',0))LIST.push(HEART);if(A.optOn('defExtra',1))LIST.push(SELL);
+    const LIST=BASE.map((T,i)=>i).filter(i=>A.optOn('defTw',i)&&owned(BASE[i])).sort((a,b)=>!!BASE[a].mine-!!BASE[b].mine);if(!LIST.some(i=>BASE[i].dmg))LIST.unshift(0);if(A.optOn('defExtra',0))LIST.push(HEART);if(A.optOn('defExtra',1))LIST.push(SELL);
     // The shop bar: two rows, or three lower ones when there is a lot to buy. PR: row height of the Tactic and Merge panels, always two rows.
-    const COLS=LIST.length>10?7:5,ROWS=Math.max(2,Math.ceil(LIST.length/COLS)),ROW=ROWS>2?31:34,BAR=ROW*ROWS+8,PR=ROW*ROWS/2,po=(PR-34)/2;
+    const COLS=LIST.length>21?8:LIST.length>10?7:5,ROWS=Math.max(2,Math.ceil(LIST.length/COLS)),ROW=ROWS>2?31:34,BAR=ROW*ROWS+8,PR=ROW*ROWS/2,po=(PR-34)/2;
     const XY=([x,y])=>{const t=50,b=env.viewH-BAR-44;return[W*x,t+(b-t)*y]};
     let spots=MAP.spots.map((q,i)=>{const [x,y]=XY(q);return{x,y,tw:null,lv:0,cd:0,ang:0,out:0,lamp:!!MAP.lit&&MAP.lit.includes(i)}});
     let lanes=[],builtFor=0;function build(){builtFor=env.viewH;lanes=MAP.roads.map(R=>{const path=R.map(XY),seg=[];let L=0;for(let i=0;i<path.length-1;i++){const [ax,ay]=path[i],[bx,by]=path[i+1],l=Math.hypot(bx-ax,by-ay);seg.push({ax,ay,bx,by,l,L});L+=l}return{path,seg,total:L}});MAP.spots.forEach((q,i)=>{const [x,y]=XY(q);spots[i].x=x;spots[i].y=y})}build();
@@ -168,7 +183,7 @@ A.register({
     const best=k=>partners(k).sort((a,b)=>spots[b].lv-spots[a].lv)[0]??-1;
     const mixTo=i=>{mix.i=i;mix.to=best(mix.list[i])};
     function openMix(){const s=spots[sel];if(!canMix(s)){no(s,s.tw==null?'Build a tower first':TW[s.tw].of?'Already merged':'Mines can not merge');return}
-      panel=false;mix={list:TW.map((T,i)=>i).filter(i=>TW[i].of&&TW[i].of.includes(TW[s.tw].id)),i:0,to:-1};mixTo(Math.max(0,mix.list.findIndex(k=>best(k)>=0)));A.sfx('click')}
+      panel=false;mix={list:TW.map((T,i)=>i).filter(i=>TW[i].of&&TW[i].of.includes(TW[s.tw].id)&&TW[i].of.every(id=>id===TW[s.tw].id||LIST.some(k=>TW[k].id===id)||spots.some(q=>q.tw!=null&&TW[q.tw].id===id))),i:0,to:-1};if(!mix.list.length){mix=null;no(s,'Nothing to merge with');return}mixTo(Math.max(0,mix.list.findIndex(k=>best(k)>=0)));A.sfx('click')}
     function doMix(){const a=spots[sel],k=mix.list[mix.i],b=spots[mix.to],T=TW[k];
       if(!b||b.tw==null||mixOf(a.tw,b.tw)!==k){mix.to=best(k);if(mix.to<0)no(a,'Build a '+TW.find(t=>T.of.includes(t.id)&&t.id!==TW[a.tw].id).name+' tower first'),mix=null,pick=tower;return}
       const lv=Math.min(TOP,mixLv(a.lv,b.lv));Object.assign(b,{tw:k,lv,cd:0,out:Math.max(a.out,b.out),paid:a.paid+b.paid,tac:b.tac&&lv>=tacLv(b.tac,{tw:k})?b.tac:firstTac(k)});Object.assign(a,{tw:null,lv:0,tac:0,paid:0,out:0});
@@ -221,17 +236,17 @@ A.register({
           // the Crab Emperor calls crabs to walk in front of him
           if(j.k==='boss'&&wave>6&&!j.dead&&(j.call=(j.call||3)-dt)<=0){j.call=6;for(const q of[26,44])born.push(['crab',j.d+q,j.ln])}}
         for(const [k,d,ln] of born.splice(0))add(k,d,ln);
-        for(const f of foes){const F=FOES[f.k];f.slow=Math.max(0,f.slow-dt);f.wet=(f.wet||0)-dt;f.held=(f.held||0)-dt;if(f.toxT>0){f.toxT-=dt;hit(f,f.tox*dt,true);if(f.dead)continue}if(f.burnT>0){f.burnT-=dt;hit(f,f.burn*dt,true);if(f.dead)continue}
-          if(f.back>0){const q=Math.min(f.back,150*dt);f.back-=q;f.d=Math.max(0,f.d-q-F.sp*(f.slow>0?.5:1)*dt)}if(f.stun>0)f.stun-=dt;else f.d+=F.sp*(f.slow>0?.5:1)*(zone(MAP.ice,f)?1.6:1)*dt;f.hid=zone(MAP.cover,f);const p=at(f.ln,f.d);f.x=p.x;f.y=p.y;
+        for(const f of foes){const F=FOES[f.k];f.slow=Math.max(0,f.slow-dt);f.stick=(f.stick||0)-dt;const drag=f.stick>0&&f.k!=='boss'?.3:f.slow>0?.5:1;f.wet=(f.wet||0)-dt;f.held=(f.held||0)-dt;if(f.toxT>0){f.toxT-=dt;hit(f,f.tox*dt,true);if(f.dead)continue}if(f.burnT>0){f.burnT-=dt;hit(f,f.burn*dt,true);if(f.dead)continue}
+          if(f.back>0){const q=Math.min(f.back,150*dt);f.back-=q;f.d=Math.max(0,f.d-q-F.sp*drag*dt)}if(f.stun>0)f.stun-=dt;else f.d+=F.sp*drag*(zone(MAP.ice,f)?1.6:1)*dt;f.hid=zone(MAP.cover,f);const p=at(f.ln,f.d);f.x=p.x;f.y=p.y;
           if(f.d>=lanes[f.ln].total){f.dead=1;lives-=leak(f.k);A.sfx('hit');pops.push({x:p.x,y:p.y-20,t:0,txt:'-'+leak(f.k)+' heart'})}}
         // one hit with everything the tower does: damage, slow, fire, water push and stun
-        const strike=(f,S,d=S.dmg,pierce=!!S.pierce)=>{const heals=FOES[f.k].heal;if(S.loot)f.loot=Math.max(f.loot||0,S.loot);hit(f,S.hunt&&heals?d*S.hunt:d,pierce);if(S.tox){f.tox=Math.max(f.toxT>0?f.tox:0,S.tox);f.toxT=4}if(S.hush&&heals){f.hush=Math.max(f.hush||0,S.hush);if(S.spell)f.iced=f.hush}if(S.slow&&!(S.spell&&heals))f.slow=Math.max(f.slow,S.slow);if(S.burn){f.burn=Math.max(f.burnT>0?f.burn:0,S.burn);f.burnT=3}if(S.push&&f.wet<=0){f.wet=1.4;f.back=S.push*(f.k==='boss'?.2:1);if(!S.burn)f.burnT=0}if(S.stun&&!(S.spell&&heals)&&!(f.held>0)){f.stun=S.stun*(f.k==='boss'?.3:1);f.held=f.stun+1;f.bub=!S.splash&&!S.pulse}};
+        const strike=(f,S,d=S.dmg,pierce=!!S.pierce)=>{const heals=FOES[f.k].heal;if(S.lucky){const n=1+Math.floor(Math.random()*S.lucky);d*=n;if(n===S.lucky)pops.push({x:A.clamp(f.x,60,W-60),y:f.y-16,t:.3,txt:'Lucky '+n+'!'})}if(S.loot)f.loot=Math.max(f.loot||0,S.loot);hit(f,S.hunt&&heals?d*S.hunt:d,pierce);if(S.tox){f.tox=Math.max(f.toxT>0?f.tox:0,S.tox);f.toxT=4}if(S.hush&&heals){f.hush=Math.max(f.hush||0,S.hush);if(S.spell)f.iced=f.hush}if(S.slow&&!(S.spell&&heals)){f.slow=Math.max(f.slow,S.slow);if(S.sticky)f.stick=Math.max(f.stick||0,S.slow)}if(S.burn){f.burn=Math.max(f.burnT>0?f.burn:0,S.burn);f.burnT=3}if(S.push&&f.wet<=0){f.wet=1.4;f.back=S.push*(f.k==='boss'?.2:1);if(!S.burn)f.burnT=0}if(S.stun&&!(S.spell&&heals)&&!(f.held>0)){f.stun=S.stun*(f.k==='boss'?.3:1);f.held=f.stun+1;f.bub=!S.splash&&!S.pulse}};
         // Radios: the towers in reach shoot faster. Only the best one counts.
         const radios=spots.filter(s=>s.tw!=null&&TW[s.tw].boost&&!(s.out>0)).map(s=>[s,spec(s)]);for(const s of spots)s.fast=radios.reduce((m,[q,S])=>q!==s&&Math.hypot(q.x-s.x,q.y-s.y)<=S.range?Math.max(m,S.boost):m,0);
         for(const s of spots){if(s.tw==null)continue;const S=spec(s);if(s.out>0){s.out-=dt;continue}if(!S.dmg)continue;s.cd-=dt*(1+(s.fast||0));if(s.cd>0)continue;
           if(S.trap){// a trap on a free piece of road in reach, also under the palm leaves
             for(let n=S.shots;n>0&&traps.filter(q=>q.s===s).length<S.trap;n--){const P=[];lanes.forEach((l,ln)=>{for(let d=30;d<l.total-20;d+=12){const p=at(ln,d);if(Math.hypot(p.x-s.x,p.y-s.y)<=S.range&&!traps.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<20))P.push(p)}});if(!P.length)break;const p=P[Math.floor(Math.random()*P.length)];traps.push({x:p.x,y:p.y,s,S,tw:s.tw,t:0});s.cd=S.rate}continue}
-          const near=foes.filter(f=>!f.dead&&!f.hid&&Math.hypot(f.x-s.x,f.y-s.y)<=S.range).map(f=>[TAC[s.tac||0].by(f,s),f]).sort((a,b)=>(S.stun?(a[1].held>0)-(b[1].held>0):0)||b[0]-a[0]||b[1].d-a[1].d).slice(0,S.shots).map(q=>q[1]);
+          const near=foes.filter(f=>!f.dead&&(!f.hid||S.sees)&&Math.hypot(f.x-s.x,f.y-s.y)<=S.range).map(f=>[TAC[s.tac||0].by(f,s),f]).sort((a,b)=>(S.stun?(a[1].held>0)-(b[1].held>0):0)||b[0]-a[0]||b[1].d-a[1].d).slice(0,S.shots).map(q=>q[1]);
           if(!near.length)continue;s.cd=S.rate;s.ang=Math.atan2(near[0].y-s.y,near[0].x-s.x);
           if(S.pulse){// a sound wave: everyone in reach at once
             for(const f of foes)if(!f.dead&&!f.hid&&Math.hypot(f.x-s.x,f.y-s.y)<=S.range)strike(f,S);waves.push({x:s.x,y:s.y-4,r:S.range,t:0,c:TW[s.tw].col});continue}
@@ -278,6 +293,7 @@ A.register({
             ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(f.x-3,f.y-r*.6,2,0,7);ctx.arc(f.x+3,f.y-r*.6,2,0,7);ctx.fill();if(f.k==='boss'){ctx.fillStyle='#ffd34a';ctx.beginPath();ctx.moveTo(f.x-9,f.y-r*.6);ctx.lineTo(f.x-6,f.y-r-8);ctx.lineTo(f.x,f.y-r*.8);ctx.lineTo(f.x+6,f.y-r-8);ctx.lineTo(f.x+9,f.y-r*.6);ctx.fill()}}
           if(f.burnT>0)for(const q of[-5,1,6]){const h=7+Math.sin(tt*16+q)*3;ctx.fillStyle=q===1?'#ffd34a':'#ff6a2a';ctx.beginPath();ctx.moveTo(f.x+q-3,f.y-r*.4);ctx.quadraticCurveTo(f.x+q-3,f.y-r*.4-h*.6,f.x+q,f.y-r*.4-h);ctx.quadraticCurveTo(f.x+q+3,f.y-r*.4-h*.6,f.x+q+3,f.y-r*.4);ctx.fill()}
           if(f.toxT>0)for(let q=0;q<3;q++){const k=(tt*1.2+q/3)%1;ctx.globalAlpha=1-k;ctx.fillStyle='#8be04a';ctx.beginPath();ctx.arc(f.x-6+q*6,f.y-r*.3-k*14,2.6,0,7);ctx.fill();ctx.globalAlpha=1}
+          if(f.stick>0){ctx.fillStyle='#e8a020cc';ctx.beginPath();ctx.ellipse(f.x,f.y+r*.6,r+4,4,0,0,7);ctx.fill()}
           if(f.stun>0&&f.bub){ctx.fillStyle='#bff4ff55';ctx.strokeStyle='#e8fbff';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(f.x,f.y-3,r+6,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.arc(f.x-r*.5,f.y-r*.6-4,2.4,0,7);ctx.fill()}
           if(f.hush>0){ctx.textAlign='center';ctx.font='12px sans-serif';ctx.fillText(f.iced>0?'❄️':'🔇',f.x+r+4,f.y-r-2);if(f.iced>0){ctx.strokeStyle='#bfefff';ctx.lineWidth=2;ctx.setLineDash([4,5]);ctx.beginPath();ctx.arc(f.x,f.y,17,0,7);ctx.stroke();ctx.setLineDash([])}}
           if(f.hp<f.max){ctx.fillStyle='#0e2f3a88';ctx.fillRect(f.x-12,f.y-r-10,24,4);ctx.fillStyle='#7ee08a';ctx.fillRect(f.x-12,f.y-r-10,24*f.hp/f.max,4)}}
@@ -297,7 +313,7 @@ A.register({
           if(tsel===i){ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(x+1,y+1-po,tw-6,PR-6,7);ctx.stroke()}})}
         else LIST.forEach((i,n)=>{const T=SHOP[i],x=(n%COLS)*cw+2,y=by+(n/COLS|0)*ROW+2,on=i===pick,c=i===HEART?heartCost():i===SELL?(s.tw!=null?worth(s):0):T.cost,ok=i===SELL?s.tw!=null:gold>=c;
           chip(x,y,cw-4,ROW-4,on);ctx.fillStyle=on?'#0e2f3a':'#fff';const pc=on?(ok?'#0e2f3a':'#a3261b'):ok?'#ffd34a':'#ff9d9d',cost=i===SELL?(c?'+'+c:'pick one'):String(c);
-          if(COLS>5){ctx.textAlign='center';ctx.font='800 10.5px Nunito,sans-serif';ctx.fillText(T.name.replace(' tower',''),x+cw/2-2,y+11,cw-7);ctx.font='12px sans-serif';if(i!==SELL||c){ctx.fillText(T.icon,x+11,y+ROW-8);ctx.fillStyle=pc;ctx.font='800 12px Nunito,sans-serif';ctx.fillText(cost,x+31,y+ROW-8,cw-24)}else{ctx.fillStyle=pc;ctx.font='800 10px Nunito,sans-serif';ctx.fillText(cost,x+cw/2-2,y+25,cw-7)}return}
+          if(COLS>5){ctx.textAlign='center';ctx.font='800 10.5px Nunito,sans-serif';ctx.fillText(T.name.replace(' tower',''),x+cw/2-2,y+11,cw-7);ctx.font='12px sans-serif';if(i!==SELL||c){ctx.fillText(T.icon,x+11,y+ROW-8);ctx.fillStyle=pc;ctx.font='800 12px Nunito,sans-serif';ctx.fillText(cost,x+cw/2+7,y+ROW-8,cw-27)}else{ctx.fillStyle=pc;ctx.font='800 10px Nunito,sans-serif';ctx.fillText(cost,x+cw/2-2,y+25,cw-7)}return}
           ctx.textAlign='left';ctx.font='15px sans-serif';ctx.fillText(T.icon,x+3,y+21);ctx.font='800 12px Nunito,sans-serif';ctx.fillText(T.name,x+22,y+13,cw-28);ctx.fillStyle=pc;ctx.fillText(i===SELL?cost:cost+' gold',x+22,y+26,cw-28)});
         const tacBtn=canTac(s),mixBtn=canMix(s),mixInfo=()=>{const T=TW[mix.list[mix.i]],o=TW.find(t=>T.of.includes(t.id)&&t.id!==TW[s.tw].id),q=spots[mix.to];return`${TW[s.tw].name} + ${o.name} = ${T.name}${q?' level '+Math.min(TOP,mixLv(s.lv,q.lv)):''}. ${q?'Tap again or Build to merge':'Build a '+o.name+' first'}`},info=mix?mixInfo():pick===MERGE?(mixBtn?'Build: choose what to merge with':'Pick a tower that can merge'):panel?`${TAC[tsel].name}: shoots ${TAC[tsel].desc}`:pick===TACT?(tacBtn?'Build: choose a tactic':'Pick a tower to choose its tactic'):pick===HEART?`One more heart for ${heartCost()} gold`:pick===SELL?(s.tw!=null?`Sell this ${TW[s.tw].name} for ${worth(s)} gold`:'Pick a tower to sell'):s.tw==null?`${TW[tower].name}: ${TW[tower].desc}`:s.lv<TOP?`${TW[s.tw].name} level ${s.lv}. Build for level ${s.lv+1}: ${upCost(s)} gold`:`${TW[s.tw].name} level ${s.lv}: the highest there is!`;
         // the info line; with buttons next to it, it goes on two lines
