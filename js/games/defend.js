@@ -24,6 +24,21 @@ const FOES={crab:{hp:6,sp:52,gold:3,col:'#d9563c',r:9},gull:{hp:4,sp:88,gold:3,c
   lob:{hp:13,sp:44,gold:6,col:'#3f6fb5',r:10,armor:.5},jelly:{hp:11,sp:42,gold:6,col:'#e58ad0',r:9,heal:.05}};
 // lob: its armour halves shots, but fire and lightning go straight through. jelly: heals the enemies around it.
 const KINDS=['gull','hermit','boss','lob','jelly'];
+// The levels. Roads and build spots are [x, y] parts of the beach (y 0 = top road, 1 = lighthouse road). Two roads = enemies come from both.
+// hp: how tough the enemies are here. Twists: cover (parts of the road where towers can't see), ice (parts where enemies slide), rest (something stops a tower for a while), night (towers see less far, except next to a lamp: lit).
+const MAPS=[
+  {name:'Sunny Beach',icon:'🏖️',hp:1,tip:'The first beach. Good luck!',bg:['#e8d29a','#d9bf82','#2f86b8'],road:['#c9a86a','#b8965a'],roads:[[[-.05,.044],[.78,.044],[.78,.38],[.2,.38],[.2,.72],[.8,.72],[.8,1],[.5,1]]],spots:[[.3,.19],[.6,.19],[.92,.46],[.5,.55],[.08,.594],[.35,.86],[.62,.86],[.07,.19]]},
+  {name:'Palm Jungle',icon:'🌴',hp:1,tip:'Towers can not see enemies under the palm leaves',bg:['#8fbf6a','#7aaa58','#2f8f7a'],road:['#b98f5a','#9a7444'],cover:[[.13,.21],[.44,.52],[.74,.81]],roads:[[[-.05,.04],[.2,.04],[.2,.62],[.5,.62],[.5,.06],[.82,.06],[.82,1],[.5,1]]],spots:[[.35,.16],[.35,.38],[.66,.26],[.66,.5],[.35,.78],[.66,.76],[.06,.4],[.3,.94]]},
+  {name:'Twin Docks',icon:'⚓',hp:.79,gold:40,tip:'Two roads! Enemies come from both sides',bg:['#b98a5a','#a67848','#2a7a96'],road:['#e0c08a','#b8925a'],plank:1,roads:[[[-.05,.04],[.28,.04],[.28,.34],[.12,.34],[.12,.66],[.5,.66],[.5,1]],[[1.05,.04],[.72,.04],[.72,.34],[.88,.34],[.88,.66],[.5,.66],[.5,1]]],spots:[[.5,.1],[.5,.28],[.5,.48],[.28,.5],[.72,.5],[.33,.82],[.67,.82],[.1,.19],[.9,.19]]},
+  {name:'Snowy Bay',icon:'❄️',hp:1.1,tip:'Enemies slide fast on the blue ice',bg:['#eaf3fa','#d3e3ef','#6fb4d8'],road:['#c3d3e0','#9fb6c8'],ice:[[.08,.22],[.42,.56],[.8,.88]],roads:[[[-.05,.04],[.88,.04],[.88,.9],[.12,.9],[.12,.28],[.64,.28],[.64,.62],[.38,.62]]],spots:[[.5,.16],[.24,.16],[.76,.16],[.76,.45],[.76,.75],[.25,.45],[.25,.75],[.5,.75],[.5,.45]]},
+  {name:'Volcano Pass',icon:'🌋',hp:.94,tip:'Ash can cover a tower. It stops for a few seconds',bg:['#6a4a42','#5a3c36','#e0562a'],road:['#a37a62','#7f5a48'],rest:'ash',roads:[[[.5,-.11],[.5,.2],[.15,.2],[.15,.5],[.85,.5],[.85,.78],[.3,.78],[.3,1]]],spots:[[.32,.07],[.68,.1],[.32,.35],[.5,.35],[.68,.35],[.5,.64],[.3,.64],[.68,.64],[.5,.92]]},
+  {name:'Midnight Harbour',icon:'🌙',hp:1.17,tip:'Towers see less far at night, except next to a lamp',bg:['#34466a','#2c3c5e','#16223f'],road:['#6f7fa3','#56668c'],night:1,lit:[0,2,4,7],roads:[[[1.05,.06],[.15,.06],[.15,.3],[.7,.3],[.7,.52],[.15,.52],[.15,.76],[.85,.76],[.85,1],[.5,1]]],spots:[[.4,.18],[.7,.18],[.45,.41],[.87,.42],[.4,.64],[.7,.64],[.4,.9],[.68,.88]]},
+  {name:'Candy Crossing',icon:'🍭',hp:1.63,gold:40,tip:'The road crosses itself, but there are only 6 build spots',bg:['#ffd3e6','#f7b8d4','#c86fc0'],road:['#fff3d8','#e8a0c0'],roads:[[[-.05,.3],[.75,.3],[.75,.08],[.4,.08],[.4,.8],[.12,.8],[.12,.55],[.88,.55],[.88,1],[.6,1]]],spots:[[.24,.42],[.57,.19],[.57,.42],[.26,.67],[.6,.7],[.9,.42]]},
+  {name:"Kraken's Cove",icon:'🐙',hp:.82,tip:'Two roads, and the kraken grabs towers!',bg:['#4f8a8c','#437a7e','#4a2f78'],road:['#c9b98a','#a3936a'],rest:'arm',roads:[[[-.05,.04],[.4,.04],[.4,.25],[.1,.25],[.1,.55],[.9,.55],[.9,.8],[.2,.8],[.2,1],[.5,1]],[[1.05,.14],[.62,.14],[.62,.36],[.9,.36],[.9,.8],[.2,.8],[.2,1],[.5,1]]],spots:[[.23,.145],[.51,.2],[.8,.25],[.25,.4],[.48,.41],[.75,.455],[.3,.67],[.55,.67],[.34,.9]]}];
+// S.defMap[i] = stars won on level i. A level opens when the one before it has a star. Players who already won the old game start with the first star.
+const stars=i=>((A.S.defMap||[])[i]|0)||(i===0&&A.S.trophies&&A.S.trophies.defend?1:0),open=i=>i===0||stars(i-1)>0,lastOpen=()=>{let i=0;while(i<MAPS.length-1&&open(i+1))i++;return i};
+let okMap=0;
+A.TROPHIES.push({id:'defmaps',name:'Defender of every harbour',desc:'Beat all '+MAPS.length+' levels in Harbour Defenders',gold:250,test:()=>MAPS.every((m,i)=>stars(i)>0)});
 // A tower on its spot. The base turns silver from level 4, gold from level 7, and level 10 glows and wears a crown.
 function drawTower(ctx,s,tt){const T=TW[s.tw],l=s.lv,x=s.x,y=s.y,R=(a,b,w,h,c,r=2)=>{ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(a,b,w,h,r);ctx.fill()},C=(a,b,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(a,b,r,0,7);ctx.fill()};
   if(l>=MAXLV)C(x,y-3,21+Math.sin(tt*5)*2,'#ffe48a66');R(x-14,y-10,28,21,l>=7?'#d9a520':l>=4?'#aab7c2':'#6b5a4a',5);R(x-14,y-10,28,4,'#ffffff44',4);
@@ -39,9 +54,13 @@ function drawTower(ctx,s,tt){const T=TW[s.tw],l=s.lv,x=s.x,y=s.y,R=(a,b,w,h,c,r=
 A.register({
   id:'defend',name:'Harbour Defenders',tag:'Build towers to stop the crab army!',
   blurb:'Crabs, hermit crabs and gulls march along the beach to the lighthouse. Build cannons, ice towers, water, fire, lightning and more on the build spots, and upgrade them all the way to level 10 with the gold you win. Survive every wave and beat the Crab Emperor!',
-  how:['◀ ▶ pick a build spot (or tap it)','▲ ▼ pick what to buy (or tap it)','Build (Space) builds or upgrades the tower, up to level 10','The start card lets you choose the cannons, the highest level and the enemies','At level 10 a tower shoots two enemies at once','Upgrade a tower to unlock tactics, like shooting the enemy with the most HP. Pick the tower and press the Tactic button above the shop (or ▼ past the last thing in the shop, then Build)','Speed (X), or the button at the top right, makes everything go 2 or 3 times as fast','Lobster armour halves shots, but fire and lightning go through it. Pop jellyfish first: they heal the others','Each enemy that reaches the lighthouse costs a heart'],
+  how:['Beat a level to open the next one. There are 8, each with its own road and a surprise. Keep 6 hearts for 2 stars, 9 for 3 stars','◀ ▶ pick a build spot (or tap it)','▲ ▼ pick what to buy (or tap it)','Build (Space) builds or upgrades the tower, up to level 10','The start card lets you choose the cannons, the highest level and the enemies','At level 10 a tower shoots two enemies at once','Upgrade a tower to unlock tactics, like shooting the enemy with the most HP. Pick the tower and press the Tactic button above the shop (or ▼ past the last thing in the shop, then Build)','Speed (X), or the button at the top right, makes everything go 2 or 3 times as fast','Lobster armour halves shots, but fire and lightning go through it. Pop jellyfish first: they heal the others','Each enemy that reaches the lighthouse costs a heart'],
   pad:['left','right','up','down','jump','pet'],jumpLabel:'Build',petLabel:'Speed',topdown:true,grid:true,fmt:s=>'wave '+s,
-  opts:[{key:'defHard',label:'Difficulty',items:['Normal','Easy','Hard']},{key:'defMode',label:'Waves',items:['12 waves','Endless ♾','25 waves']},
+  opts:[{key:'defMap',
+      // Read each time the start card is drawn. Tapping a locked level puts the choice back and says how to open it.
+      get label(){const i=A.opt('defMap');if(MAPS[i]&&open(i)){okMap=i;return'Level: '+MAPS[i].tip}A.S.opt.defMap=open(okMap)?okMap:lastOpen();return MAPS[i]?`🔒 Beat ${MAPS[i-1].name} to open ${MAPS[i].name}`:'Level'},
+      get items(){return MAPS.map((m,i)=>open(i)?`${m.icon} ${i+1}. ${m.name}${stars(i)?' '+'⭐'.repeat(stars(i)):''}`:`🔒 ${i+1}. ${m.name}`)}},
+    {key:'defHard',label:'Difficulty',items:['Normal','Easy','Hard']},{key:'defMode',label:'Waves',items:['12 waves','Endless ♾','25 waves']},
     {key:'defTw',label:'Which cannons? (tap to turn on or off)',multi:true,items:TW.map(T=>T.name)},
     {key:'defTop',label:'Highest cannon level',items:TOPS.map(String)},
     {key:'defFoe',label:'Which enemies? (crabs always come)',multi:true,items:['Gulls','Hermit crabs','Crab Emperor','Lobsters','Jellyfish']},
@@ -50,22 +69,23 @@ A.register({
     c.fillStyle='#5a6a7a';c.fillRect(40,34,14,14);c.fillStyle='#7fd3ff';c.fillRect(96,30,14,14);c.fillStyle='#d9563c';for(const x of [20,50]){c.beginPath();c.arc(x,20,5,0,7);c.fill()}},
   create(env){
     const hard=A.opt('defHard'),hpM=[1.03,.75,1.08][hard],GROW=[.18,.16,.18][hard];
-    const P=()=>{const H=env.viewH,t=50,b=H-BAR-44;return[[-20,t+20],[W*.78,t+20],[W*.78,t+(b-t)*.38],[W*.2,t+(b-t)*.38],[W*.2,t+(b-t)*.72],[W*.8,t+(b-t)*.72],[W*.8,b],[W/2,b]]};
-    const SP=()=>{const H=env.viewH,t=50,b=H-BAR-44,m1=t+(b-t)*.19,m2=t+(b-t)*.55,m3=t+(b-t)*.86;return[[W*.3,m1],[W*.6,m1],[W*.92,m2-40],[W*.5,m2],[W*.08,m2+20],[W*.35,m3],[W*.62,m3],[W*.07,m1]]};
-    let path=P(),spots=SP().map(([x,y])=>({x,y,tw:null,lv:0,cd:0,ang:0}));
-    const seg=[];function build(){seg.length=0;let L=0;for(let i=0;i<path.length-1;i++){const [ax,ay]=path[i],[bx,by]=path[i+1],l=Math.hypot(bx-ax,by-ay);seg.push({ax,ay,bx,by,l,L});L+=l}seg.total=L}build();
-    const at=d=>{for(const s of seg)if(d<=s.L+s.l){const k=(d-s.L)/s.l;return{x:s.ax+(s.bx-s.ax)*k,y:s.ay+(s.by-s.ay)*k}}const s=seg[seg.length-1];return{x:s.bx,y:s.by}};
+    const mi=open(A.opt('defMap'))&&MAPS[A.opt('defMap')]?A.opt('defMap'):lastOpen(),MAP=MAPS[mi];
+    const XY=([x,y])=>{const t=50,b=env.viewH-BAR-44;return[W*x,t+(b-t)*y]};
+    let spots=MAP.spots.map((q,i)=>{const [x,y]=XY(q);return{x,y,tw:null,lv:0,cd:0,ang:0,out:0,lamp:!!MAP.lit&&MAP.lit.includes(i)}});
+    let lanes=[],builtFor=0;function build(){builtFor=env.viewH;lanes=MAP.roads.map(R=>{const path=R.map(XY),seg=[];let L=0;for(let i=0;i<path.length-1;i++){const [ax,ay]=path[i],[bx,by]=path[i+1],l=Math.hypot(bx-ax,by-ay);seg.push({ax,ay,bx,by,l,L});L+=l}return{path,seg,total:L}});MAP.spots.forEach((q,i)=>{const [x,y]=XY(q);spots[i].x=x;spots[i].y=y})}build();
+    const at=(ln,d)=>{const seg=lanes[ln].seg;for(const s of seg)if(d<=s.L+s.l){const k=(d-s.L)/s.l;return{x:s.ax+(s.bx-s.ax)*k,y:s.ay+(s.by-s.ay)*k}}const s=seg[seg.length-1];return{x:s.bx,y:s.by}};
+    const zone=(Z,f)=>!!Z&&Z.some(([a,b])=>f.d>a*lanes[f.ln].total&&f.d<b*lanes[f.ln].total);
     // What the player switched on. At least one tower that shoots is always there.
     const LIST=TW.map((T,i)=>i).filter(i=>A.optOn('defTw',i)),TOP=TOPS[A.opt('defTop')]||MAXLV,FOE=Object.fromEntries(KINDS.map((k,i)=>[k,A.optOn('defFoe',i)]));
     if(!LIST.some(i=>!TW[i].mine))LIST.unshift(0);if(A.optOn('defExtra',0))LIST.push(HEART);if(A.optOn('defExtra',1))LIST.push(SELL);
     // Picking Tactic opens a panel over the shop. It is one stop after the last shop button for ▲ ▼. With a low top level, everything unlocks by then.
     const TACON=A.optOn('defExtra',2),STOPS=TACON?[...LIST,TACT]:LIST,tacLv=i=>Math.min(TAC[i].lv,TOP);let panel=false,tsel=0;
     const off=KINDS.filter(k=>!FOE[k]).length,pay=1-off*.15;// fewer kinds of enemies pay a little less
-    const mode=A.opt('defMode'),endless=mode===1,WAVES=mode===2?25:12;let gold=110,bought=0,tower=LIST[0],zaps=[],lives=10,wave=0,queue=[],spawnT=0,foes=[],shots=[],parts=[],pops=[],sel=0,pick=LIST[0],pre=1,done=false,between=2.5,t=0,kills=0;
+    const mode=A.opt('defMode'),endless=mode===1,WAVES=mode===2?25:12;let nextLane=0,restT=14,gold=110+(MAP.gold||0),bought=0,tower=LIST[0],zaps=[],lives=10,wave=0,queue=[],spawnT=0,foes=[],shots=[],parts=[],pops=[],sel=0,pick=LIST[0],pre=1,done=false,between=2.5,t=0,kills=0;
     function startWave(){wave++;queue=[];const n=6+wave*2;for(let i=0;i<n;i++){let k='crab';if(wave>=3&&i%4===3)k='gull';if(wave>=5&&i%5===4)k='hermit';if(wave>=8&&i%3===2)k='gull';if(wave>=4&&i%6===2)k='lob';if(wave>=7&&i%7===5)k='jelly';queue.push(k)}if(wave%6===0||(!endless&&wave===WAVES))queue.push('boss');if(wave>12){for(let i=0;i<wave-12;i++)queue.push(['lob','hermit','gull','crab','jelly'][i%5]);if(wave%10===0)queue.push('boss')}queue=queue.filter(k=>k!=='boss'||FOE.boss).map(k=>FOE[k]===false?'crab':k);spawnT=.5;
-      for(const s of spots)if(s.tw!=null&&TW[s.tw].mine){const n=spec(s).mine;gold+=n;pops.push({x:s.x,y:s.y-20,t:0,txt:'+'+n+' gold'});A.sfx('coin')}pops.push({x:W/2,y:env.viewH*.35,t:0,txt:wave===WAVES?'Final wave!':'Wave '+wave})}
+      for(const s of spots)if(s.tw!=null&&TW[s.tw].mine){const n=spec(s).mine;gold+=n;pops.push({x:s.x,y:s.y-20,t:0,txt:'+'+n+' gold'});A.sfx('coin')}pops.push({x:W/2,y:env.viewH*.35,t:0,txt:wave===WAVES?'Final wave!':wave===1?MAP.name:'Wave '+wave})}
     // Levels 1 to 3 climb fast; from level 4 speed and range grow gently while the damage keeps climbing
-    const spec=s=>{const T=TW[s.tw],l=s.lv-1,x=Math.max(0,s.lv-3),dm=1+.6*l;return{range:T.range*(1+.15*Math.min(l,2)+.05*x),rate:T.rate*(1-.15*Math.min(l,2))*Math.pow(.94,x),dmg:T.dmg*dm,slow:T.slow&&T.slow+.15*x,splash:T.splash&&T.splash*(1+.05*l),
+    const spec=s=>{const T=TW[s.tw],l=s.lv-1,x=Math.max(0,s.lv-3),dm=1+.6*l;return{range:T.range*(MAP.night&&!s.lamp?.82:1)*(1+.15*Math.min(l,2)+.05*x),rate:T.rate*(1-.15*Math.min(l,2))*Math.pow(.94,x),dmg:T.dmg*dm,slow:T.slow&&T.slow+.15*x,splash:T.splash&&T.splash*(1+.05*l),
       push:T.push&&T.push+4*l,burn:T.burn&&T.burn*dm,chain:T.chain&&T.chain+Math.floor(l/2),beam:T.beam,mine:T.mine&&Math.round(T.mine*(1+.7*l)),shots:s.lv>=MAXLV?2:1}};
     const upCost=s=>Math.round(TW[s.tw].cost*(s.lv<3?.8+.4*s.lv:1.25+.25*s.lv));
     const heartCost=()=>50+bought*30,worth=s=>{let c=TW[s.tw].cost;for(let l=1;l<s.lv;l++)c+=upCost({tw:s.tw,lv:l});return Math.round(c*.6)};
@@ -84,18 +104,20 @@ A.register({
       else if(s.lv<TOP){const c=upCost(s);if(gold<c){pops.push({x:s.x,y:s.y-20,t:0,txt:'Need '+c+' gold'});return}gold-=c;s.lv++;A.sfx('level');A.puff(parts,s.x,s.y,12,'#ffd34a',110);pops.push({x:s.x,y:s.y-24,t:0,txt:'Level '+s.lv+'!'});if(canTac(s)){const n=TAC.filter((q,i)=>tacLv(i)===s.lv);if(n.length)pops.push({x:A.clamp(s.x,120,W-120),y:s.y+34,t:-.6,txt:n.length>1?n.length+' new tactics!':'New tactic: '+n[0].name})}}
       else pops.push({x:s.x,y:s.y-20,t:0,txt:'Max level'})}
     function hit(f,d,pierce){if(!pierce&&FOES[f.k].armor)d*=FOES[f.k].armor;f.hp-=d;if(f.hp<=0&&!f.dead){f.dead=1;gold+=FOES[f.k].gold;kills++;A.puff(parts,f.x,f.y,8,FOES[f.k].col,100)}}
-    const born=[];function add(k,d){const hp=FOES[k].hp*hpM*(1+wave*GROW)*Math.pow(1.06,Math.max(0,wave-12)),p=at(d);foes.push({k,d,hp,max:hp,slow:0,x:p.x,y:p.y})}
-    function end(win){done=true;A.sfx(win?'win':'lose');if(endless){env.finish({score:wave-1,big:'Wave '+wave,title:'Endless: you reached wave '+wave+'!',lines:[`${kills} enemies stopped`],gold:Math.round(Math.min(200,wave*5+Math.round(kills/3))*pay),delay:1200});return}env.finish({score:win?WAVES:wave-1,cleared:win,big:win?'Harbour saved!':'Wave '+wave,title:win?(FOE.boss?'You beat the Crab Emperor!':'You stopped them all!'):'The crabs got through!',lines:[`${kills} enemies stopped`,`${lives} hearts left`],gold:Math.round(((win?(WAVES>12?150:60):0)+wave*4+Math.round(kills/3))*pay),delay:1200})}
+    const born=[];function add(k,d,ln){if(ln==null){ln=nextLane;nextLane=(nextLane+1)%lanes.length}const hp=FOES[k].hp*hpM*MAP.hp*(1+wave*GROW)*Math.pow(1.06,Math.max(0,wave-12)),p=at(ln,d);foes.push({k,d,ln,hp,max:hp,slow:0,x:p.x,y:p.y})}
+    function star(n){const M=A.S.defMap=A.S.defMap||[],was=stars(mi),wasOpen=mi+1<MAPS.length&&open(mi+1);for(let i=0;i<=mi;i++)M[i]=stars(i);M[mi]=Math.max(was,n);const out=['Stars on '+MAP.name+': '+'⭐'.repeat(M[mi])];
+      if(mi+1<MAPS.length&&!wasOpen){A.S.opt=A.S.opt||{};A.S.opt.defMap=mi+1;out.push(`New level: ${MAPS[mi+1].name}! Play again to try it`)}A.save();return out}
+    function end(win){done=true;const won=win||(endless&&wave>12),more=won?star(!win?1:lives>=9?3:lives>=6?2:1):[];A.sfx(win?'win':'lose');if(endless){env.finish({score:wave-1,big:'Wave '+wave,title:'Endless: you reached wave '+wave+'!',lines:[`${kills} enemies stopped`,...more],gold:Math.round(Math.min(200,wave*5+Math.round(kills/3))*pay),delay:1200});return}env.finish({score:win?WAVES:wave-1,cleared:win,big:win?'Harbour saved!':'Wave '+wave,title:win?(FOE.boss?'You beat the Crab Emperor!':'You stopped them all!'):'The crabs got through!',lines:[`${kills} enemies stopped`,`${lives} hearts left`,...more],gold:Math.round(((win?(WAVES>12?150:60):0)+wave*4+Math.round(kills/3))*pay),delay:1200})}
     let speed=1;const faster=()=>{speed=speed%3+1;A.sfx('click')};
     const step=k=>choose(STOPS[(STOPS.indexOf(pick)+k+STOPS.length)%STOPS.length]);
     const choose=i=>{pick=i;if(i<HEART)tower=i;A.sfx('click')};
     return{
-      get dbg(){return{TAC,openTac,setTac,get panel(){return panel},get speed(){return speed},get t(){return t},LIST,TOP,get queue(){return queue},startWave,spec,upCost,worth,WAVES,set lives(v){lives=v},spots,get foes(){return foes},get wave(){return wave},get lives(){return lives},get gold(){return gold},set gold(v){gold=v},get sel(){return sel},set sel(v){sel=v},get pick(){return pick},set pick(v){pick=v},act,get done(){return done}}},
+      get dbg(){return{MAP,MAPS,get lanes(){return lanes},TAC,openTac,setTac,get panel(){return panel},get speed(){return speed},get t(){return t},LIST,TOP,get queue(){return queue},startWave,spec,upCost,worth,WAVES,set lives(v){lives=v},spots,get foes(){return foes},get wave(){return wave},get lives(){return lives},get gold(){return gold},set gold(v){gold=v},get sel(){return sel},set sel(v){sel=v},get pick(){return pick},set pick(v){pick=v},act,get done(){return done}}},
       // Speed runs whole extra steps instead of longer ones, so shots and enemies behave the same at every speed
       update(dt){if(env.hit('pet')&&!done)faster();const onBtn=q=>q.x>W-72&&q.y<54,n=env.taps.filter(onBtn).length;if(n){const rest=env.taps.filter(q=>!onBtn(q));env.taps.length=0;env.taps.push(...rest);if(!done)faster()}
         for(let i=done?1:speed;i>0;i--)this.tick(dt)},
       tick(dt){t+=dt;parts=A.stepParts(parts,dt,200);pops=pops.filter(p=>(p.t+=dt)<1.1);
-        if(env.viewH&&Math.abs(path[path.length-1][1]-(env.viewH-BAR-44))>1){path=P();build();SP().forEach(([x,y],i)=>{spots[i].x=x;spots[i].y=y})}
+        if(env.viewH&&Math.abs(builtFor-env.viewH)>1)build();
         if(pre>0){pre-=dt;env.pressed();env.taps.length=0;return}
         if(done){env.pressed();env.taps.length=0;return}
         if(panel){const n=TAC.length;for(const [k,q] of[['left',-1],['right',1],['up',-TCOLS],['down',TCOLS]])if(env.hit(k)){tsel=(tsel+q+n)%n;A.sfx('click')}}
@@ -109,18 +131,20 @@ A.register({
         if(queue.length&&(spawnT-=dt)<=0){const k=queue.shift();add(k,0);spawnT=k==='boss'?2:.75-Math.min(.35,wave*.03)}
         for(const j of foes){const F=FOES[j.k];if(F.heal)for(const g of foes)if(g!==j&&!g.dead&&g.k!=='boss'&&g.hp<g.max&&Math.hypot(g.x-j.x,g.y-j.y)<48)g.hp=Math.min(g.max,g.hp+g.max*F.heal*dt);
           // the Crab Emperor calls crabs to walk in front of him
-          if(j.k==='boss'&&wave>6&&!j.dead&&(j.call=(j.call||3)-dt)<=0){j.call=6;for(const q of[26,44])born.push(['crab',j.d+q])}}
-        for(const [k,d] of born.splice(0))add(k,d);
+          if(j.k==='boss'&&wave>6&&!j.dead&&(j.call=(j.call||3)-dt)<=0){j.call=6;for(const q of[26,44])born.push(['crab',j.d+q,j.ln])}}
+        for(const [k,d,ln] of born.splice(0))add(k,d,ln);
         for(const f of foes){const F=FOES[f.k];f.slow=Math.max(0,f.slow-dt);f.wet=(f.wet||0)-dt;if(f.burnT>0){f.burnT-=dt;hit(f,f.burn*dt,true);if(f.dead)continue}
-          if(f.back>0){const q=Math.min(f.back,150*dt);f.back-=q;f.d=Math.max(0,f.d-q-F.sp*(f.slow>0?.5:1)*dt)}f.d+=F.sp*(f.slow>0?.5:1)*dt;const p=at(f.d);f.x=p.x;f.y=p.y;
-          if(f.d>=seg.total){f.dead=1;lives-=f.k==='boss'?5:1;A.sfx('hit');pops.push({x:p.x,y:p.y-20,t:0,txt:'-'+(f.k==='boss'?5:1)+' heart'})}}
-        for(const s of spots){if(s.tw==null)continue;const S=spec(s);if(S.mine)continue;s.cd-=dt;if(s.cd>0)continue;
-          const near=foes.filter(f=>!f.dead&&Math.hypot(f.x-s.x,f.y-s.y)<=S.range).map(f=>[TAC[s.tac||0].by(f,s),f]).sort((a,b)=>b[0]-a[0]||b[1].d-a[1].d).slice(0,S.shots).map(q=>q[1]);
+          if(f.back>0){const q=Math.min(f.back,150*dt);f.back-=q;f.d=Math.max(0,f.d-q-F.sp*(f.slow>0?.5:1)*dt)}f.d+=F.sp*(f.slow>0?.5:1)*(zone(MAP.ice,f)?1.6:1)*dt;f.hid=zone(MAP.cover,f);const p=at(f.ln,f.d);f.x=p.x;f.y=p.y;
+          if(f.d>=lanes[f.ln].total){f.dead=1;lives-=f.k==='boss'?5:1;A.sfx('hit');pops.push({x:p.x,y:p.y-20,t:0,txt:'-'+(f.k==='boss'?5:1)+' heart'})}}
+        for(const s of spots){if(s.tw==null)continue;const S=spec(s);if(s.out>0){s.out-=dt;continue}if(S.mine)continue;s.cd-=dt;if(s.cd>0)continue;
+          const near=foes.filter(f=>!f.dead&&!f.hid&&Math.hypot(f.x-s.x,f.y-s.y)<=S.range).map(f=>[TAC[s.tac||0].by(f,s),f]).sort((a,b)=>b[0]-a[0]||b[1].d-a[1].d).slice(0,S.shots).map(q=>q[1]);
           if(!near.length)continue;s.cd=S.rate;s.ang=Math.atan2(near[0].y-s.y,near[0].x-s.x);
           for(const f of near){if(S.beam){zaps.push({p:[[s.x,s.y-4],[f.x,f.y]],t:.12,w:2+s.lv*.3,c:TW[s.tw].col});hit(f,S.dmg)}
             else if(S.chain){// lightning: from enemy to enemy, a little weaker each jump
               const p=[[s.x,s.y-8]],got=new Set();let c=f,d=S.dmg;while(c&&got.size<S.chain){got.add(c);p.push([c.x,c.y]);const at2=c;hit(c,d,true);d*=.85;c=null;let bd=62;for(const g of foes){if(g.dead||got.has(g))continue;const q=Math.hypot(g.x-at2.x,g.y-at2.y);if(q<bd){bd=q;c=g}}}zaps.push({p,t:.18,zig:1,w:2.5,c:'#fff27a'})}
             else shots.push({x:s.x,y:s.y,tg:f,tw:s.tw,S,t:0})}}
+        // ash or a kraken arm stops one tower for 3.5 seconds, from wave 3
+        if(MAP.rest&&wave>=3&&foes.length&&(restT-=dt)<=0){restT=12;const L=spots.filter(s=>s.tw!=null&&!TW[s.tw].mine);if(L.length>1){const s=L[Math.floor(Math.random()*L.length)];s.out=3.5;A.sfx('boom');A.puff(parts,s.x,s.y,14,MAP.rest==='ash'?'#8a7a74':'#8a5fc0',110);pops.push({x:A.clamp(s.x,90,W-90),y:s.y-24,t:0,txt:MAP.rest==='ash'?'Covered in ash!':'Kraken arm!'})}}
         zaps=zaps.filter(z=>(z.t-=dt)>0);
         const strike=(f,S)=>{hit(f,S.dmg);if(S.slow)f.slow=S.slow;if(S.burn){f.burn=Math.max(f.burnT>0?f.burn:0,S.burn);f.burnT=3}if(S.push&&f.wet<=0){f.wet=1.4;f.back=S.push*(f.k==='boss'?.2:1);f.burnT=0}};
         for(const sh of shots){const f=sh.tg,dx=f.x-sh.x,dy=f.y-sh.y,d=Math.hypot(dx,dy),v=(sh.tw===2?220:360)*dt;
@@ -130,18 +154,22 @@ A.register({
         if(lives<=0){lives=0;end(false)}},
       hud(){return[['wave',endless?wave+' ♾':wave+'/'+WAVES],['hearts',String(lives)],['gold',String(gold)]]},
       draw(ctx,vh){const tt=performance.now()/1000;
-        ctx.fillStyle='#e8d29a';ctx.fillRect(0,0,W,vh);ctx.fillStyle='#d9bf82';for(let i=0;i<60;i++){ctx.beginPath();ctx.arc((i*97)%W,(i*53)%vh,1.5,0,7);ctx.fill()}
-        ctx.fillStyle='#2f86b8';ctx.fillRect(0,0,W,16);ctx.fillStyle='#ffffff55';for(let x=0;x<W;x+=24)ctx.fillRect(x+Math.sin(tt+x)*4,12,12,2);
-        ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#c9a86a';ctx.lineWidth=30;ctx.beginPath();path.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
-        ctx.strokeStyle='#b8965a';ctx.lineWidth=2;ctx.setLineDash([6,8]);ctx.stroke();ctx.setLineDash([]);
-        const L=path[path.length-1];ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.moveTo(L[0]-12,L[1]+14);ctx.lineTo(L[0]+12,L[1]+14);ctx.lineTo(L[0]+7,L[1]-30);ctx.lineTo(L[0]-7,L[1]-30);ctx.fill();ctx.fillStyle='#e0344c';ctx.fillRect(L[0]-10,L[1]-8,20,6);ctx.fillRect(L[0]-8,L[1]-22,16,5);
+        ctx.fillStyle=MAP.bg[0];ctx.fillRect(0,0,W,vh);ctx.fillStyle=MAP.bg[1];if(MAP.plank)for(let y=30;y<vh;y+=26){ctx.fillRect(0,y,W,2);for(let x=(y*7)%90;x<W;x+=90)ctx.fillRect(x,y,2,26)}else for(let i=0;i<60;i++){ctx.beginPath();ctx.arc((i*97)%W,(i*53)%vh,1.5+(i%3)*.8,0,7);ctx.fill()}
+        ctx.fillStyle=MAP.bg[2];ctx.fillRect(0,0,W,16);ctx.fillStyle='#ffffff55';for(let x=0;x<W;x+=24)ctx.fillRect(x+Math.sin(tt+x)*4,12,12,2);
+        const road=P=>{ctx.beginPath();P.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()};
+        ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=MAP.road[0];ctx.lineWidth=30;for(const l of lanes)road(l.path);
+        const strip=(Z,fn)=>{if(Z)lanes.forEach((l,n)=>{for(const [a,b] of Z)for(let d=a*l.total;d<=b*l.total;d+=14)fn(at(n,d),d)})};
+        strip(MAP.ice,p=>{ctx.fillStyle='#8fd8f7';ctx.beginPath();ctx.arc(p.x,p.y,15,0,7);ctx.fill()});strip(MAP.ice,(p,d)=>{if(Math.round(d/14)%2)return;ctx.strokeStyle='#ffffffcc';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x-6,p.y+3);ctx.lineTo(p.x+4,p.y-5);ctx.stroke()});
+        ctx.strokeStyle=MAP.road[1];ctx.lineWidth=2;ctx.setLineDash([6,8]);for(const l of lanes)road(l.path);ctx.setLineDash([]);
+        const L=lanes[0].path[lanes[0].path.length-1];ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.moveTo(L[0]-12,L[1]+14);ctx.lineTo(L[0]+12,L[1]+14);ctx.lineTo(L[0]+7,L[1]-30);ctx.lineTo(L[0]-7,L[1]-30);ctx.fill();ctx.fillStyle='#e0344c';ctx.fillRect(L[0]-10,L[1]-8,20,6);ctx.fillRect(L[0]-8,L[1]-22,16,5);
         ctx.fillStyle='#ffe48a';ctx.beginPath();ctx.arc(L[0],L[1]-34,5+Math.sin(tt*4),0,7);ctx.fill();
         spots.forEach((s,i)=>{const on=i===sel;
           if(on&&s.tw!=null){ctx.strokeStyle='#ffffff88';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(s.x,s.y,spec(s).range,0,7);ctx.stroke()}
-          if(on&&s.tw==null){ctx.strokeStyle='#ffffff66';ctx.beginPath();ctx.arc(s.x,s.y,TW[tower].range,0,7);ctx.stroke()}
+          if(on&&s.tw==null){ctx.strokeStyle='#ffffff66';ctx.beginPath();ctx.arc(s.x,s.y,TW[tower].range*(MAP.night&&!s.lamp?.82:1),0,7);ctx.stroke()}
           ctx.fillStyle='#00000022';ctx.beginPath();ctx.ellipse(s.x,s.y+10,17,6,0,0,7);ctx.fill();
+          if(s.lamp){const g=ctx.createRadialGradient(s.x,s.y,6,s.x,s.y,60);g.addColorStop(0,'#ffe48a77');g.addColorStop(1,'#ffe48a00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,60,0,7);ctx.fill();ctx.fillStyle='#1c2740';ctx.fillRect(s.x-25,s.y-18,3,30);ctx.fillStyle='#ffe48a';ctx.beginPath();ctx.arc(s.x-23.5,s.y-20,5,0,7);ctx.fill()}
           if(s.tw==null){ctx.fillStyle='#bfa06a';ctx.beginPath();ctx.arc(s.x,s.y,15,0,7);ctx.fill();ctx.fillStyle='#e8d29a';ctx.font='400 16px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillText('+',s.x,s.y+6)}
-          else{drawTower(ctx,s,tt);if(s.tac){ctx.fillStyle='#0e2f3a';ctx.beginPath();ctx.arc(s.x+16,s.y-12,9,0,7);ctx.fill();ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(TAC[s.tac].icon,s.x+16,s.y-8)}}
+          else{drawTower(ctx,s,tt);if(s.out>0){if(MAP.rest==='ash'){ctx.fillStyle='#7d706bdd';for(const [a,b,c] of[[-9,-2,10],[8,-4,11],[0,-12,10],[1,3,9]]){ctx.beginPath();ctx.arc(s.x+a,s.y+b,c,0,7);ctx.fill()}}else for(const [w,c] of[[9,'#4a2f78'],[5,'#9a6fd8']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();for(let k=0;k<=16;k++){const a=k*.75+tt;ctx.lineTo(s.x+Math.cos(a)*(18-k*.3),s.y+14-k*2.3+Math.sin(a)*5)}ctx.stroke()}}if(s.tac){ctx.fillStyle='#0e2f3a';ctx.beginPath();ctx.arc(s.x+16,s.y-12,9,0,7);ctx.fill();ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(TAC[s.tac].icon,s.x+16,s.y-8)}}
           if(on){ctx.strokeStyle='#ffc93c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(s.x,s.y,20+Math.sin(tt*6)*2,0,7);ctx.stroke()}});
         for(const f of foes){const F=FOES[f.k],r=F.r;if(F.fly){const fl=Math.sin(tt*14+f.d)*4;ctx.fillStyle='#00000022';ctx.beginPath();ctx.ellipse(f.x,f.y+10,8,3,0,0,7);ctx.fill();ctx.fillStyle=F.col;ctx.beginPath();ctx.ellipse(f.x,f.y-6,7,5,0,0,7);ctx.fill();ctx.strokeStyle='#9aa7b4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(f.x-12,f.y-8-fl);ctx.lineTo(f.x,f.y-6);ctx.lineTo(f.x+12,f.y-8-fl);ctx.stroke();ctx.fillStyle='#ffb21f';ctx.fillRect(f.x+5,f.y-7,4,2)}
           else if(f.k==='jelly'){const y=f.y-5+Math.sin(tt*4+f.d*.05)*2;ctx.fillStyle='#ff9be022';ctx.beginPath();ctx.arc(f.x,f.y,48,0,7);ctx.fill();ctx.strokeStyle='#d070ba';ctx.lineWidth=2;ctx.beginPath();for(const q of[-5,-2,2,5]){ctx.moveTo(f.x+q,y);ctx.quadraticCurveTo(f.x+q+Math.sin(tt*6+q)*3,y+6,f.x+q,y+11)}ctx.stroke();ctx.fillStyle=f.slow>0?'#9ad0f0':F.col;ctx.beginPath();ctx.arc(f.x,y,r,Math.PI,0);ctx.quadraticCurveTo(f.x,y+5,f.x-r,y);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(f.x-1.2,y-7,2.4,6);ctx.fillRect(f.x-3,y-5.2,6,2.4)}
@@ -151,6 +179,7 @@ A.register({
             ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(f.x-3,f.y-r*.6,2,0,7);ctx.arc(f.x+3,f.y-r*.6,2,0,7);ctx.fill();if(f.k==='boss'){ctx.fillStyle='#ffd34a';ctx.beginPath();ctx.moveTo(f.x-9,f.y-r*.6);ctx.lineTo(f.x-6,f.y-r-8);ctx.lineTo(f.x,f.y-r*.8);ctx.lineTo(f.x+6,f.y-r-8);ctx.lineTo(f.x+9,f.y-r*.6);ctx.fill()}}
           if(f.burnT>0)for(const q of[-5,1,6]){const h=7+Math.sin(tt*16+q)*3;ctx.fillStyle=q===1?'#ffd34a':'#ff6a2a';ctx.beginPath();ctx.moveTo(f.x+q-3,f.y-r*.4);ctx.quadraticCurveTo(f.x+q-3,f.y-r*.4-h*.6,f.x+q,f.y-r*.4-h);ctx.quadraticCurveTo(f.x+q+3,f.y-r*.4-h*.6,f.x+q+3,f.y-r*.4);ctx.fill()}
           if(f.hp<f.max){ctx.fillStyle='#0e2f3a88';ctx.fillRect(f.x-12,f.y-r-10,24,4);ctx.fillStyle='#7ee08a';ctx.fillRect(f.x-12,f.y-r-10,24*f.hp/f.max,4)}}
+        strip(MAP.cover,(p,d)=>{const n=Math.round(d/14);if(n%2)return;for(let i=0;i<5;i++){const a=i*1.257+n+Math.sin(tt+n)*.06;ctx.fillStyle=i%2?'#2f7f3fdd':'#3f9a4fdd';ctx.beginPath();ctx.ellipse(p.x+Math.cos(a)*11,p.y+Math.sin(a)*11-4,15,6,a,0,7);ctx.fill()}});
         for(const sh of shots){ctx.fillStyle=['#2e3a44','#bfe9ff','#8a6a3a','#5fb4ff','#ff8a2a'][sh.tw];ctx.beginPath();ctx.arc(sh.x,sh.y,sh.tw>=2?5:3.5,0,7);ctx.fill()}
         for(const z of zaps){ctx.lineCap=ctx.lineJoin='round';ctx.globalAlpha=Math.min(1,z.t*10);for(const [w,c] of[[z.w+3,z.c+'66'],[z.w,z.c],[1,'#fff']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();z.p.forEach(([x,y],i)=>{if(!i){ctx.moveTo(x,y);return}const [a,b]=z.p[i-1];if(z.zig)for(let k=1;k<4;k++)ctx.lineTo(a+(x-a)*k/4+Math.sin(k*9+x)*5,b+(y-b)*k/4+Math.cos(k*7+y)*5);ctx.lineTo(x,y)});ctx.stroke()}ctx.globalAlpha=1}
         A.drawParts(ctx,parts);

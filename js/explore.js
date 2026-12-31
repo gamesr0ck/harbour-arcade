@@ -235,6 +235,7 @@ function drawKraken(c,q,t){const dn=q.alive?0:q.sink*30,base=P(q.x,-4,q.z);if(!b
 function drawHeart(c,x,y,r,full){c.fillStyle=full?'#ff5a6e':'#ffffff40';c.beginPath();c.moveTo(x,y+r*.9);c.bezierCurveTo(x-r*1.4,y-r*.1,x-r*.6,y-r*1.1,x,y-r*.35);c.bezierCurveTo(x+r*.6,y-r*1.1,x+r*1.4,y-r*.1,x,y+r*.9);c.fill()}
 
 A.drawExplore=(now,cv)=>{
+  if(!A.arenaEvent)return;// on a slow connection the first frames come before arena.js, which knows the season
   const r=cv.parentElement.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(devicePixelRatio||1,2);
   if(cv.width!==Math.round(r.width*dpr)||cv.height!==Math.round(r.height*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr)}
   const dt=Math.min(.05,(now-last)/1000||0);last=now;step(dt);syncPad();
