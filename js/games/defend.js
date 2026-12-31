@@ -67,12 +67,12 @@ const MIX=[
   {id:'space',name:'Space dragon',icon:'🐲',of:['dragon','rocket'],col:'#5a3ac8',range:155,rate:1.2,dmg:10,line:1,burn:7,pierce:1,desc:'Star fire through a whole line, from very far'}];
 for(const m of MIX)m.cost=m.of.reduce((n,id)=>n+BASE.find(t=>t.id===id).cost,0);// only for upgrade prices: you can't buy these
 const TW=[...BASE,...MIX],BONUS=1.2;
-// Merging again: two merged towers make a double, two doubles a triple, and so on. Such a tower has the weapons (arms) of everything in it, and each does BONUS times more damage for every extra merge.
+// Merging again: two merged towers make a double, two doubles a triple, and then it stops (MAXTIER). Such a tower has the weapons (arms) of everything in it, and each does BONUS times more damage for every extra merge.
 // They are made when they are needed and get the numbers -2, -3, ... K finds any tower by its number, tier says how many times it was merged.
-const COMBO=[],TIERS=['','Merged','Double merged','Triple merged'],K=i=>i<-1?COMBO[-i-2]:TW[i],tier=i=>K(i).arms?K(i).tier:K(i).of?1:0;
+const COMBO=[],TIERS=['','Merged','Double merged','Triple merged'],MAXTIER=TIERS.length-1,K=i=>i<-1?COMBO[-i-2]:TW[i],tier=i=>K(i).arms?K(i).tier:K(i).of?1:0;
 function combo(a,b){const arms=[...(K(a).arms||[a]),...(K(b).arms||[b])].sort((p,q)=>p-q),id=arms.join();let n=COMBO.findIndex(c=>c.id===id);
-  if(n<0){const L=arms.map(i=>TW[i]),t=tier(a)+1;n=COMBO.push({id,arms,tier:t,name:TIERS[t]||t+' times merged',icon:L[0].icon,icons:[...new Set(L.map(q=>q.icon))].slice(0,4).join(''),col:L[0].col,cost:L.reduce((m,q)=>m+q.cost,0),dmg:1,range:Math.max(...L.map(q=>q.range)),boost:Math.max(0,...L.map(q=>q.boost||0))})-1}return-n-2}
-const mixOf=(a,b)=>{const t=tier(a);return t&&t===tier(b)?combo(a,b):TW.findIndex(t=>t.of&&a!==b&&t.of.includes(K(a).id)&&t.of.includes(K(b).id))};
+  if(n<0){const L=arms.map(i=>TW[i]),t=tier(a)+1;n=COMBO.push({id,arms,tier:t,name:TIERS[t],icon:L[0].icon,icons:[...new Set(L.map(q=>q.icon))].slice(0,4).join(''),col:L[0].col,cost:L.reduce((m,q)=>m+q.cost,0),dmg:1,range:Math.max(...L.map(q=>q.range)),boost:Math.max(0,...L.map(q=>q.boost||0))})-1}return-n-2}
+const mixOf=(a,b)=>{const t=tier(a);if(t>=MAXTIER)return-1;return t&&t===tier(b)?combo(a,b):TW.findIndex(t=>t.of&&a!==b&&t.of.includes(K(a).id)&&t.of.includes(K(b).id))};
 // A merged tower gets the level in the middle of the two, rounded up
 const mixLv=(a,b)=>Math.ceil((a+b)/2);
 // The last two shop buttons are not towers
@@ -146,11 +146,11 @@ function waveKinds(wave,last){const q=[],n=6+wave*2;for(let i=0;i<n;i++){let k='
   if(wave%6===0||last)q.push('boss');if(wave>12){for(let i=0;i<wave-12;i++)q.push(['lob','hermit','gull','crab','jelly'][i%5]);if(wave%10===0)q.push('boss')}return q}
 const firstWave=k=>{for(let w=1;w<=LONG;w++)if(waveKinds(w).includes(k))return w};
 // The numbers for the stat book (js/books.js)
-A.STATS.defend={FOES,TW,BASE,MIX,mixLv,BONUS,TAC,MAPS,MAXLV,spec:towerSpec,upCost,START,SHORT,leak,firstWave,draw:drawTower,owned,hpAt:(k,w)=>FOES[k].hp*DIFF[0][0]*MAPS[0].hp*(1+w*DIFF[0][1])};
+A.STATS.defend={FOES,TW,BASE,MIX,mixLv,BONUS,TIERS,TAC,MAPS,MAXLV,spec:towerSpec,upCost,START,SHORT,leak,firstWave,draw:drawTower,owned,hpAt:(k,w)=>FOES[k].hp*DIFF[0][0]*MAPS[0].hp*(1+w*DIFF[0][1])};
 A.register({
   id:'defend',name:'Harbour Defenders',tag:'Build towers to stop the crab army!',
   blurb:'Crabs, hermit crabs and gulls march along the beach to the lighthouse. Build cannons, ice towers, water, fire, lightning and more on the build spots, and upgrade them all the way to level 10 with the gold you win. Survive every wave and beat the Crab Emperor!',
-  how:['Beat a level to open the next one. There are 8, each with its own road and a surprise. Keep 6 hearts for 2 stars, 9 for 3 stars','◀ ▶ pick a build spot (or tap it)','▲ ▼ pick what to buy (or tap it)','Build (Space) builds or upgrades the tower, up to level 10','The start card lets you choose the cannons, the highest level and the enemies','At level 10 a tower shoots two enemies at once','Upgrade a tower to unlock tactics, like shooting the enemy with the most HP. Pick the tower and press the Tactic button above the shop (or ▼ past the last thing in the shop, then Build)','Merge two different towers into a new one, like Water + Fire = Rock. Pick a tower, press Merge above the shop, then pick what to merge it with. Merging frees a build spot','Merge again! Two merged towers make a double, two doubles make a triple, and so on. The new tower has all the weapons of both, and they get stronger','Special cannons: an Arrow goes through a whole line, a Trap waits on the road, a Bubble holds an enemy, a Magnet gets you more gold, a Radio makes the towers near it shoot faster, and a Rocket reaches very far','You can buy special cannons, like the Dragon, in the Cannons tab of the Shop','Speed (X), or the button at the top right, makes everything go 2 or 3 times as fast','Lobster armour halves shots, but fire and lightning go through it. Pop jellyfish first: they heal the others','To beat healers, build a Poison tower (poisoned enemies can not be healed), a Harpoon (aims at healers) or a Horn (healers near it stop healing)','Each enemy that reaches the lighthouse costs a heart'],
+  how:['Beat a level to open the next one. There are 8, each with its own road and a surprise. Keep 6 hearts for 2 stars, 9 for 3 stars','◀ ▶ pick a build spot (or tap it)','▲ ▼ pick what to buy (or tap it)','Build (Space) builds or upgrades the tower, up to level 10','The start card lets you choose the cannons, the highest level and the enemies','At level 10 a tower shoots two enemies at once','Upgrade a tower to unlock tactics, like shooting the enemy with the most HP. Pick the tower and press the Tactic button above the shop (or ▼ past the last thing in the shop, then Build)','Merge two different towers into a new one, like Water + Fire = Rock. Pick a tower, press Merge above the shop, then pick what to merge it with. Merging frees a build spot','Merge again! Two merged towers make a double, two doubles make a triple, and that is the highest. The new tower has all the weapons of both, and they get stronger','Special cannons: an Arrow goes through a whole line, a Trap waits on the road, a Bubble holds an enemy, a Magnet gets you more gold, a Radio makes the towers near it shoot faster, and a Rocket reaches very far','You can buy special cannons, like the Dragon, in the Cannons tab of the Shop','Speed (X), or the button at the top right, makes everything go 2 or 3 times as fast','Lobster armour halves shots, but fire and lightning go through it. Pop jellyfish first: they heal the others','To beat healers, build a Poison tower (poisoned enemies can not be healed), a Harpoon (aims at healers) or a Horn (healers near it stop healing)','Each enemy that reaches the lighthouse costs a heart'],
   pad:['left','right','up','down','jump','pet'],jumpLabel:'Build',petLabel:'Speed',topdown:true,grid:true,fmt:s=>'wave '+s,
   opts:[{key:'defMap',
       // Read each time the start card is drawn. Tapping a locked level puts the choice back and says how to open it.
@@ -190,14 +190,14 @@ A.register({
     function openTac(){const s=spots[sel];if(!canTac(s)){no(s,s.tw==null?'Build a tower first':'This one does not aim');return}mix=null;panel=true;tsel=s.tac||0;A.sfx('click')}
     function setTac(i){const s=spots[sel];if(!TAC[i])return;tsel=i;if(s.lv<tacLv(i,s)){no(s,'Unlocks at level '+tacLv(i,s));return}s.tac=i;panel=false;if(pick===TACT)pick=tower;A.sfx('buy');pops.push({x:A.clamp(s.x,80,W-80),y:s.y-24,t:0,txt:TAC[i].name})}
     // Merging: the picked tower goes to its partner's spot, and both become one new tower
-    const canMix=s=>MIXON&&s.tw!=null&&!K(s.tw).mine;
+    const canMix=s=>MIXON&&s.tw!=null&&!K(s.tw).mine&&tier(s.tw)<MAXTIER;
     const partners=k=>spots.map((q,i)=>i).filter(i=>i!==sel&&spots[i].tw!=null&&mixOf(spots[sel].tw,spots[i].tw)===k);
     const best=k=>partners(k).sort((a,b)=>spots[b].lv-spots[a].lv)[0]??-1;
     // The tower that recipe k still needs: the one on the best partner spot, or the other half of the recipe
     const other=k=>{const a=K(spots[sel].tw),q=spots[best(k)];return q?K(q.tw):K(k).arms?a:TW.find(t=>K(k).of.includes(t.id)&&t.id!==a.id)};
     const mixTo=i=>{mix.i=i;mix.to=best(mix.list[i])};
-    function openMix(){const s=spots[sel];if(!canMix(s)){no(s,s.tw==null?'Build a tower first':'Mines can not merge');return}
-      panel=false;const lv=tier(s.tw);mix={list:lv?[...new Set(spots.filter(q=>q!==s&&q.tw!=null&&tier(q.tw)===lv).map(q=>mixOf(s.tw,q.tw)))].slice(0,6):TW.map((T,i)=>i).filter(i=>TW[i].of&&TW[i].of.includes(K(s.tw).id)&&TW[i].of.every(id=>id===K(s.tw).id||LIST.some(k=>TW[k]&&TW[k].id===id)||spots.some(q=>q.tw!=null&&K(q.tw).id===id))),i:0,to:-1};if(!mix.list.length){mix=null;no(s,lv?'You need another '+TIERS[Math.min(3,lv)].toLowerCase()+' one':'Nothing to merge with');return}mixTo(Math.max(0,mix.list.findIndex(k=>best(k)>=0)));A.sfx('click')}
+    function openMix(){const s=spots[sel];if(!canMix(s)){no(s,s.tw==null?'Build a tower first':K(s.tw).mine?'Mines can not merge':'This is the highest merge!');return}
+      panel=false;const lv=tier(s.tw);mix={list:lv?[...new Set(spots.filter(q=>q!==s&&q.tw!=null&&tier(q.tw)===lv).map(q=>mixOf(s.tw,q.tw)))].slice(0,6):TW.map((T,i)=>i).filter(i=>TW[i].of&&TW[i].of.includes(K(s.tw).id)&&TW[i].of.every(id=>id===K(s.tw).id||LIST.some(k=>TW[k]&&TW[k].id===id)||spots.some(q=>q.tw!=null&&K(q.tw).id===id))),i:0,to:-1};if(!mix.list.length){mix=null;no(s,lv?'You need another '+TIERS[Math.min(MAXTIER,lv)].toLowerCase()+' one':'Nothing to merge with');return}mixTo(Math.max(0,mix.list.findIndex(k=>best(k)>=0)));A.sfx('click')}
     function doMix(){const a=spots[sel],k=mix.list[mix.i],b=spots[mix.to],T=K(k);
       if(!b||b.tw==null||mixOf(a.tw,b.tw)!==k){mix.to=best(k);if(mix.to<0)no(a,'Build a '+other(k).name+' tower first'),mix=null,pick=tower;return}
       const lv=Math.min(TOP,mixLv(a.lv,b.lv));Object.assign(b,{tw:k,lv,cds:[],out:Math.max(a.out,b.out),paid:a.paid+b.paid,tac:b.tac&&lv>=tacLv(b.tac,{tw:k})?b.tac:firstTac(k)});Object.assign(a,{tw:null,lv:0,tac:0,paid:0,out:0});
@@ -220,7 +220,7 @@ A.register({
     const step=k=>choose(STOPS[(STOPS.indexOf(pick)+k+STOPS.length)%STOPS.length]);
     const choose=i=>{pick=i;if(i<HEART)tower=i;A.sfx('click')};
     return{
-      get dbg(){return{TW,K,tier,BASE,MIX,openMix,doMix,mixTo,get mix(){return mix},set mix(v){mix=v},MAP,MAPS,get lanes(){return lanes},TAC,openTac,setTac,get panel(){return panel},get speed(){return speed},get t(){return t},LIST,TOP,get queue(){return queue},startWave,spec,upCost,worth,WAVES,set lives(v){lives=v},spots,get foes(){return foes},get wave(){return wave},get lives(){return lives},get gold(){return gold},set gold(v){gold=v},get sel(){return sel},set sel(v){sel=v},get pick(){return pick},set pick(v){pick=v},act,get done(){return done}}},
+      get dbg(){return{TW,K,tier,canMix,BASE,MIX,openMix,doMix,mixTo,get mix(){return mix},set mix(v){mix=v},MAP,MAPS,get lanes(){return lanes},TAC,openTac,setTac,get panel(){return panel},get speed(){return speed},get t(){return t},LIST,TOP,get queue(){return queue},startWave,spec,upCost,worth,WAVES,set lives(v){lives=v},spots,get foes(){return foes},get wave(){return wave},get lives(){return lives},get gold(){return gold},set gold(v){gold=v},get sel(){return sel},set sel(v){sel=v},get pick(){return pick},set pick(v){pick=v},act,get done(){return done}}},
       // Speed runs whole extra steps instead of longer ones, so shots and enemies behave the same at every speed
       update(dt){if(env.hit('pet')&&!done)faster();const onBtn=q=>q.x>W-72&&q.y<54,n=env.taps.filter(onBtn).length;if(n){const rest=env.taps.filter(q=>!onBtn(q));env.taps.length=0;env.taps.push(...rest);if(!done)faster()}
         for(let i=done?1:speed;i>0;i--)this.tick(dt)},
@@ -236,7 +236,7 @@ A.register({
             if(top){if(hitTac)openTac();else mix=null}
             else if(bar){const i=A.clamp(Math.floor((tp.y-env.viewH+BAR)/PR),0,1)*TCOLS+A.clamp(Math.floor(tp.x/(W/TCOLS)),0,TCOLS-1);if(i>=mix.list.length)continue;if(i===mix.i)doMix();else{mixTo(i);A.sfx('click')}}
             else if(bi===sel)mix=null
-            else if(bi>=0&&spots[bi].tw!=null){const i=mix.list.indexOf(mixOf(spots[sel].tw,spots[bi].tw));if(i<0)no(spots[bi],tier(spots[sel].tw)!==tier(spots[bi].tw)&&tier(spots[bi].tw)?tier(spots[sel].tw)?'Needs a '+TIERS[Math.min(3,tier(spots[sel].tw))].toLowerCase()+' one':'Merge this one first':'These do not merge');else if(bi===mix.to)doMix();else{mix.i=i;mix.to=bi;A.sfx('click')}}
+            else if(bi>=0&&spots[bi].tw!=null){const i=mix.list.indexOf(mixOf(spots[sel].tw,spots[bi].tw));if(i<0)no(spots[bi],tier(spots[sel].tw)!==tier(spots[bi].tw)&&tier(spots[bi].tw)?tier(spots[sel].tw)?'Needs a '+TIERS[Math.min(MAXTIER,tier(spots[sel].tw))].toLowerCase()+' one':'Merge this one first':'These do not merge');else if(bi===mix.to)doMix();else{mix.i=i;mix.to=bi;A.sfx('click')}}
             else if(bi>=0)goSpot(bi)}
           else if(bi>=0){if(bi!==sel)goSpot(bi);else if(panel)panel=false;else act()}
           else if(tp.x>W-(TACON?TBW+6:3)-MBW-3&&(!TACON||tp.x<=W-TBW-6)&&tp.y>env.viewH-BAR-34&&tp.y<=env.viewH-BAR&&canMix(spots[sel]))openMix()
