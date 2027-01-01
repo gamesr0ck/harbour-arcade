@@ -318,6 +318,8 @@ A.register({
     function openTac(){const s=spots[sel];if(!canTac(s)){no(s,s.tw==null?'Build a tower first':'This one does not aim');return}mix=null;panel=true;tsel=s.tac||0;A.sfx('click')}
     function setTac(i){const s=spots[sel];if(!TAC[i])return;tsel=i;if(s.lv<tacLv(i,s)){no(s,'Unlocks at level '+tacLv(i,s));return}s.tac=i;panel=false;if(pick===TACT)pick=tower;A.sfx('buy');pops.push({x:A.clamp(s.x,80,W-80),y:s.y-24,t:0,txt:TAC[i].name})}
     // Merging: the picked tower goes to its partner's spot, and both become one new tower
+    // Left edge of the Merge button: next to the Tactic button, or in its place when the tower has no tactics (Trap, Wall, Radio...). Drawing and taps both use this.
+    const mixX=s=>W-3-(canTac(s)?TBW+3:0)-MBW,onMix=(s,x)=>canMix(s)&&x>=mixX(s)-3&&x<=mixX(s)+MBW+3,onTac=(s,x)=>canTac(s)&&x>W-TBW-6;
     const canMix=s=>MIXON&&s.tw!=null&&!K(s.tw).mine&&tier(s.tw)<MAXTIER;
     const partners=k=>spots.map((q,i)=>i).filter(i=>i!==sel&&spots[i].tw!=null&&mixOf(spots[sel].tw,spots[i].tw)===k);
     const best=k=>partners(k).sort((a,b)=>spots[b].lv-spots[a].lv)[0]??-1;
@@ -350,7 +352,7 @@ A.register({
     const step=k=>choose(STOPS[(STOPS.indexOf(pick)+k+STOPS.length)%STOPS.length]);
     const choose=i=>{pick=i;if(i<HEART){tower=i;page=Math.floor(TOWERS.indexOf(i)/PER)}A.sfx('click')};
     return{
-      get dbg(){return{get walls(){return walls},get rolls(){return rolls},cells,TOWERS,get page(){return page},set sandT(v){sandT=v},TW,K,tier,canMix,BASE,MIX,openMix,doMix,mixTo,get mix(){return mix},set mix(v){mix=v},MAP,MAPS,get lanes(){return lanes},TAC,openTac,setTac,get panel(){return panel},get speed(){return speed},get t(){return t},LIST,TOP,get queue(){return queue},startWave,spec,upCost,worth,WAVES,set lives(v){lives=v},spots,get foes(){return foes},get wave(){return wave},get lives(){return lives},get gold(){return gold},set gold(v){gold=v},get sel(){return sel},set sel(v){sel=v},get pick(){return pick},set pick(v){pick=v},act,get done(){return done}}},
+      get dbg(){return{get walls(){return walls},get rolls(){return rolls},cells,TOWERS,get page(){return page},set sandT(v){sandT=v},TW,K,tier,canMix,BASE,MIX,openMix,doMix,mixTo,get mix(){return mix},set mix(v){mix=v},MAP,MAPS,get lanes(){return lanes},TAC,openTac,setTac,get panel(){return panel},mixX,canTac,BAR,get speed(){return speed},get t(){return t},LIST,TOP,get queue(){return queue},startWave,spec,upCost,worth,WAVES,set lives(v){lives=v},spots,get foes(){return foes},get wave(){return wave},get lives(){return lives},get gold(){return gold},set gold(v){gold=v},get sel(){return sel},set sel(v){sel=v},get pick(){return pick},set pick(v){pick=v},act,get done(){return done}}},
       // Speed runs whole extra steps instead of longer ones, so shots and enemies behave the same at every speed
       update(dt){if(env.hit('pet')&&!done)faster();const onBtn=q=>q.x>W-72&&q.y<54,n=env.taps.filter(onBtn).length;if(n){const rest=env.taps.filter(q=>!onBtn(q));env.taps.length=0;env.taps.push(...rest);if(!done)faster()}
         for(let i=done?1:speed;i>0;i--)this.tick(dt)},
@@ -362,15 +364,15 @@ A.register({
         else if(panel){const n=TAC.length;for(const [k,q] of[['left',-1],['right',1],['up',-TCOLS],['down',TCOLS]])if(env.hit(k)){tsel=(tsel+q+n)%n;A.sfx('click')}}
         else{if(env.hit('left'))goSpot((sel+spots.length-1)%spots.length);if(env.hit('right'))goSpot((sel+1)%spots.length);if(env.hit('up'))step(-1);if(env.hit('down'))step(1)}
         for(const tp of env.taps.splice(0)){let bi=-1,bd=40;spots.forEach((s,i)=>{const d=Math.hypot(s.x-tp.x,s.y-tp.y);if(d<bd){bd=d;bi=i}});if(mix){// tap a partner or a recipe to pick it, and again to merge
-            const hitTac=TACON&&tp.x>W-TBW-6,bar=tp.y>env.viewH-BAR,top=!bar&&tp.y>env.viewH-BAR-34&&tp.x>W-(TACON?TBW+6:3)-MBW-3;
+            const S=spots[sel],hitTac=onTac(S,tp.x),bar=tp.y>env.viewH-BAR,top=!bar&&tp.y>env.viewH-BAR-34&&(hitTac||onMix(S,tp.x));
             if(top){if(hitTac)openTac();else mix=null}
             else if(bar){const G=mixGrid(),i=A.clamp(Math.floor((tp.y-env.viewH+BAR)/G.h),0,G.rows-1)*G.c+A.clamp(Math.floor(tp.x/G.w),0,G.c-1);if(i>=mix.list.length)continue;if(i===mix.i)doMix();else{mixTo(i);A.sfx('click')}}
             else if(bi===sel)mix=null
             else if(bi>=0&&spots[bi].tw!=null){const i=mix.list.indexOf(mixOf(spots[sel].tw,spots[bi].tw));if(i<0)no(spots[bi],tier(spots[sel].tw)!==tier(spots[bi].tw)&&tier(spots[bi].tw)?tier(spots[sel].tw)?'Needs a '+TIERS[Math.min(MAXTIER,tier(spots[sel].tw))].toLowerCase()+' one':'Merge this one first':'These do not merge');else if(bi===mix.to)doMix();else{mix.i=i;mix.to=bi;A.sfx('click')}}
             else if(bi>=0)goSpot(bi)}
           else if(bi>=0){if(bi!==sel)goSpot(bi);else if(panel)panel=false;else act()}
-          else if(tp.x>W-(TACON?TBW+6:3)-MBW-3&&(!TACON||tp.x<=W-TBW-6)&&tp.y>env.viewH-BAR-34&&tp.y<=env.viewH-BAR&&canMix(spots[sel]))openMix()
-          else if(tp.x>W-TBW-6&&tp.y>env.viewH-BAR-34&&tp.y<=env.viewH-BAR&&canTac(spots[sel])){if(panel)panel=false;else openTac()}
+          else if(!onTac(spots[sel],tp.x)&&onMix(spots[sel],tp.x)&&tp.y>env.viewH-BAR-34&&tp.y<=env.viewH-BAR)openMix()
+          else if(onTac(spots[sel],tp.x)&&tp.y>env.viewH-BAR-34&&tp.y<=env.viewH-BAR){if(panel)panel=false;else openTac()}
           else if(panel&&tp.y>env.viewH-BAR)setTac(A.clamp(Math.floor((tp.y-env.viewH+BAR)/PR),0,1)*TCOLS+A.clamp(Math.floor(tp.x/(W/TCOLS)),0,TCOLS-1))
           else if(tp.y>env.viewH-BAR){const i=cells()[A.clamp(Math.floor((tp.y-env.viewH+BAR)/ROW),0,ROWS-1)*COLS+A.clamp(Math.floor(tp.x/(W/COLS)),0,COLS-1)];if(i===undefined)continue;if(i===MORE){page=(page+1)%PAGES;A.sfx('click');continue}if(i===pick&&i>=HEART)act();else choose(i)}}
         if(env.pressed())act();
@@ -488,7 +490,7 @@ A.register({
         if(ctx.measureText(info).width<=iw)ctx.fillText(info,6+iw/2,by-8);
         else{ctx.font='800 12px Nunito,sans-serif';const ws=info.split(' ');let a='',n=0;while(n<ws.length-1&&ctx.measureText(a+ws[n]).width<ctx.measureText(info).width/2+6)a+=ws[n++]+' ';ctx.fillText(a.trim(),6+iw/2,by-15,iw);ctx.fillText(ws.slice(n).join(' '),6+iw/2,by-3,iw)}
         if(tacBtn){chip(W-TBW-3,by-24,TBW,22,panel||pick===TACT);ctx.font='800 12px Nunito,sans-serif';ctx.fillText(panel?'✕ Close':`${TAC[s.tac||0].icon} ${s.lv>=2||TOP<2||s.tac?TAC[s.tac||0].name:'Tactics'}`,W-TBW/2-3,by-9,TBW-10)}
-        if(mixBtn){const x=W-3-(tacBtn?TBW+3:0)-MBW,rdy=!mix&&spots.some((q,i)=>i!==sel&&q.tw!=null&&mixOf(s.tw,q.tw)!==-1);chip(x,by-24,MBW,22,!!mix||pick===MERGE);if(rdy&&pick!==MERGE){ctx.strokeStyle='#7ee08a';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x+1,by-23,MBW-2,20,7);ctx.stroke()}ctx.font='800 12px Nunito,sans-serif';ctx.fillText(mix?'✕ Close':'🧪 Merge',x+MBW/2,by-9,MBW-8)}
+        if(mixBtn){const x=mixX(s),rdy=!mix&&spots.some((q,i)=>i!==sel&&q.tw!=null&&mixOf(s.tw,q.tw)!==-1);chip(x,by-24,MBW,22,!!mix||pick===MERGE);if(rdy&&pick!==MERGE){ctx.strokeStyle='#7ee08a';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x+1,by-23,MBW-2,20,7);ctx.stroke()}ctx.font='800 12px Nunito,sans-serif';ctx.fillText(mix?'✕ Close':'🧪 Merge',x+MBW/2,by-9,MBW-8)}
         ctx.textAlign='center';ctx.font='400 22px "Lilita One",sans-serif';for(const p of pops){ctx.globalAlpha=Math.min(1,1.1-p.t);ctx.lineWidth=4;ctx.strokeStyle='#0e2f3a';ctx.strokeText(p.txt,p.x,p.y-p.t*24);ctx.fillStyle='#ffe48a';ctx.fillText(p.txt,p.x,p.y-p.t*24)}ctx.globalAlpha=1}
     }}
 });
