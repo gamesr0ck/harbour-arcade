@@ -96,7 +96,47 @@ const MIX=[
   {id:'map',name:'Treasure map',icon:'🗺️',of:['compass','magnet'],col:'#d0b070',range:130,rate:.7,dmg:6.5,loot:.8,view:.25,desc:'More gold, and towers near it can shoot farther'},
   {id:'monkey',name:'Monkey',icon:'🐒',of:['banana','trap'],col:'#a8743a',range:115,rate:1,dmg:13,splash:32,stun:.9,trap:7,peel:1,desc:'Throws banana peels everywhere, and they go boom'},
   {id:'croc',name:'Crocodile',icon:'🐊',of:['shark','swords'],col:'#4a8a4a',range:90,rate:1.1,dmg:9,pulse:1,bite:.07,desc:'Bites everyone close to it'},
-  {id:'tsunami',name:'Tsunami',icon:'🐳',of:['tide','bubble'],col:'#2a5ab0',range:600,far:1,rate:4.5,dmg:13,pulse:1,push:55,stun:.5,desc:'A giant wave that washes back and stops the whole level'}];
+  {id:'tsunami',name:'Tsunami',icon:'🐳',of:['tide','bubble'],col:'#2a5ab0',range:600,far:1,rate:4.5,dmg:13,pulse:1,push:55,stun:.5,desc:'A giant wave that washes back and stops the whole level'},
+  {id:'mud',name:'Mud',icon:'🟤',of:['honey','water'],col:'#7a5230',range:92,rate:1,dmg:3.4,splash:42,slow:2.6,sticky:1,push:14,desc:'Sticky mud that holds a group back'},
+  {id:'split',name:'Banana split',icon:'🍨',of:['honey','banana'],col:'#f0c8a0',range:112,rate:1.1,dmg:10,splash:34,stun:.8,slow:2.6,sticky:1,trap:6,peel:1,desc:'Sticky banana peels all over the road'},
+  {id:'bingo',name:'Lucky cannon',icon:'🍀',of:['dice','cannon'],col:'#3aa05a',range:110,rate:.75,dmg:2.1,lucky:6,splash:28,desc:'Lucky cannonballs that explode'},
+  {id:'cards',name:'Magic cards',icon:'🃏',of:['dice','wand'],col:'#b03a8a',range:108,rate:.9,dmg:1.7,lucky:6,chain:3,desc:'Cards fly from enemy to enemy, and some are very lucky'},
+  {id:'firenado',name:'Fire tornado',icon:'🌶️',of:['tornado','fire'],col:'#e0502a',range:94,rate:1.5,dmg:4.6,pulse:1,push:20,burn:3.8,desc:'Spins fire around and blows everyone back'},
+  {id:'hurricane',name:'Hurricane',icon:'🌫️',of:['tornado','tide'],col:'#5a7a98',range:600,far:1,rate:4,dmg:13,pulse:1,push:60,desc:'A storm that blows back the whole level'},
+  {id:'nightmare',name:'Nightmare',icon:'🦇',of:['ghost','curse'],col:'#4a3a7a',range:128,rate:.9,dmg:7,pierce:1,sees:1,curse:1.7,desc:'Curses through armour, and sees enemies under the leaves'},
+  {id:'gship',name:'Ghost ship',icon:'🛶',of:['ghost','ship'],col:'#6a8a9a',range:130,rate:.8,dmg:6.2,roads:1,pierce:1,sees:1,desc:'Haunts every road at the same time'},
+  {id:'idragon',name:'Ice dragon',icon:'🦕',of:['dragon','ice'],col:'#4ab0d8',range:120,rate:1.1,dmg:7,line:1,slow:2,pierce:1,desc:'Breathes ice through a whole line'},
+  {id:'sdragon',name:'Storm dragon',icon:'🦖',of:['dragon','zap'],col:'#7a8a2a',range:125,rate:1,dmg:7.5,chain:5,stun:.3,desc:'Lightning breath that jumps 5 times'},
+  {id:'comet',name:'Comet',icon:'🌠',of:['crystal','rocket'],col:'#3a6ad0',range:155,rate:1.9,dmg:11,splash:52,gem:3,pierce:1,desc:'Falls from the sky, and hits 3 times as hard on a crystal'},
+  {id:'csword',name:'Diamond sword',icon:'🔷',of:['crystal','swords'],col:'#3ac0d8',range:82,rate:.9,dmg:8,pulse:1,gem:3,pierce:1,desc:'Cuts through armour, and hits 3 times as hard on a crystal'},
+  {id:'dam',name:'Dam',icon:'🚰',of:['wall','water'],col:'#4a8ab0',range:98,rate:.9,dmg:4.4,splash:32,push:26,wall:22,desc:'Builds walls and washes enemies away from them'},
+  {id:'cactus',name:'Cactus wall',icon:'🌵',of:['wall','trap'],col:'#3a8a3a',range:100,rate:1.6,dmg:11,splash:34,trap:4,wall:20,desc:'Walls and traps on the same road'},
+  {id:'tank',name:'Tank',icon:'🛡️',of:['wall','cannon'],col:'#5a6a4a',range:112,rate:.9,dmg:6.6,splash:30,wall:24,desc:'Strong walls and exploding shots'},
+  {id:'genie',name:'Genie',icon:'🧞',of:['wand','bubble'],col:'#5a6ae0',range:110,rate:1.7,dmg:6,home:190,stun:1.2,desc:'Puts an enemy in a bubble and sends it far back'},
+  {id:'bomber',name:'Owl bomber',icon:'🦉',of:['parrot','cannon'],col:'#8a6a4a',range:600,far:1,rate:1.2,dmg:6.5,splash:32,desc:'Drops bombs anywhere in the level'},
+  {id:'penguin',name:'Penguin',icon:'🐧',of:['parrot','ice'],col:'#3a4a6a',range:600,far:1,rate:1,dmg:4,splash:30,slow:2,desc:'Slows enemies anywhere in the level'},
+  {id:'pocto',name:'Poison octopus',icon:'👾',of:['octo','poison'],col:'#7a4ab0',range:112,rate:1,dmg:5,multi:6,tox:4,desc:'Poisons 6 enemies at once'},
+  {id:'ninja',name:'Ninja octopus',icon:'🥷',of:['octo','swords'],col:'#2e3a4a',range:106,rate:.75,dmg:6,multi:6,pierce:1,desc:'Hits 6 enemies at once, right through armour'},
+  {id:'fbarrel',name:'Fire barrel',icon:'🏮',of:['barrel','fire'],col:'#d04a2a',range:112,rate:1.9,dmg:12,roll:1,burn:4.5,desc:'Rolls a burning barrel up the road'},
+  {id:'slime',name:'Slime barrel',icon:'🧃',of:['barrel','poison'],col:'#6ab04a',range:112,rate:1.9,dmg:11,roll:1,tox:4.5,slow:1.4,desc:'Rolls slime over everyone on the road'},
+  {id:'fsword',name:'Fire swords',icon:'🤺',of:['swords','fire'],col:'#e07040',range:80,rate:.8,dmg:6.4,pulse:1,burn:4.4,desc:'Burns everyone close to it'},
+  {id:'trawler',name:'Fishing boat',icon:'🎣',of:['net','water'],col:'#3a7a9a',range:118,rate:1.6,dmg:9,splash:40,stun:1,push:20,roads:1,desc:'Catches a group on every road and pulls it back'},
+  {id:'enet',name:'Electric net',icon:'🔌',of:['net','zap'],col:'#d0b030',range:112,rate:1.2,dmg:6,chain:4,stun:.9,roads:1,desc:'Zaps enemies on every road and holds them'},
+  {id:'witch',name:'Witch',icon:'🧙',of:['curse','poison'],col:'#5a8a3a',range:110,rate:1.2,dmg:5,splash:42,tox:3.6,curse:1.6,desc:'Curses and poisons a whole group'},
+  {id:'zombie',name:'Zombie band',icon:'🧟',of:['curse','horn'],col:'#6a8a5a',range:88,rate:1.5,dmg:5,pulse:1,curse:1.6,hush:3,desc:'Curses everyone near it, and healers stop healing'},
+  {id:'sat',name:'Satellite',icon:'🛰️',of:['compass','rocket'],col:'#8a9ab0',range:190,rate:1.8,dmg:12,splash:48,view:.28,desc:'Shoots from super far, and towers near it can shoot farther'},
+  {id:'archer',name:'Master archer',icon:'🪶',of:['compass','arrow'],col:'#8a5a2a',range:150,rate:.9,dmg:6.6,line:1,view:.25,desc:'Long arrows, and towers near it can shoot farther'},
+  {id:'bbomb',name:'Banana bomb',icon:'🐵',of:['banana','rocket'],col:'#e0b83a',range:150,rate:2,dmg:11,splash:52,stun:.9,desc:'A giant banana that makes a whole group slip'},
+  {id:'rshark',name:'Rocket shark',icon:'🐬',of:['shark','rocket'],col:'#5a7ac0',range:150,rate:1.5,dmg:8,splash:36,bite:.06,desc:'Flies far and bites a whole group'},
+  {id:'eel',name:'Electric shark',icon:'🔋',of:['shark','zap'],col:'#4a9ab0',range:108,rate:1,dmg:5,chain:4,bite:.05,desc:'Bites that jump from enemy to enemy'},
+  {id:'glacier',name:'Glacier',icon:'🗻',of:['tide','ice'],col:'#8ac8e0',range:600,far:1,rate:4,dmg:10,pulse:1,slow:3,push:30,desc:'Slows the whole level at once'},
+  {id:'parrow',name:'Poison arrow',icon:'🦂',of:['arrow','poison'],col:'#8a9a2a',range:110,rate:1,dmg:4.4,line:1,tox:3.8,desc:'Poisons a whole line'},
+  {id:'garrow',name:'Golden arrow',icon:'🏅',of:['arrow','magnet'],col:'#e0b040',range:110,rate:.95,dmg:5.6,line:1,loot:.7,desc:'Goes through a whole line and gets you more gold'},
+  {id:'ufo',name:'UFO',icon:'🛸',of:['rocket','radio'],col:'#6ac0a0',range:145,rate:1.5,dmg:9,splash:44,boost:.3,desc:'Booms from space, and towers near it shoot faster'},
+  {id:'robot',name:'Robot',icon:'🤖',of:['radio','laser'],col:'#8a98a8',range:125,rate:.12,dmg:1.3,beam:1,boost:.3,desc:'A laser beam, and towers near it shoot faster'},
+  {id:'chest',name:'Pirate king',icon:'👑',of:['ship','magnet'],col:'#b08a2a',range:118,rate:.8,dmg:5.6,roads:1,loot:.8,desc:'Takes gold from every road at the same time'},
+  {id:'saber',name:'Laser sword',icon:'🔦',of:['laser','swords'],col:'#40d070',range:84,rate:.5,dmg:5,pulse:1,pierce:1,desc:'Spins a sword of light around it very fast'},
+  {id:'disco',name:'Disco ball',icon:'🪩',of:['laser','horn'],col:'#d060c0',range:110,rate:.12,dmg:1,beam:1,chain:3,hush:3,desc:'Dancing lights that jump, and healers stop healing'}];
 for(const m of MIX)m.cost=m.of.reduce((n,id)=>n+BASE.find(t=>t.id===id).cost,0);// only for upgrade prices: you can't buy these
 const TW=[...BASE,...MIX],BONUS=1.2;
 // Merging again: two merged towers make a double, two doubles a triple, and so on up to MAXTIER. Each time they become ONE new tower with one super shot.
@@ -253,6 +293,8 @@ A.register({
     // The shop bar: two or three rows. PR: row height of the Tactic and Merge panels, always two rows.
     // With more than 24 things to buy it has pages: hearts, Sell and the More button stay in place, and the towers change.
     const PAGED=LIST.length>24,COLS=LIST.length>21?8:LIST.length>10?7:5,ROWS=PAGED?3:Math.max(2,Math.ceil(LIST.length/COLS)),ROW=ROWS>2?31:34,BAR=ROW*ROWS+8,PR=ROW*ROWS/2,po=(PR-34)/2;
+    // The Merge panel: 6 recipes fit like the tactics do; more of them get a third row, or more columns when the bar is low. Room for 9 (10 in a low bar).
+    const mixGrid=()=>{const n=mix.list.length,c=n<=6||ROWS>2?TCOLS:n<=8?4:5,rows=n>6&&ROWS>2?3:2;return{c,rows,h:ROW*ROWS/rows,w:W/c}};
     const TOWERS=LIST.filter(i=>i<HEART),EXTRA=LIST.filter(i=>i>=HEART),PER=23-EXTRA.length,PAGES=Math.ceil(TOWERS.length/PER);let page=0;
     const cells=()=>PAGED?[...Array.from({length:PER},(_,n)=>TOWERS[page*PER+n]),...EXTRA,MORE]:LIST,GOOD=(MAP.good||'').split(',');
     const XY=([x,y])=>{const t=50,b=env.viewH-BAR-44;return[W*x,t+(b-t)*y]};
@@ -322,7 +364,7 @@ A.register({
         for(const tp of env.taps.splice(0)){let bi=-1,bd=40;spots.forEach((s,i)=>{const d=Math.hypot(s.x-tp.x,s.y-tp.y);if(d<bd){bd=d;bi=i}});if(mix){// tap a partner or a recipe to pick it, and again to merge
             const hitTac=TACON&&tp.x>W-TBW-6,bar=tp.y>env.viewH-BAR,top=!bar&&tp.y>env.viewH-BAR-34&&tp.x>W-(TACON?TBW+6:3)-MBW-3;
             if(top){if(hitTac)openTac();else mix=null}
-            else if(bar){const i=A.clamp(Math.floor((tp.y-env.viewH+BAR)/PR),0,1)*TCOLS+A.clamp(Math.floor(tp.x/(W/TCOLS)),0,TCOLS-1);if(i>=mix.list.length)continue;if(i===mix.i)doMix();else{mixTo(i);A.sfx('click')}}
+            else if(bar){const G=mixGrid(),i=A.clamp(Math.floor((tp.y-env.viewH+BAR)/G.h),0,G.rows-1)*G.c+A.clamp(Math.floor(tp.x/G.w),0,G.c-1);if(i>=mix.list.length)continue;if(i===mix.i)doMix();else{mixTo(i);A.sfx('click')}}
             else if(bi===sel)mix=null
             else if(bi>=0&&spots[bi].tw!=null){const i=mix.list.indexOf(mixOf(spots[sel].tw,spots[bi].tw));if(i<0)no(spots[bi],tier(spots[sel].tw)!==tier(spots[bi].tw)&&tier(spots[bi].tw)?tier(spots[sel].tw)?'Needs a '+TIERS[Math.min(MAXTIER,tier(spots[sel].tw))].toLowerCase()+' one':'Merge this one first':'These do not merge');else if(bi===mix.to)doMix();else{mix.i=i;mix.to=bi;A.sfx('click')}}
             else if(bi>=0)goSpot(bi)}
@@ -431,7 +473,7 @@ A.register({
         // the shop: the towers that are switched on, a heart and Sell
         const by=vh-BAR,s=spots[sel],cw=W/COLS;ctx.fillStyle='#0b2530';ctx.fillRect(0,by-26,W,BAR+26);
         const chip=(x,y,w,h,on)=>{ctx.fillStyle=on?'#ffc93c':'#1f4a5a';ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.fillStyle=on?'#0e2f3a':'#fff'};
-        if(mix){const tw=W/TCOLS;mix.list.forEach((k,i)=>{const T=K(k),o=other(k),x=(i%TCOLS)*tw+2,y=by+(i/TCOLS|0)*PR+2+po,ok=best(k)>=0,on=i===mix.i;ctx.globalAlpha=ok?1:.6;chip(x,y-po,tw-4,PR-4,on);ctx.textAlign='left';ctx.font='17px sans-serif';ctx.fillText(T.icon,x+5,y+21);ctx.font='800 13px Nunito,sans-serif';ctx.fillText(T.name,x+29,y+13,tw-36);if(!on)ctx.fillStyle='#ffd34a';ctx.font='800 11px Nunito,sans-serif';ctx.fillText('+ '+o.name,x+29,y+25,tw-36);ctx.globalAlpha=1})}
+        if(mix){const {c:TCOLS,rows,h:PR,w:tw}=mixGrid(),po=Math.max(0,(PR-34)/2),low=rows>2?2:0;mix.list.forEach((k,i)=>{const T=K(k),o=other(k),x=(i%TCOLS)*tw+2,y=by+(i/TCOLS|0)*PR+2+po,ok=best(k)>=0,on=i===mix.i;ctx.globalAlpha=ok?1:.6;chip(x,y-po,tw-4,PR-4,on);ctx.textAlign='left';ctx.font='17px sans-serif';ctx.fillText(T.icon,x+5,y+21-low);ctx.font='800 13px Nunito,sans-serif';ctx.fillText(T.name,x+29,y+13-low/2,tw-36);if(!on)ctx.fillStyle='#ffd34a';ctx.font='800 11px Nunito,sans-serif';ctx.fillText('+ '+o.name,x+29,y+25-low,tw-36);ctx.globalAlpha=1})}
         else if(panel){const tw=W/TCOLS;TAC.forEach((q,i)=>{const x=(i%TCOLS)*tw+2,y=by+(i/TCOLS|0)*PR+2+po,ok=s.lv>=tacLv(i,s),on=(s.tac||0)===i;ctx.globalAlpha=ok?1:.6;chip(x,y-po,tw-4,PR-4,on);ctx.textAlign='left';ctx.font='15px sans-serif';ctx.fillText(ok?q.icon:'🔒',x+7,y+20);ctx.font='800 13px Nunito,sans-serif';ctx.fillText(q.name,x+29,ok?y+20:y+13,tw-36);if(!ok){ctx.fillStyle='#ffd34a';ctx.font='800 11px Nunito,sans-serif';ctx.fillText('Level '+tacLv(i,s),x+29,y+25)}ctx.globalAlpha=1;
           if(tsel===i){ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(x+1,y+1-po,tw-6,PR-6,7);ctx.stroke()}})}
         else cells().forEach((i,n)=>{if(i===undefined)return;const x=(n%COLS)*cw+2,y=by+(n/COLS|0)*ROW+2;
