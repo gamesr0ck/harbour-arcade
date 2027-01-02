@@ -4,12 +4,13 @@ const A=Arcade,W=A.W,COLS=5,ROWS=3,CELLS=COLS*ROWS;
 // Two families. Every merge makes the next animal of the family, which is GROW times as strong.
 const FAM={bite:{name:'Biters',icon:'🦷',col:'#e8705a',hp:62,dmg:10,every:.8,range:20,sp:62,list:['🐭','🐱','🐶','🦊','🐺','🐻','🦁','🦏','🐘','🦖','🐲'],names:['Mouse','Cat','Dog','Fox','Wolf','Bear','Lion','Rhino','Elephant','T. rex','Dragon'],desc:'Runs up and bites'},
  throw:{name:'Throwers',icon:'🎯',col:'#4f9ad8',hp:28,dmg:9,every:1,range:190,sp:34,list:['🐸','🐧','🐰','🐵','🦉','🐼','🦅','🐙','🦄','🦈','👾'],names:['Frog','Penguin','Rabbit','Monkey','Owl','Panda','Eagle','Octopus','Unicorn','Shark','Space beast'],desc:'Stays back and throws'}};
+const PLACES=[['Meadow','#e0a894','#8fc46a'],['Beach','#e0a07a','#ecd49a'],['Snow','#d8a8b8','#dce8f0'],['Jungle','#b88a5a','#5a9a5a'],['Night','#7a4a6a','#4a6a8a'],['Volcano','#b85a44','#7a6a68']];// a new place every 10 battles
 const KEYS=Object.keys(FAM),TOP=FAM.bite.list.length,GROW=2.08;
 const HARD=[{name:'Normal',foe:1},{name:'Easy',foe:.8},{name:'Super hard',foe:1.3}];
-// PRICE: first animal of a family, and how much more each one costs. A win pays PAY coins, a loss pays part LOSE of it, more if you were close. BOSS: every 5th battle.
-const START=30,PRICE={cost:10,up:2},PAY={base:24,up:9},LOSE=.45,BOSS=5,RATE={base:2,up:2.1,bend:.022},BIG=1.7,SELL=.5;
+// PRICE: first animal of a family, and how much more each one costs. A win pays PAY coins, a loss pays part LOSE of it, more if you were close. BOSS: every 5th battle. A game ends after HEARTS lost battles or TRIP beaten bosses.
+const START=30,PRICE={cost:10,up:2},PAY={base:24,up:9},LOSE=.45,BOSS=5,HEARTS=3,TRIP=3,RATE={base:2,up:2.1,bend:.022},BIG=1.7,SELL=.5;
 const animal=(k,tier)=>({hp:FAM[k].hp*Math.pow(GROW,tier-1),dmg:FAM[k].dmg*Math.pow(GROW,tier-1)}),pay=n=>PAY.base+PAY.up*n,price=n=>PRICE.cost+PRICE.up*n,foePower=n=>RATE.base+RATE.up*(n-1)*(1+RATE.bend*n);
-A.STATS.animals={FAM,GROW,TOP,HARD,START,PRICE,PAY,LOSE,BOSS,BIG,animal,pay,price,foePower,CELLS};
+A.STATS.animals={FAM,GROW,TOP,HARD,START,PRICE,PAY,LOSE,BOSS,HEARTS,TRIP,BIG,animal,pay,price,foePower,CELLS};
 const Z=()=>{const z=A.S.zoo=A.S.zoo&&typeof A.S.zoo==='object'?A.S.zoo:{};z.lv=Math.max(1,z.lv|0);if(typeof z.coins!=='number'||!(z.coins>=0))z.coins=START;z.n=Array.isArray(z.n)?z.n:[1,0];if(!Array.isArray(z.grid)||z.grid.length!==CELLS){z.grid=Array(CELLS).fill(0);z.grid[2]=1}return z};// grid: 0 empty, 1 to 99 a biter of that tier, 101 and up a thrower
 const dec=v=>v>100?{k:'throw',t:v-100}:{k:'bite',t:v},enc=(k,t)=>k==='throw'?100+t:t;
 A.TROPHIES.push(
@@ -22,12 +23,12 @@ const el=(c,x,y,a,b,f)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,0,0,TAU);
 A.register({
   id:'animals',name:'Animal Army',tag:'Merge animals into bigger ones and win every battle!',
   blurb:'Buy animals and put two that are the same together to make a stronger one. Then start the battle and watch your army fight! Your army is saved, so you can come back and keep growing.',
-  how:['Buy biters that run at the enemy, or throwers that stay back','Drag an animal onto one that is the same to merge them. You can also click one, then the other','Put biters in front and throwers behind them','Press Fight! when you are ready','You get coins even if you lose, so you always get stronger','Every '+BOSS+'th battle has a boss','No mouse? Arrows pick a square, OK (Space) picks up and puts down. Go down to the buttons to buy. The other button starts the fight'],
+  how:['Buy biters that run at the enemy, or throwers that stay back','Drag an animal onto one that is the same to merge them. You can also click one, then the other','Put biters in front and throwers behind them','Press Fight! when you are ready','You get coins even if you lose, so you always get stronger','You have '+HEARTS+' hearts. Losing a battle costs one, and beating a boss gives one back','Every '+BOSS+'th battle has a boss. Beat '+TRIP+' bosses to win the game','No mouse? Arrows pick a square, OK (Space) picks up and puts down. Go down to the buttons to buy. The other button starts the fight'],
   pad:['left','right','up','down','jump','pet'],jumpLabel:'OK',petLabel:'Fight!',topdown:true,grid:true,drag:true,fmt:s=>'battle '+s,
   opts:[{key:'zooHard',get label(){return`Difficulty (you are at battle ${Z().lv})`},items:HARD.map(h=>h.name)}],
   thumb(c,w,h){c.fillStyle='#8fc46a';c.fillRect(0,0,w,h);c.fillStyle='#e8a89a';c.fillRect(0,0,w,h/2-3);em(c,'🦁',30,h-20,26);em(c,'🐸',62,h-18,20);em(c,'🐶',w-30,h-20,22);em(c,'🐺',w/2-20,18,24,1);em(c,'🦉',w/2+20,18,20,1)},
   create(env){
-    const z=Z(),H=HARD[A.opt('zooHard')]||HARD[0],BAR=44;let mode='plan',units=[],shots=[],parts=[],pops=[],prev={},t=0,ft=0,cur=2,pick=-1,held=null,note='',noteT=0,won=0,done=false,endT=0,foes=[],lastWin=false;
+    const z=Z(),H=HARD[A.opt('zooHard')]||HARD[0],BAR=44;let mode='plan',units=[],shots=[],parts=[],pops=[],prev={},t=0,ft=0,cur=2,pick=-1,held=null,note='',noteT=0,won=0,hearts=HEARTS,beat=0,done=false,endT=0,foes=[],lastWin=false;
     const F=()=>env.viewH-BAR,ch=()=>Math.min(58,(F()-44)/6.5),cw=W/COLS,say=s=>{note=s;noteT=2};
     const pos=i=>({x:(i%COLS+.5)*cw,y:F()-6-ch()*(ROWS-Math.floor(i/COLS)-.5)}),epos=i=>({x:(i%COLS+.5)*cw,y:30+ch()*(Math.floor(i/COLS)+.5)});// my row 0 is the front; enemy row 2 is the front
     // The enemy army of a battle: always the same one for the same battle
@@ -41,7 +42,7 @@ A.register({
     const unit=(k,tier,x,y,s,boss)=>{const a=animal(k,tier),m=boss?BIG:1;return{k,tier,d:FAM[k],x,y,s,boss,hp:a.hp*m,max:a.hp*m,dmg:a.dmg,cd:Math.random()*.4,hit:0,st:0,w:Math.random()*6}};
     function fight(){if(mode!=='plan')return false;if(!z.grid.some(Boolean)){say('Buy an animal first!');return false}mode='fight';pick=-1;held=null;ft=0;units=[];z.grid.forEach((v,i)=>{if(v){const q=dec(v),p=pos(i);units.push(unit(q.k,q.t,p.x,p.y,1))}});for(const f of foes){const p=epos(f.i);units.push(unit(f.k,f.t,p.x,p.y,-1,f.boss))}A.sfx&&A.sfx('boom');return true}
     function over(win){lastWin=win;mode='end';endT=1.5;const left=units.filter(u=>u.s<0).reduce((n,u)=>n+u.hp,0),all=units.total||1,c=Math.round(pay(z.lv)*(win?1:LOSE*(.5+.5*(1-Math.min(1,left/all)))));z.coins+=c;pops.push({x:W/2,y:F()/2,t:0,txt:win?'You win!':'Try again!',big:1},{x:W/2,y:F()/2+26,t:0,txt:'+'+c+' coins',big:2});if(win){z.lv++;won++;A.sfx&&A.sfx('record')}A.save();
-      const n=z.lv-1;if(!win||n%BOSS===0){done=true;env.finish({place:win?1:0,score:n,cleared:win,big:win?'Boss beaten!':'So close!',title:win?`You won battle ${n}!`:`Battle ${z.lv} is a tough one`,lines:[won===1?'You won 1 battle':`You won ${won} battles`,`You got ${c} coins for your army. It is saved, so play again to keep going`],gold:Math.round((3+won*7+(win?10:0))*(H.foe>1?1.4:H.foe<1?.7:1)),delay:1500})}}
+      const n=z.lv-1,boss=win&&n%BOSS===0;if(!win)hearts--;if(boss){beat++;if(hearts<HEARTS){hearts++;say('Boss beaten! You got a heart back')}}if(hearts<=0||beat>=TRIP){done=true;env.finish({place:win?1:0,score:n,cleared:win,big:win?TRIP+' bosses beaten!':'So close!',title:win?`You won battle ${n}!`:`Battle ${z.lv} is a tough one`,lines:[won===1?'You won 1 battle':`You won ${won} battles`,`You got ${c} coins for your army. It is saved, so play again to keep going`],gold:Math.round((3+won*7+(win?10:0))*(H.foe>1?1.4:H.foe<1?.7:1)),delay:1500})}}
     function sim(dt){ft+=dt;if(units.total==null)units.total=units.filter(u=>u.s<0).reduce((n,u)=>n+u.max,0);const tired=ft>40?1+(ft-40)*.1:1;// long fights get wilder, so they always end
       for(const u of units){if(u.hp<=0)continue;u.cd-=dt;u.hit=Math.max(0,u.hit-dt);u.st=Math.max(0,u.st-dt*5);let v=null,d=1e9;for(const q of units)if(q.s!==u.s&&q.hp>0){const n=Math.hypot(q.x-u.x,q.y-u.y);if(n<d){d=n;v=q}}if(!v)continue;const r=u.d.range+(u.boss||v.boss?12:0);
         if(d<=r){if(u.cd<=0){u.cd=u.d.every;u.st=1;u.lx=(v.x-u.x)/d;u.ly=(v.y-u.y)/d;if(u.k==='throw')shots.push({x:u.x,y:u.y,v,dmg:u.dmg*tired,s:u.s,tier:u.tier});else strike(v,u.dmg*tired)}}else{u.x+=(v.x-u.x)/d*u.d.sp*dt;u.y+=(v.y-u.y)/d*u.d.sp*dt;u.w+=dt*12}}
@@ -62,8 +63,8 @@ A.register({
       update(dt){t+=dt;if(!done&&mode==='plan'){for(const q of env.taps.splice(0))if(q.x!=null){if(held)release();if(mode==='plan')press(q.x,q.y)}if(held&&!env.ptr.down)release();if(mode==='plan')keys(env.keys)}else{env.taps.length=0;env.pressed();prev={...env.keys}}
         if(mode==='fight')sim(dt);else if(mode==='end'&&!done){endT-=dt;if(endT<=0){mode='plan';units=[];shots=[];foes=makeFoes(z.lv)}}
         parts=A.stepParts(parts,dt,300);pops=pops.filter(p=>(p.t+=dt)<(p.big?1.5:.9));noteT-=dt},
-      hud(){return[['battle',z.lv],['coins',Math.floor(z.coins)]]},
-      draw(ctx,vh){const f=F(),c=ch(),now=performance.now()/1000,m=(30+c*ROWS+f-6-c*ROWS)/2;ctx.textAlign='center';ctx.fillStyle='#e0a894';ctx.fillRect(0,0,W,m);ctx.fillStyle='#8fc46a';ctx.fillRect(0,m,W,f-m);ctx.fillStyle='#ffffff14';for(let y=0;y<f;y+=30)for(let x=y/30%2*30;x<W;x+=60)ctx.fillRect(x,y,30,30);ctx.fillStyle='#ffffffb0';for(let x=6;x<W;x+=22)ctx.fillRect(x,m-1.5,12,3);
+      hud(){return[['battle',z.lv],['coins',Math.floor(z.coins)],['hearts',hearts]]},
+      draw(ctx,vh){const f=F(),c=ch(),now=performance.now()/1000,m=(30+c*ROWS+f-6-c*ROWS)/2;ctx.textAlign='center';const pl=PLACES[Math.floor((z.lv-1)/10)%PLACES.length];ctx.fillStyle=pl[1];ctx.fillRect(0,0,W,m);ctx.fillStyle=pl[2];ctx.fillRect(0,m,W,f-m);ctx.fillStyle='#ffffff14';for(let y=0;y<f;y+=30)for(let x=y/30%2*30;x<W;x+=60)ctx.fillRect(x,y,30,30);ctx.fillStyle='#ffffffb0';for(let x=6;x<W;x+=22)ctx.fillRect(x,m-1.5,12,3);
         bx(ctx,W/2-70,5,140,19,'#0e2f3acc',9);txt(ctx,(z.lv-(mode==='end'&&lastWin?1:0))%BOSS?`Battle ${z.lv-(mode==='end'&&lastWin?1:0)}`:'👑 Boss battle!',W/2,18.5,'#ffe48a',12);
         if(mode==='plan'){for(let i=0;i<CELLS;i++){const p=pos(i);bx(ctx,p.x-cw/2+3,p.y-c/2+2,cw-6,c-4,'#00000014',8)}for(const q of foes){const p=epos(q.i);draw1(ctx,FAM[q.k].list[q.t-1],p.x,p.y+Math.sin(now*3+q.i)*1.2,Math.min(34,c*.72),q.t,1,q.boss)}
           const src=pick>=0?pick:held&&typeof held.w==='number'?held.w:-1,drag=held&&env.ptr.down&&typeof held.w==='number'&&z.grid[held.w]&&Math.hypot(env.ptr.x-held.x,env.ptr.y-held.y)>12;

@@ -3,12 +3,12 @@
 const A=Arcade,W=A.W;
 // Weapons at level 1. Every level adds DMGUP damage; n: how many, more: levels that add one more.
 const WEAP={
- bubble:{name:'Bubble blaster',icon:'🫧',dmg:14,every:.65,n:1,more:[2,4],desc:'Shoots the nearest enemy'},
- shell:{name:'Spinning shells',icon:'🐚',dmg:9,every:.45,n:2,more:[2,3,4,5],r:44,desc:'Fly around you and bump enemies'},
- bolt:{name:'Lightning',icon:'⚡',dmg:26,every:1.2,n:1,more:[2,3,5],desc:'Hits enemies out of nowhere'},
- bomb:{name:'Coconut bomb',icon:'🥥',dmg:20,every:2.3,n:1,more:[4],splash:46,desc:'Explodes in a big circle'},
- frost:{name:'Frost ring',icon:'❄️',dmg:4,every:.5,r:52,grow:9,slow:.62,desc:'Hurts and slows everyone close to you'},
- star:{name:'Starfish',icon:'⭐',dmg:13,every:1.5,n:1,more:[3,5],desc:'Flies through enemies and comes back'}};
+ bubble:{name:'Bubble blaster',icon:'🫧',dmg:14,every:.65,n:1,more:[2,4,6,8],desc:'Shoots the nearest enemy'},
+ shell:{name:'Spinning shells',icon:'🐚',dmg:9,every:.45,n:2,more:[2,3,4,5,7],r:44,desc:'Fly around you and bump enemies'},
+ bolt:{name:'Lightning',icon:'⚡',dmg:26,every:1.2,n:1,more:[2,3,5,6,8],desc:'Hits enemies out of nowhere'},
+ bomb:{name:'Coconut bomb',icon:'🥥',dmg:20,every:2.3,n:1,more:[4,6,8],splash:46,desc:'Explodes in a big circle'},
+ frost:{name:'Frost ring',icon:'❄️',dmg:4,every:.5,r:52,grow:7,slow:.62,desc:'Hurts and slows everyone close to you'},
+ star:{name:'Starfish',icon:'⭐',dmg:13,every:1.5,n:1,more:[3,5,7],desc:'Flies through enemies and comes back'}};
 const PASS={
  power:{name:'Big muscles',icon:'💪',by:.15,desc:p=>`All weapons do ${Math.round(p*100)}% more damage`},
  quick:{name:'Quick hands',icon:'⏱️',by:.1,desc:p=>`Weapons fire ${Math.round(p*100)}% faster`},
@@ -16,7 +16,7 @@ const PASS={
  heart:{name:'Big heart',icon:'❤️',by:25,desc:p=>`${p} more HP, and you heal that much`},
  magnet:{name:'Magnet',icon:'🧲',by:.4,desc:p=>`Gems come to you from ${Math.round(p*100)}% farther`},
  shield:{name:'Thick coat',icon:'🧥',by:1.5,desc:p=>`Every hit hurts ${p} less`}};
-const TOP=5,DMGUP=.3,WMAX=4,HERO={hp:100,sp:96,pick:44,grace:.45},NEED=l=>3+l*3;// WMAX weapons at most. NEED: gems for the next level
+const TOP=8,DMGUP=.3,WMAX=5,HERO={hp:100,sp:96,pick:44,grace:.45},NEED=l=>Math.round(3+l*2.5+l*l/20);// again: how many times you get back up. WMAX weapons at most. NEED: gems for the next level
 // Enemies. from: seconds before they come. gem: what they drop.
 const FOE={
  snail:{name:'Snail',icon:'🐌',hp:12,dmg:6,sp:26,r:9,from:0,gem:1},
@@ -24,13 +24,16 @@ const FOE={
  boar:{name:'Boar',icon:'🐗',hp:38,dmg:11,sp:36,r:11,from:60,gem:2},
  ghost:{name:'Ghost',icon:'👻',hp:26,dmg:10,sp:47,r:9,from:100,gem:2},
  zombie:{name:'Zombie',icon:'🧟',hp:85,dmg:15,sp:29,r:12,from:140,gem:4},
+ scorpion:{name:'Scorpion',icon:'🦂',hp:60,dmg:16,sp:46,r:10,from:205,gem:4},
+ ogre:{name:'Ogre',icon:'👹',hp:150,dmg:20,sp:30,r:14,from:285,gem:7},
+ dragon:{name:'Dragon',icon:'🐲',hp:190,dmg:24,sp:38,r:14,from:370,gem:9},
  boss:{name:'Giant crab',icon:'🦀',hp:480,dmg:24,sp:39,r:24,gem:25,boss:1},
  last:{name:'Swarm Queen',icon:'🐙',hp:1500,dmg:30,sp:44,r:30,gem:50,boss:1}};
-const MAPS=[{name:'Meadow',icon:'🌼',mul:1,land:['#8fc46a','#84b85f'],deco:'🌼🌿🍄'},{name:'Beach',icon:'🏖️',mul:1.2,land:['#ecd49a','#e2c888'],deco:'🐚🌴🪨'},{name:'Snow',icon:'⛄',mul:1.4,land:['#e4eef4','#d6e4ee'],deco:'🌲⛄🪨'},{name:'Haunted Woods',icon:'🎃',mul:1.6,land:['#4a5a58','#42504e'],deco:'🎃🪦🌲'},{name:'Volcano',icon:'🌋',mul:1.7,land:['#5a4448','#503a3e'],deco:'🔥🪨🦴'}];
-const HARD=[{name:'Normal',foe:1,stars:2},{name:'Easy',foe:.6,stars:1},{name:'Super hard',foe:1.4,stars:3}];
-// TIME to survive. BOSSAT: seconds at which a boss comes; LASTAT: the queen. GROW: what a minute adds to enemy HP, damage and speed. SPAWN: enemies a second at the start, and more every minute. CAP: most at once.
-const TIME=240,BOSSAT=[75,150],LASTAT=205,GROW={hp:.55,dmg:.14,sp:.13},SPAWN={base:1.3,up:1.3},CAP=130;
-const foeHp=(k,t,m)=>FOE[k].hp*m*(1+GROW.hp*t/60),foeDmg=(k,t,m)=>FOE[k].dmg*Math.sqrt(m)*(1+GROW.dmg*t/60),wDmg=(k,lv)=>WEAP[k].dmg*(1+DMGUP*(lv-1)),count=(k,lv)=>(WEAP[k].n||0)+(WEAP[k].more||[]).filter(n=>n<=lv).length;
+const MAPS=[{name:'Meadow',icon:'🌼',mul:1,land:['#8fc46a','#84b85f'],deco:'🌼🌿🍄'},{name:'Beach',icon:'🏖️',mul:1.1,land:['#ecd49a','#e2c888'],deco:'🐚🌴🪨'},{name:'Snow',icon:'⛄',mul:1.2,land:['#e4eef4','#d6e4ee'],deco:'🌲⛄🪨'},{name:'Haunted Woods',icon:'🎃',mul:1.28,land:['#4a5a58','#42504e'],deco:'🎃🪦🌲'},{name:'Volcano',icon:'🌋',mul:1.36,land:['#5a4448','#503a3e'],deco:'🔥🪨🦴'},{name:'Desert',icon:'🏜️',mul:1.44,land:['#e4b878','#daac6a'],deco:'🌵🪨🦴'},{name:'Candy Land',icon:'🍭',mul:1.52,land:['#f4bcd4','#ecaeca'],deco:'🍭🍬🧁'},{name:'Space',icon:'🌌',mul:1.6,land:['#2e2a54','#27244a'],deco:'🪐⭐🪨'}];
+const HARD=[{name:'Normal',foe:1,stars:2,again:1},{name:'Easy',foe:.6,stars:1,again:2},{name:'Super hard',foe:1.4,stars:3,again:0}];
+// TIME to survive. BOSSAT: seconds at which a boss comes; LASTAT: the queen. GROW: what a minute adds to enemy HP, damage and speed (late: more HP the longer it goes on). SPAWN: enemies a second at the start, and more every minute. CAP: most at once.
+const TIME=480,BOSSAT=[80,160,240,310,380],LASTAT=435,GROW={hp:.35,late:.045,dmg:.1,sp:.08},SPAWN={base:1.3,up:.9},CAP=130;
+const foeHp=(k,t,m)=>FOE[k].hp*m*(1+GROW.hp*t/60+GROW.late*(t/60)**2),foeDmg=(k,t,m)=>FOE[k].dmg*Math.sqrt(m)*(1+GROW.dmg*t/60),wDmg=(k,lv)=>WEAP[k].dmg*(1+DMGUP*(lv-1)),count=(k,lv)=>(WEAP[k].n||0)+(WEAP[k].more||[]).filter(n=>n<=lv).length;
 A.STATS.swarm={WEAP,PASS,TOP,WMAX,HERO,NEED,FOE,MAPS,HARD,TIME,BOSSAT,LASTAT,GROW,foeHp,foeDmg,wDmg,count};
 const stars=i=>(A.S.swarmMap||[])[i]|0,open=i=>i===0||stars(i-1)>0,lastOpen=()=>{let i=0;while(i<MAPS.length-1&&open(i+1))i++;return i};
 A.TROPHIES.push(
@@ -43,13 +46,13 @@ const bx=(c,x,y,w,h,f,r=0)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);
 A.register({
   id:'swarm',name:'Swarm Survivor',tag:'Hundreds of enemies, and your weapons fire by themselves!',
   blurb:'A giant swarm is coming from every side. Your weapons fire by themselves, so all you do is walk. Pick up gems to level up, choose power cards, and stay alive for '+TIME/60+' minutes!',
-  how:['Walk with the arrows, or hold the mouse or your finger where you want to go','Your weapons fire by themselves','Pick up the gems that enemies drop. Enough gems give you a new level','Pick one of three cards at every level: a new weapon, a better one, or a power','You can have '+WMAX+' weapons, so choose ones that work well together','Bosses come at '+BOSSAT.map(s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')).join(' and ')+', and the Swarm Queen comes near the end'],
+  how:['Walk with the arrows, or hold the mouse or your finger where you want to go','Your weapons fire by themselves','Pick up the gems that enemies drop. Enough gems give you a new level','Pick one of three cards at every level: a new weapon, a better one, or a power','You can have '+WMAX+' weapons, so choose ones that work well together','If you run out of HP you get one second chance (two on Easy, none on Super hard)',BOSSAT.length+' bosses come, and the Swarm Queen comes near the end'],
   pad:['left','right','up','down','jump'],jumpLabel:'OK',topdown:true,grid:true,drag:true,fmt:s=>s+' beaten',
   opts:[{key:'swarmMap',get label(){const i=A.opt('swarmMap');if(MAPS[i]&&open(i)){okLv=i;return'Map'}A.S.opt.swarmMap=open(okLv)?okLv:lastOpen();return MAPS[i]?`🔒 Survive the ${MAPS[i-1].name} to open ${MAPS[i].name}`:'Map'},get items(){return MAPS.map((m,i)=>open(i)?`${m.icon} ${i+1}. ${m.name}${stars(i)?' '+'⭐'.repeat(stars(i)):''}`:`🔒 ${i+1}. ${m.name}`)}},{key:'swarmHard',label:'Difficulty',items:HARD.map(h=>h.name)},{key:'swarmGun',label:'First weapon',items:Object.values(WEAP).map(w=>w.icon+' '+w.name)}],
   thumb(c,w,h){c.fillStyle='#8fc46a';c.fillRect(0,0,w,h);for(const [i,x,y]of[['🐌',16,16],['🦇',w-20,18],['🐗',20,h-16],['👻',w-18,h-18],['🦇',w/2+6,12]])em(c,i,x,y,18);el(c,w/2,h/2+4,24,24,'#9fe4ff50');c.save();c.translate(w/2,h/2+16);A.drawAvatar(c,A.S.look,1,0,false);c.restore()},
   create(env){
     const mi=MAPS[A.opt('swarmMap')]&&open(A.opt('swarmMap'))?A.opt('swarmMap'):lastOpen(),M=MAPS[mi],H=HARD[A.opt('swarmHard')]||HARD[0],mul=M.mul*H.foe,deco=[...M.deco];
-    const me={x:0,y:0,hp:HERO.hp,max:HERO.hp,face:1,safe:1,w:0};let t=0,foes=[],shots=[],gems=[],parts=[],pops=[],rings=[],prev={},spawnT=1,kills=0,xp=0,lv=1,cards=null,cc=1,done=false,spin=0,bosses=[...BOSSAT],last=false,held=false,due=0;
+    const me={again:H.again,x:0,y:0,hp:HERO.hp,max:HERO.hp,face:1,safe:1,w:0};let t=0,foes=[],shots=[],gems=[],parts=[],pops=[],rings=[],prev={},spawnT=1,kills=0,xp=0,lv=1,cards=null,cc=1,done=false,spin=0,bosses=[...BOSSAT],last=false,held=false,due=0;
     const weap={[Object.keys(WEAP)[A.opt('swarmGun')]||'bubble']:1},pass={},cds={},P=k=>(pass[k]||0)*PASS[k].by,view=()=>env.viewH,CX=W/2,CY=()=>view()/2+8;
     function add(k,near){const a=Math.random()*TAU,R=Math.hypot(W,view())/2+24,d=FOE[k],hp=foeHp(k,t,mul);foes.push({k,d,x:me.x+Math.cos(a)*R,y:me.y+Math.sin(a)*R,hp,max:hp,dmg:foeDmg(k,t,mul),hit:0,slow:0,sc:0,w:Math.random()*6});if(d.boss){pops.push({x:CX,y:CY()-70,t:0,txt:d.name+'!',big:1,fix:1});A.sfx&&A.sfx('boom')}}
     function hurt(f,n,kx,ky){if(f.hp<=0)return;f.hp-=n;f.hit=.1;if(kx!=null&&!f.d.boss){f.x+=kx*4;f.y+=ky*4}if(f.hp<=0){kills++;gems.push({x:f.x,y:f.y,n:f.d.gem});if(parts.length<120)A.puff(parts,f.x,f.y,f.d.boss?30:4,'#fff',f.d.boss?200:80);if(Math.random()<.012||f.d.boss)gems.push({x:f.x+8,y:f.y,heal:1});if(f.k==='last')win()}}
@@ -77,13 +80,13 @@ A.register({
       for(let i=0;i<foes.length;i++)for(let j=i+1;j<foes.length;j++){const a=foes[i],b=foes[j],x=b.x-a.x;if(x>24||x<-24)continue;const y=b.y-a.y,m=(a.d.r+b.d.r)*.8;if(y>m||y<-m)continue;const d=Math.hypot(x,y)||1;if(d<m){const p=(m-d)*.2;a.x-=x/d*p;a.y-=y/d*p;b.x+=x/d*p;b.y+=y/d*p}}
       if(worst&&me.safe<=0){me.hp-=Math.max(1,worst-P('shield'));me.safe=HERO.grace;A.sfx&&A.sfx('hit');A.puff(parts,me.x,me.y-8,5,'#e8503c',90)}
       foes=foes.filter(f=>f.hp>0);const pr=HERO.pick*(1+P('magnet'));for(const g of gems){const x=me.x-g.x,y=me.y-g.y,d=Math.hypot(x,y)||1;if(d<pr||g.on){g.on=1;const s=Math.min(d,(220+(g.v=(g.v||0)+500*dt))*dt);g.x+=x/d*s;g.y+=y/d*s}if(d<14){g.dead=1;if(g.heal){me.hp=Math.min(me.max,me.hp+me.max*.25);pops.push({x:me.x,y:me.y-30,t:0,txt:'Yum!'})}else{xp+=g.n;while(xp>=NEED(lv)){xp-=NEED(lv);lv++;due++}}}}gems=gems.filter(g=>!g.dead);if(gems.length>160)gems.splice(0,gems.length-160);
-      if(me.hp<=0){lose();return}if(t>=TIME){win();return}if(due>0&&!cards){deal();A.sfx&&A.sfx('record');if(!cards)due=0}}
+      if(me.hp<=0){if(me.again>0){me.again--;me.hp=me.max;me.safe=3;for(const f of foes){const x=f.x-me.x,y=f.y-me.y,d=Math.hypot(x,y)||1;if(d<150){f.x=me.x+x/d*(150+d*.5);f.y=me.y+y/d*(150+d*.5)}}A.puff(parts,me.x,me.y,40,'#ffe48a',220);pops.push({x:CX,y:CY()-70,t:0,txt:'Second chance!',big:1,fix:1});A.sfx&&A.sfx('record')}else{lose();return}}if(t>=TIME){win();return}if(due>0&&!cards){deal();A.sfx&&A.sfx('record');if(!cards)due=0}}
     return{
       get dbg(){return{me,weap,pass,get foes(){return foes},get gems(){return gems},get cards(){return cards},get t(){return t},set t(v){t=v},get lv(){return lv},get kills(){return kills},get done(){return done},take,add,win,cardY,get due(){return due},set due(v){due=v}}},
       update(dt){if(done){env.taps.length=0;env.pressed()}else if(cards){const k=env.keys,e=n=>k[n]&&!prev[n],n=cards.length;if(e('left'))cc=(cc+n-1)%n;if(e('right'))cc=(cc+1)%n;const ok=env.pressed();prev={...k};held=false;for(const q of env.taps.splice(0))if(q.x!=null&&cards&&q.y>cardY()+20&&q.y<cardY()+156)take(Math.floor((q.x-8)/((W-16)/3)));if(ok&&cards)take(cc)}
         else{env.pressed();for(const q of env.taps.splice(0))held=true;if(!env.ptr.down)held=false;prev={...env.keys};sim(dt,env.keys)}
         parts=A.stepParts(parts,dt,0);rings=rings.filter(r=>(r.t+=dt)<.3);pops=pops.filter(p=>(p.t+=dt)<(p.big?1.6:.8))},
-      hud(){return[['left',clock(Math.max(0,TIME-t))],['beaten',kills],['level',lv]]},
+      hud(){return[['left',clock(Math.max(0,TIME-t))],['beaten',kills],['level',lv],...(H.again?[['chances',me.again]]:[])]},
       draw(ctx,vh){ctx.textAlign='center';const cy=CY(),ox=CX-me.x,oy=cy-me.y;ctx.fillStyle=M.land[0];ctx.fillRect(0,0,W,vh);ctx.fillStyle=M.land[1];const gx=((ox%96)+96)%96,gy=((oy%96)+96)%96;for(let y=gy-96;y<vh;y+=96)for(let x=gx-96;x<W;x+=96){ctx.fillRect(x,y,48,48);ctx.fillRect(x+48,y+48,48,48)}
         const q=130,ax=Math.floor((me.x-CX)/q)-1,ay=Math.floor((me.y-cy)/q)-1;for(let i=ax;i<ax+5;i++)for(let j=ay;j<ay+7;j++){const h=Math.abs((i*73856093)^(j*19349663))%997;if(h%5<2)em(ctx,deco[h%deco.length],i*q+h%90+ox,j*q+h%77+oy,16+h%8)}
         ctx.save();ctx.translate(ox,oy);
