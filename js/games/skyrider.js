@@ -141,6 +141,10 @@ function drawGem(c,x,y,r,col,t){c.save();c.translate(x,y);c.rotate(Math.sin(t*3+
   c.fillStyle=col;c.beginPath();c.moveTo(0,-r);c.lineTo(r*.85,-r*.2);c.lineTo(0,r);c.lineTo(-r*.85,-r*.2);c.closePath();c.fill();
   c.fillStyle='#ffffff99';c.beginPath();c.moveTo(0,-r);c.lineTo(r*.35,-r*.2);c.lineTo(0,r*.2);c.lineTo(-r*.35,-r*.2);c.closePath();c.fill();c.restore()}
 
+// Bosses get angry under this part of their HP. FAN: the angles of a fire boss's fireballs, calm and angry. HURT: hearts a hit costs you.
+const MAD=.5,FAN=[[-.18,0,.18],[-.3,-.1,.1,.3]],HURT=1;
+// The numbers for the stat book (js/books.js)
+A.STATS.skyrider={BOOKS,RIDES,MAD,FAN,HURT,draw:drawDragon,wizard:drawWizard};
 A.register({
   id:'skyrider',name:'Skyrider Quest',tag:'Fly a little dragon across five lands to find the Queen\'s lost crown jewels.',
   blurb:'A storm has scattered the Queen of Brightvale\'s five crown jewels across the kingdom. Climb onto Ember, the smallest dragon in the royal roost, and fly through meadows, woods, snowy peaks and the sunset sea to the castle. Steer through rock gates, breathe fire on thorny brambles and grumpy storm crows, and grab every gem you can.',
@@ -183,7 +187,7 @@ A.register({
       else{const y0=A.rnd(70,G-70),up=Math.random()<.5?1:-1;for(let i=0;i<6;i++)obs.push({k:'gem',x:x+i*26,y:y0-up*Math.sin(i/5*Math.PI)*50})}
       nextSpawn=d+A.rnd(230,320)*(SPEED/120)}
     const rectHit=(x,y,r,rx,ry,rw,rh)=>{const cx=A.clamp(x,rx,rx+rw),cy=A.clamp(y,ry,ry+rh);return(cx-x)**2+(cy-y)**2<r*r};
-    function hurt(){if(dr.inv>0||done)return;hearts--;dr.inv=1.7;shake=.35;A.sfx('hit');A.puff(parts,dr.x,dr.y,12,'#4cc7b8',200);
+    function hurt(){if(dr.inv>0||done)return;hearts-=HURT;dr.inv=1.7;shake=.35;A.sfx('hit');A.puff(parts,dr.x,dr.y,12,'#4cc7b8',200);
       pop(dr.x,dr.y-30,hearts>0?'Ouch!':'Oh no!','#ff8a8a');
       if(hearts<=0)end(false)}
     function end(ok){if(done)return;done=true;cleared=ok;endT=ok?1.6:1.1;
@@ -298,10 +302,10 @@ A.register({
         if(wr&&!bossDone&&d>=total-260){d=total-260;
           if(!boss&&(nextBoss-=dt)<=0){const D=BK.bosses[bossN],sr=D.kind!=='fire';boss={sr,kind:D.kind,name:D.name,x:W-70,y:G*.4,hp:D.hp,max:D.hp,t:0,cd:1.6,hurt:0,pal:D.pal,glow:D.kind==='ice'?'#9ad8ff':D.kind==='fire'?'#ff5a1f':'#7aff6a',big:bossN===BK.bosses.length-1&&BK.bosses.length>1,wiz:D.wiz};banner={txt:boss.name+'!',t:2.4};
             talk={who:D.name,txt:D.line,t:4.5};A.sfx('boom')}
-          if(boss){boss.t+=dt;boss.hurt=Math.max(0,boss.hurt-dt);const mad=boss.hp<boss.max/2;
+          if(boss){boss.t+=dt;boss.hurt=Math.max(0,boss.hurt-dt);const mad=boss.hp<boss.max*MAD;
             boss.y=G*.45+Math.sin(boss.t*(mad?1.8:1.2))*G*.32;if(boss.sr)boss.x=W-70+Math.sin(boss.t*.7)*30;boss.cd-=dt;
             if(boss.cd<=0){const a=Math.atan2(dr.y-boss.y,dr.x-boss.x);
-              if(!boss.sr){boss.cd=mad?.75:1.05;const n=mad?[-.3,-.1,.1,.3]:[-.18,0,.18];for(const da of n)eshots.push({x:boss.x-30,y:boss.y-8,vx:Math.cos(a+da)*210,vy:Math.sin(a+da)*210});
+              if(!boss.sr){boss.cd=mad?.75:1.05;const n=FAN[mad?1:0];for(const da of n)eshots.push({x:boss.x-30,y:boss.y-8,vx:Math.cos(a+da)*210,vy:Math.sin(a+da)*210});
                 if(mad&&Math.random()<.4)for(let i=0;i<5;i++)eshots.push({x:boss.x-20,y:boss.y,vx:-160,vy:-260+i*130,meteor:1})}
               else{boss.cd=mad?.7:1;const pick=Math.floor(boss.t*1.3)%3;
                 if(pick===0){for(let i=0;i<7;i++){const da=-.6+i*.2;eshots.push({x:boss.x-30,y:boss.y-8,vx:Math.cos(a+da)*190,vy:Math.sin(a+da)*190,shadow:1,ice:boss.kind==='ice'})}}

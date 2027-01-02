@@ -11,6 +11,9 @@ const UPS=[
   {id:'champ',name:'Champion',desc:l=>`${champHp(l)} strength`},
   {id:'base',name:'Strong wall',desc:l=>`${3+l} hearts`}];
 const MAXUP=8,SET=3,BLUE='#2f8dff',upCost=l=>Math.round(30*Math.pow(1.45,l)/5)*5;
+// Enemies: health, speed, and the hearts you lose if one gets in. Big crabs, forts and the Crab King get their health from level().
+const FOE={sm:{hp:1,sp:40,leak:1},run:{hp:1,sp:74,leak:1},shell:{hp:3,sp:40,leak:1},big:{sp:28,leak:3},boss:{sp:17,leak:99}};
+const RUNLV=2,SHELLLV=4,BOSSEVERY=5;// first levels with runners and shell crabs; a Crab King every so many levels
 const champHp=l=>12+l*5;
 const CANNONS=[{name:'Classic',lv:1,off:[0],k:1},{name:'Twin',lv:5,off:[-13,13],k:.6},{name:'Triple',lv:10,off:[-24,0,24],k:.46}];
 const CHAMPS=[{name:'Bosun',lv:1,desc:'Big and tough'},{name:'Shark',lv:4,desc:'Fast, double fort damage'},{name:'Octopus',lv:8,desc:'Bursts into 10 sailors'}];
@@ -46,11 +49,11 @@ function mission(kind,r,n,hard){const l=level(n,hard),last=l.stages[Math.min(1,l
 let backTo='';// the page to come back to after a raid
 // Everything about level n. Layouts repeat in a different order while the numbers grow, so there is always a next level.
 function level(n,hard){
-  const boss=n%5===0,count=n<3?1:n<9?2:3,m=[1,.65,1.4][hard],stages=[],e=n<=15?2.3+n*1.1:18.8+(n-15)*.6;// e: how tough it is; climbs fast at first, then slowly, so late levels stay beatable with upgrades
+  const boss=n%BOSSEVERY===0,count=n<3?1:n<9?2:3,m=[1,.65,1.4][hard],stages=[],e=n<=15?2.3+n*1.1:18.8+(n-15)*.6;// e: how tough it is; climbs fast at first, then slowly, so late levels stay beatable with upgrades
   for(let i=0;i<count;i++){const L=LAY[n<=3?(n-1+i)%3:(n*3+i*7)%LAY.length];
     const hp=Math.round((110+e*34+i*30)*m/L.t.length);
     stages.push({L,hp,flip:n>3&&(n+i)%2===1,boss:boss&&i===count-1?Math.round((90+e*20)*m):0,
-      every:Math.max(2.1,3.6-e*.07),wave:Math.round((8+e*1.7+i*2)*m),big:n>=2?Math.round((9+e*1.3)*m):0,fast:n>=2?Math.min(.35,.08+e*.012):0,shell:n>=4?Math.min(.5,.02+e*.02):0,mend:n>=6,trap:n>=3?Math.min(130,80+n*2):0})}
+      every:Math.max(2.1,3.6-e*.07),wave:Math.round((8+e*1.7+i*2)*m),big:n>=2?Math.round((9+e*1.3)*m):0,fast:n>=RUNLV?Math.min(.35,.08+e*.012):0,shell:n>=SHELLLV?Math.min(.5,.02+e*.02):0,mend:n>=6,trap:n>=3?Math.min(130,80+n*2):0})}
   return{n,boss,stages,world:WORLDS[Math.floor((n-1)/5)%WORLDS.length]}}
 
 // Crowds are drawn from small pre-drawn pictures, so hundreds of characters stay smooth.
@@ -89,6 +92,8 @@ const champ=(ch,col,f)=>sprite('h'+ch+col+f,40,48,c=>{const st=f?2:-2;ell(c,0,0,
 const font=(c,s,b)=>{c.font=b?`800 ${s}px Nunito,sans-serif`:`400 ${s}px "Lilita One",sans-serif`};
 function label(c,txt,x,y,s,col='#fff'){font(c,s);c.textAlign='center';c.lineJoin='round';c.strokeStyle='#14303acc';c.lineWidth=Math.max(2.5,s*.18);c.strokeText(txt,x,y);c.fillStyle=col;c.fillText(txt,x,y)}
 
+// The numbers for the stat book (js/books.js)
+A.STATS.crew={FOE,RUNLV,SHELLLV,BOSSEVERY,MAXUP,level,champHp,CANNONS,CHAMPS,UPS};
 A.register({
   id:'crew',name:'Crew Cannon',tag:'Multiply your crew through the gates and smash the crab fort!',
   blurb:'Fire a stream of little sailors up the pier. Every sailor who runs through a gate gets multiplied, so aim for the big numbers, build a huge crowd and flatten the crab fort. Beat a level to open the next one. There is a boss every 5 levels.',
@@ -126,7 +131,7 @@ A.register({
     function addMob(m){if(mobs.length<CAP)mobs.push(m);else{const o=mobs[Math.random()*mobs.length|0];if(o.hp<4)o.hp+=m.hp}}
     function shoot(){const c=cn();for(const o of c.off){const tough=Math.random()<up.pow*.08;addMob(mob(A.clamp(cx+o+A.rnd(-3,3),14,W-14),16,{hp:tough?2:1,arm:tough}));sent++}recoil=1;meter=Math.min(1,meter+c.off.length/(95-up.champ*4));A.sfx('click')}
     function launch(){if(meter<1)return;meter=0;const ch=ci();mobs.push(mob(cx,18,{hp:champHp(up.champ),r:15,champ:1,ch,sp:ch===1?96:58}));recoil=2;A.sfx('boom');say(CHAMPS[ch].name+'!');msgT=.8;fx(cx,20,16,'#ffffff',140)}
-    function spawnFoe(x,d,kind,lane){const big=kind==='big',boss=kind==='boss',hp=boss?st.boss:big?st.big:kind==='shell'?3:1;foes.push({x,d,kind,lane:kind==='run'?(cx>W/2?A.rnd(24,90):A.rnd(W-90,W-24)):lane,hp,max:hp,r:boss?30:big?15:7,sp:boss?17:big?28:kind==='run'?74:40,ph:Math.random()*2,hurt:0})}
+    function spawnFoe(x,d,kind,lane){const big=kind==='big',boss=kind==='boss',F=FOE[kind],hp=boss?st.boss:big?st.big:F.hp;foes.push({x,d,kind,lane:kind==='run'?(cx>W/2?A.rnd(24,90):A.rnd(W-90,W-24)):lane,hp,max:hp,r:boss?30:big?15:7,sp:F.sp,ph:Math.random()*2,hurt:0})}
     function burst(m){if(m.champ&&m.ch===2&&!m.split){m.split=1;for(let i=0;i<10;i++)addMob(mob(m.x+A.rnd(-22,22),m.d+A.rnd(-14,10),{mask:m.mask}))}}
     // Rocket barrage: loads up as crabs are beaten, then rains on the crabs nearest your cannon and on the forts
     const ULT=()=>130+lv.n*9;
@@ -300,7 +305,7 @@ A.register({
         if(c.hp<=.01){c.hp=0;const b=c.r>7;if(lv.n>=2)ult=Math.min(1,ult+(b?8:1)/ULT());fx(c.x,c.d,b?18:4,lv.rival?lv.rival.col:'#e2513a',b?170:90);if(b){pop(c.x,c.d,20,{txt:c.kind==='boss'?'Crab King beaten!':'Crunch!'});A.sfx('boom')}continue}
         if(!fight){if(c.lane!=null)c.x+=A.clamp((c.lane-c.x)*2,-sp*1.1,sp*1.1)*dt;c.d-=sp*dt}else c.d-=sp*.25*dt;
         c.x=A.clamp(c.x,c.r+4,W-c.r-4);for(const w of walls)if(c.r<20)block(c,w,-1,sp,dt);
-        if(c.d<=14){const n=c.kind==='boss'?99:c.kind==='big'?3:1;c.hp=0;hearts=Math.max(0,hearts-n);A.sfx('hit');fx(c.x,14,12,'#ff5a5a',130);pop(c.x,40,0,{txt:n===1?'-1 heart':n>9?'Stomped!':`-${n} hearts`,c:'#ffb0a8'})}}
+        if(c.d<=14){const n=FOE[c.kind].leak;c.hp=0;hearts=Math.max(0,hearts-n);A.sfx('hit');fx(c.x,14,12,'#ff5a5a',130);pop(c.x,40,0,{txt:n===1?'-1 heart':n>9?'Stomped!':`-${n} hearts`,c:'#ffb0a8'})}}
       mobs=mobs.filter(m=>m.hp>0);foes=foes.filter(c=>c.hp>0);peak=Math.max(peak,mobs.length);
       if(hearts<=0){end(false);return}
       if(forts.every(f=>f.dead)&&(!st.boss||bossOut&&!foes.some(c=>c.kind==='boss'))){for(const c of foes)fx(c.x,c.d,4,'#e2513a',100);foes=[];if(si+1<lv.stages.length){trans=2;next=build(si+1);rockets=[];say('Onward!');A.sfx('level')}else end(true)}}

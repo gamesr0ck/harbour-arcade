@@ -8,20 +8,25 @@ This document describes how the Harbour Arcade code is put together: the files, 
 - Everything hangs off one global, `window.Arcade` (called `A` inside every file). Each file is an IIFE that reads from and adds to `A`.
 - All drawing is done on `<canvas>` with the 2D context. All sound is generated with Web Audio at run time (no audio files).
 - Progress is a single JSON object, sealed and kept in `localStorage` under `harbour-arcade-v2` (see [Safety](#safety-jssafejs-jslockjs)).
-- 81 games live in `js/games/*.js`, one per file, each calling `Arcade.register({...})`. The original Tide Climb runs unchanged in an iframe from `classic/index.html`.
+- **Every new game needs a stat book**, and the book reads its numbers from the game's own constants. See [the rule](#every-new-game-needs-a-stat-book).
+- 90 games live in `js/games/*.js`, one per file, each calling `Arcade.register({...})`. The original Tide Climb runs unchanged in an iframe from `classic/index.html`.
 
 ```
 index.html ─┬─ css/arcade.css
             ├─ js/safe.js       sealed saves, cleaning of data from other players (first)
             ├─ js/core.js       state, save, catalogue data, drawing helpers, CPU tuning, powers, trophies, levels
             ├─ js/quiz.js       question banks and quiz UI helpers
+            ├─ js/upshop.js     A.upShop: the upgrade screen between levels (Crowd Run, Rock Blaster)
             ├─ js/theme.js      arcade themes (names, colours, per-game recolour)
-            ├─ js/games/*.js    81 games, each Arcade.register({...})
+            ├─ js/games/*.js    90 games, each Arcade.register({...})
             ├─ js/extras.js     sound/music, daily challenge, quests, chests, pet levels, home data, after-game rewards
             ├─ js/shell.js      the game runner
             ├─ js/hub.js        the arcade screen, shop, trophies screen
             ├─ js/home.js       the decoratable home
-            ├─ js/explore.js    the walkable 3D harbour on the arcade screen
+            ├─ js/world.js      the mainland: places, villagers, festivals, map (used by explore.js)
+            ├─ js/cannons.js    the Shop's Cannons tab: special Harbour Defenders towers
+            ├─ js/books.js      stat books: enemy and weapon numbers for every game with enemies
+            ├─ js/explore.js    the walkable 3D world on the arcade screen: walking, camera, drawing, dock, sea, enemies
             └─ js/links.js      a link for every game (address bar, Back button)
 classic/index.html             original Tide Climb (self-contained, iframed)
 ```
@@ -175,6 +180,28 @@ Optional definition fields the shell understands:
 
 Optional instance methods: `canMath()` (return false when a math break would be unfair, such as mid-jump) and `typeOn()` (the game wants typed text, see `A.quizType`).
 
+### Every new game needs a stat book
+
+A new game is not finished until it has a stat book in the shop: a book that shows the player the stats of everything in the game. For a game with enemies that means every enemy and boss (HP, damage, speed, what you win) and the player's own weapons, towers, pets or gear. A game without enemies lists the numbers it does have, such as its items, tools and rivals.
+
+The book reads the game's constants. It never has its own copy of a number, also not inside a sentence:
+
+1. Give every number the player would want to know a name at the top of the game file, and let the game's rules use that name. If a number depends on the wave or level, make it a small function that both the game and the book call.
+2. Share those names in `A.STATS.<id>`, just above `Arcade.register`.
+3. Add an entry to `BOOKS` in `js/books.js` that builds its pages from `A.STATS.<id>`.
+
+```js
+// js/games/castle.js
+const FOE={crab:{hp:1,hurts:1,...},...},HEARTS=12;
+A.STATS.castle={FOE,HEARTS,...};
+// ...and the rules use the same names: hp-=FOE[f.k].hurts
+
+// js/books.js
+castle:{cost:100,cover:'#d9b77a',make(){const {FOE:F,HEARTS}=A.STATS.castle; /* pages from F and HEARTS */}}
+```
+
+To check it, change a number in the game file and open the book: the book must show the new number, and the game must play with it.
+
 ### Games with CPU rivals
 
 A CPU game is listed in `A.CPU_GAMES` and calls `A.tune(RIVALS)` at the top of `create()`. `A.tune` scales each rival's numbers by the current difficulty from `A.cpu()`, which returns multipliers `{s, t, e, g}` (speed, think time, error rate, gold). With "Match my level" (the default) the multipliers are blended from the player's skill value for that game, which `A.adjustSkill` moves after each result.
@@ -195,6 +222,10 @@ One shared module in `core.js` handles every upgrade that affects opponents or h
 
 - **Hub (`hub.js`)**: builds the game list from `A.games` (skipping `hidden`), adds Tide Climb classic and Blast Grid online last (both open in a frame instead of the game runner), handles search (spans both lists and says where a game is), filters (All, Favourites, 2 players), the Harbour Arena toggle (#arenago: games in `A.CPU_GAMES` live in the Arena, the rest in the main list, each with its own groups of 12 saved in `S.agrp`/`S.grp`), the shop panes, the trophies screen and the gold purse animation.
 - **Harbour (`explore.js`)**: a small hand-written 3D renderer (perspective camera behind the climber, flat-shaded boxes drawn in painter's order) for the arcade screen. Walk the dock, board any sailboat, sail to four islands, fight optional enemies, and find three secret chests a day. Gold from exploring is capped per day.
+- **Mainland and festivals (`world.js`)**: `A.makeWorld(T)` gets the drawing tools and player state from `explore.js` and returns `step`, `draw`, `ground`, `sky`, `over`, `hud` and `openMap`. The mainland is x ±1600, z -3400 to 0 (the dock starts at z 0). Solid things are appended to `CR` with `skip:1` so walking and jumping treat them like crates. The season comes from `A.arenaEvent()` in `arena.js`; `FEST` holds each festival's colours, host and decorations, `LAND` its centrepiece, `TOUR`/`STAY` the Travelling Fair's rotation. The world is rebuilt when the day changes. Saved in `S.world` (`seen` places, and today's `got`, `fgot`, `hunt`, `treat`). To add a festival, add it to `EVENTS` in `arena.js` and to `FEST`, `LAND`, `MOVER`, `TREAT`, `LINES`, `GRASS`, `LEAF` and `TOUR`.
+- **Cannons (`cannons.js`)**: the Shop's Cannons tab sells the Harbour Defenders towers that have a `shop` price in `defend.js`; owned ids are in `S.cannons`. Add one by giving a tower in `BASE` a `shop` price. The game's bar gets pages when there is more to buy.
+- **Harbour Defenders on low screens**: a laptop shows about 300-520 px of height, so roads are shorter there. Each lane has a `pace` (its length against the same road at `REFH`) that scales every enemy movement, so a level takes the same time on every screen. Multiply by it when you add a new way to move enemies, and test at a low `viewH` too.
+- **Stat books (`books.js`)**: sold in the Shop's Stat books tab and opened from there or from the start card (`A.openStatBook(id, then)`); owned ids are in `S.statBooks`. `BOOKS.<id>.make()` turns the game's `A.STATS.<id>` into pages when the book is opened. The rule for new games is under [Every new game needs a stat book](#every-new-game-needs-a-stat-book).
 - **Home (`home.js`)**: a tap-to-place room editor. Furniture, walls and floors come from `A.HOME` in `extras.js`; each house keeps its own room layout.
 - **Themes (`theme.js`)**: `A.THEMES` changes the arcade name, page colours (`data-skin` on `:root`), harbour sky and sea, swaps words in game names, and applies a CSS filter to games that are not `themed`.
 - **Trophies and levels (`core.js`)**: `A.TROPHIES` entries are tests over a finish event and `S.stat`; `A.checkTrophies` runs after every game and `A.checkMeta` for hub-only trophies. Level-locked items carry `lv:N`.
@@ -218,7 +249,7 @@ Any static host works. The arcade is also published as a Claude artifact from th
 
 ## Arena and arcade extras (`js/arena.js`)
 
-Loaded last. It wraps `A.afterGame` (stickers `S.stk`, per-game plays/wins `S.ach`, Arena points/streak/pass `S.ar`, event tokens `S.ev`, happy-pet bonus), `A.cpu` (rival of the day plays tougher), `A.drawHat` (`ar_*` and `ev_*` hats) and `A.drawExplore` (weather and day/night overlay). It adds the `#xs` screen (`A.openXS(page,tab)`: arena, me, pets, event), the Arena strip under `#arenago`, the Profile and Pets header buttons, the event and dock mini-game buttons in Special modes, and the Weekly Arena Cup (`A.startWeeklyCup`, `A.seq.kind==='wcup'`, 8 games; the shell scales cup thresholds by game count and calls `A.arenaCupDone`). The shell passes `two` and `cpu:false` in 2-player games to `A.afterGame`.
+Loaded last. It wraps `A.afterGame` (stickers `S.stk`, per-game plays/wins `S.ach`, Arena points/streak/pass `S.ar`, event tokens `S.ev`, happy-pet bonus), `A.cpu` (rival of the day plays tougher), `A.drawHat` (`ar_*` and `ev_*` hats) ; it also provides `A.worldWeather` (weather and day/night), which `explore.js` draws under the words. It adds the `#xs` screen (`A.openXS(page,tab)`: arena, me, pets, event), the Arena strip under `#arenago`, the Profile and Pets header buttons, the event and dock mini-game buttons in Special modes, and the Weekly Arena Cup (`A.startWeeklyCup`, `A.seq.kind==='wcup'`, 8 games; the shell scales cup thresholds by game count and calls `A.arenaCupDone`). The shell passes `two` and `cpu:false` in 2-player games to `A.afterGame`.
 
 
 ## Take turns (shell)

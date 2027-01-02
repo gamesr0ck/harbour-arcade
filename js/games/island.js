@@ -137,6 +137,9 @@ function drawFoe(c,id,x,y,s,t,hurt){const f=FOES[id];c.save();c.translate(x,y);c
     c.fillStyle='#1a1a1a';c.beginPath();c.moveTo(-30,-10+b);c.quadraticCurveTo(-14,-36+b,4,-10+b);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(-13,-18+b,3,0,7);c.fill()}
   c.restore()}
 function drawMan(c,look,x,y,s){c.save();c.translate(x,y);c.scale(s,s);A.drawAvatar(c,look,1,0,false);c.restore()}
+const MULTI=3,ANGRY={at:.5,hits:2};// hits in a multi attack; an angry boss attacks this often when its HP is under that part
+// The numbers for the stat book (js/books.js)
+A.STATS.island={FOES,AREAS,MULTI,ANGRY,draw:drawFoe};
 A.register({
   id:'island',name:'Island Quest',tag:'Four islands, a pirate story and turn-based battles. Beat Captain Blackfin!',
   blurb:'Captain Blackfin the shark pirate stole the Tide Pearl! Explore four big islands: Shellport Shore, Palm Jungle, the dark Coral Caves and fiery Ember Peak. Tall grass hides wild creatures that start turn-based battles. Level up, learn new moves, beat each island’s boss for a Pearl Shard, and sail on with Old Salt. Your adventure is saved, so you can come back and carry on.',
@@ -193,9 +196,9 @@ A.register({
       if(bt.ink)bt.ink--;bt.phase='mine';bt.t=0;if(P.hp<=0){P.hp=0;bt.phase='lose';bt.t=0}}
     function foeTurn(){if(bt.hp<=0)return;const f=bt.f;let log='';
       if(P.dot&&P.dot.n>0){P.hp-=P.dot.d;P.dot.n--;log+=P.dot.name+' hurts: -'+P.dot.d+' HP. ';if(P.hp<=0){bt.log=log;return}}
-      const hits=f.angry&&bt.hp<bt.max/2?2:1;if(hits===2)log+='Blackfin is ANGRY! ';
+      const hits=f.angry&&bt.hp<bt.max*ANGRY.at?ANGRY.hits:1;if(hits>1)log+='Blackfin is ANGRY! ';
       for(let h=0;h<hits&&P.hp>0;h++){
-        if(f.multi&&Math.random()<f.multi){let tot=0;for(let i=0;i<3;i++)tot+=dmg(bt.atk,P.def,.75);P.hp-=tot;log+=(f.id==='gsquid'||bt.id==='gsquid'?'Tentacle storm! ':'Coconut barrage! ')+tot+' damage. '}
+        if(f.multi&&Math.random()<f.multi){let tot=0;for(let i=0;i<MULTI;i++)tot+=dmg(bt.atk,P.def,.75);P.hp-=tot;log+=(f.id==='gsquid'||bt.id==='gsquid'?'Tentacle storm! ':'Coconut barrage! ')+tot+' damage. '}
         else{const big=f.mega&&Math.random()<f.mega,d=dmg(bt.atk,P.def,big?1.5:1);P.hp-=d;log+=f.name+(big?(bt.id==='blackfin'?' uses Shark Bite! ':' uses Mega Pinch! '):' attacks! ')+d+' damage. '}}
       bt.meHurt=.4;bt.shake=.3;A.sfx&&A.sfx('hit');
       if(f.sting&&Math.random()<f.sting){P.sp=Math.max(0,P.sp-3);log+='It stings: -3 SP. '}

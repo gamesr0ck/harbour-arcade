@@ -1,4 +1,4 @@
-// The arcade screen's 3D harbour: walk your climber around a long dock, get on the boat and sail to islands,
+// The arcade screen's 3D world: walk your climber around the mainland (js/world.js) and a long dock, get on the boat and sail to islands,
 // stomp crabs, sink pirate ships and dodge sharks, and find secret chests (3 hidden each day).
 // A tiny hand-made 3D renderer (perspective camera behind the climber, flat-shaded boxes, painter's order), no libraries.
 // Works with the on-screen buttons under the picture, or the arrow keys / WASD / Space / M / E when the arcade screen is showing.
@@ -7,7 +7,8 @@ const A=Arcade,S=A.S,$=id=>document.getElementById(id);
 const PER_DAY=3,DX=130,DZ0=0,DZ1=1000,SEA={x0:-1150,x1:1150,z0:-250,z1:2400},MAXH=5,GOLD_DAY=200;
 // Land you can walk on: the dock and four islands
 const ISL=[{x:-640,z:520,w:280,d:240},{x:620,z:1080,w:320,d:260},{x:-420,z:1620,w:260,d:260},{x:260,z:2080,w:340,d:240}];
-const LAND=[{x0:-DX,x1:DX,z0:DZ0,z1:DZ1,dock:1},...ISL.map(i=>({x0:i.x-i.w/2,x1:i.x+i.w/2,z0:i.z-i.d/2,z1:i.z+i.d/2}))];
+// ...and the mainland (added below); 'join' is the invisible strip that lets you step between mainland and dock
+const LAND=[{x0:-DX,x1:DX,z0:DZ0,z1:DZ1,dock:1},...ISL.map(i=>({x0:i.x-i.w/2,x1:i.x+i.w/2,z0:i.z-i.d/2,z1:i.z+i.d/2})),{x0:-1600,x1:1600,z0:-3400,z1:0,main:1},{x0:-DX,x1:DX,z0:-60,z1:60,join:1}];
 // Crates: x,z = centre, w (x size), d (z size), h (height), colour
 const CR=[[-80,90,50,50,40,'#2a7f8f'],[-80,90,34,34,80,'#c8553d'],[60,150,60,44,46,'#f2a541'],[-20,240,44,44,40,'#33415c'],[30,240,44,44,82,'#7b9e62'],[80,240,40,40,124,'#c8553d'],
   [-90,330,56,50,40,'#2a7f8f'],[90,380,50,50,46,'#e9dcc0'],[90,430,46,46,90,'#f2a541'],[-60,470,56,46,40,'#33415c'],[-10,540,50,50,60,'#c46a8a'],[45,540,44,44,104,'#2a7f8f'],[-95,600,50,40,46,'#7b9e62'],
@@ -20,15 +21,19 @@ for(const b of CR)for(const o of CR)if(o!==b&&o.w>b.w&&!b.palm&&Math.abs(o.x-b.x
 // Spots where a chest can hide (y = height it sits at)
 const SPOTS=[{x:-110,z:30,y:0},{x:100,z:60,y:0},{x:-80,z:90,y:80},{x:60,z:150,y:46},{x:80,z:240,y:124},{x:0,z:300,y:0},{x:-90,z:330,y:40},{x:90,z:430,y:90},
   {x:110,z:500,y:0},{x:-60,z:470,y:40},{x:45,z:540,y:104},{x:-110,z:560,y:0},{x:0,z:625,y:0},{x:-30,z:180,y:0},{x:-20,z:240,y:40},
-  {x:-70,z:760,y:84},{x:80,z:900,y:96},{x:110,z:980,y:0},{x:-640,z:520,y:0},{x:-680,z:480,y:40},{x:640,z:1120,y:86},{x:700,z:980,y:0},{x:-420,z:1620,y:0},{x:260,z:2080,y:0},{x:380,z:2160,y:0}];
+  {x:-70,z:760,y:84},{x:80,z:900,y:96},{x:110,z:980,y:0},{x:-640,z:520,y:0},{x:-680,z:480,y:40},{x:640,z:1120,y:86},{x:700,z:980,y:0},{x:-420,z:1620,y:0},{x:260,z:2080,y:0},{x:380,z:2160,y:0},
+  // from here on: the mainland
+  {x:-330,z:-90,y:0},{x:540,z:-560,y:0},{x:-560,z:-300,y:0},{x:-850,z:-560,y:84},{x:-1500,z:-1500,y:0},{x:-1500,z:-80,y:0},{x:-1420,z:-250,y:82},{x:1540,z:-120,y:0},{x:850,z:-820,y:80},{x:1510,z:-1120,y:0},
+  {x:-1080,z:-2560,y:206},{x:-1520,z:-3300,y:0},{x:-700,z:-3040,y:0},{x:1080,z:-2650,y:200},{x:1540,z:-2350,y:0},{x:1540,z:-3340,y:0},{x:0,z:-3150,y:0},{x:-440,z:-2300,y:0},{x:450,z:-2750,y:0},{x:660,z:-1600,y:0}];
+const MAIN0=25;
 const LAMPS=[[-120,120],[120,260],[-120,420],[120,580],[-120,740],[120,900]],BOATS=[[-200,150,'#c8553d'],[210,360,'#2a7f8f'],[-210,620,'#f2a541'],[215,800,'#c46a8a']];
 const MOOR={x:-222,z:380};
-const me={x:0,z:30,y:0,vy:0,face:1,ground:true,sq:0},K={left:false,right:false,up:false,down:false,jump:false,act:false};
+const me={x:0,z:-1740,mx:0,mz:0,y:0,vy:0,face:1,ground:true,sq:0},K={left:false,right:false,up:false,down:false,jump:false,act:false};
 const ship={x:MOOR.x,z:MOOR.z,vx:0,vz:0,h:0,on:false,cd:0,col:'#8a3b2a'};
-let edge=false,actEdge=false,last=0,pops=[],sparks=[],balls=[],cam={x:0,z:-170},hearts=MAXH,inv=0,regen=0,actNow='',hint='';
+let edge=false,actEdge=false,last=0,pops=[],sparks=[],balls=[],cam={x:0,z:-2010},hearts=MAXH,inv=0,regen=0,actNow='',hint='';
 function hash(n){n=Math.imul(n^(n>>>16),0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return(n^(n>>>16))>>>0}
-function today(){const d=A.today();if(!S.secret||S.secret.day!==d||S.secret.v!==4){const pick=[];let i=0;while(pick.length<PER_DAY&&i<80){const k=hash(d*7+i++)%SPOTS.length;if(!pick.includes(k))pick.push(k)}
-  const had=S.secret&&S.secret.day===d?S.secret.found.length:0;S.secret={day:d,v:4,spots:pick,found:pick.slice(0,Math.min(had,PER_DAY))};A.save()}return S.secret}
+function today(){const d=A.today();if(!S.secret||S.secret.day!==d||S.secret.v!==5){const pick=[];let i=0;while(pick.length<PER_DAY&&i<80){const h=hash(d*7+i++),k=pick.length?MAIN0+h%(SPOTS.length-MAIN0):h%MAIN0;if(!pick.includes(k))pick.push(k)}
+  const had=S.secret&&S.secret.day===d?S.secret.found.length:0;S.secret={day:d,v:5,spots:pick,found:pick.slice(0,Math.min(had,PER_DAY))};A.save()}return S.secret}
 function find(k){const sc=today();if(sc.found.includes(k))return;sc.found.push(k);S.chests++;S.stat.secrets=(S.stat.secrets||0)+1;A.save();A.sfx('chest');
   const sp=SPOTS[k];burst(sp.x,sp.y+10,sp.z,34,['#ffe48a','#ffc93c','#fff']);
   pops.push({x:sp.x,y:sp.y+50,z:sp.z,t:0,txt:'Secret chest!'});
@@ -49,28 +54,30 @@ function seaSpot(awayFrom){for(let i=0;i<60;i++){const x=rnd(SEA.x0+60,SEA.x1-60
 const FOE_LV=['Off','Few','Medium','Lots'];
 const foeLv=()=>S.foesLv!=null?S.foesLv:(S.foes===false?0:2),foesOn=()=>foeLv()>0;
 const tiers=(n1,n2,n3)=>Array.from({length:n3},(_,i)=>i<n1?1:i<n2?2:3);
+// Enemies: health (one hit beats the ones without it), gold for beating one, and the seconds until it is back
+const FOE={crab:{gold:3,back:25},gull:{gold:3,back:25},jelly:{gold:2,back:20},shark:{gold:4,back:30},pirate:{hp:3,gold:15,back:45},kraken:{hp:10,gold:40,back:90}},HURT=1;
 const ALL={crabs:[],sharks:[],pirates:[],gulls:[],jellies:[]};
 tiers(2,5,10).forEach(tier=>ALL.crabs.push({tier,L:LAND[0],...spotIn(LAND[0]),alive:true,t:0,h:0,wx:0,wz:0,flat:0}));
-for(let k=1;k<LAND.length;k++)tiers(1,2,4).forEach(tier=>ALL.crabs.push({tier,L:LAND[k],...spotIn(LAND[k]),alive:true,t:0,h:0,wx:0,wz:0,flat:0}));
+for(let k=1;k<=ISL.length;k++)tiers(1,2,4).forEach(tier=>ALL.crabs.push({tier,L:LAND[k],...spotIn(LAND[k]),alive:true,t:0,h:0,wx:0,wz:0,flat:0}));
 tiers(3,6,12).forEach(tier=>ALL.sharks.push({tier,...seaSpot(),h:rnd(0,6),alive:true,t:0,cd:0,flat:0}));
-[[-800,1100],[850,1700],[-750,2150],[880,520],[-900,1700]].forEach(([x,z],i)=>ALL.pirates.push({tier:i<1?1:i<3?2:3,x,z,cx:x,cz:z,h:0,a:rnd(0,6),hp:3,alive:true,t:0,cd:2,sink:0,flash:0}));
+[[-800,1100],[850,1700],[-750,2150],[880,520],[-900,1700]].forEach(([x,z],i)=>ALL.pirates.push({tier:i<1?1:i<3?2:3,x,z,cx:x,cz:z,h:0,a:rnd(0,6),hp:FOE.pirate.hp,alive:true,t:0,cd:2,sink:0,flash:0}));
 [[0,520],[0,860],[620,1080],[260,2080],[-640,520],[0,300],[0,700],[-420,1620],[700,1180]].forEach(([hx,hz],i)=>ALL.gulls.push({tier:i<2?1:i<5?2:3,hx,hz,x:hx,y:110,z:hz,a:rnd(0,6),mode:'circle',t:rnd(2,5),alive:true,vx:0,vy:0,vz:0,flap:0}));
 tiers(4,9,16).forEach(tier=>ALL.jellies.push({tier,...seaSpot(),ph:rnd(0,6),alive:true,t:0,h:rnd(0,6)}));
 let crabs,sharks,pirates,gulls,jellies;
 function applyFoes(){const l=foeLv(),f=a=>a.filter(e=>e.tier<=l);crabs=f(ALL.crabs);sharks=f(ALL.sharks);pirates=f(ALL.pirates);gulls=f(ALL.gulls);jellies=f(ALL.jellies)}
 applyFoes();
-const KRAKEN={x:-260,z:2260,hp:10,max:10,alive:true,t:0,cd:2,slam:0,sx:0,sz:0,sink:0,flash:0};
+const KRAKEN={x:-260,z:2260,hp:FOE.kraken.hp,max:FOE.kraken.hp,alive:true,t:0,cd:2,slam:0,sx:0,sz:0,sink:0,flash:0};
 const where=()=>ship.on?{x:ship.x,z:ship.z}:{x:me.x,z:me.z};
 
 function day(){const d=A.today();if(!S.xplr||S.xplr.day!==d)S.xplr={day:d,gold:0};return S.xplr}
 function reward(n,x,y,z,what){S.stat.foes=(S.stat.foes||0)+1;const x2=day();const g=Math.max(0,Math.min(n,GOLD_DAY-x2.gold));
   if(g>0){x2.gold+=g;S.gold+=g;A.sfx('coin');A.renderGold&&A.renderGold()}
   pops.push({x,y,z,t:0,txt:g>0?`${what} +${g} gold`:what});A.save();A.metaTrophies&&A.metaTrophies()}
-function hurt(fx,fz){if(inv>0)return;hearts--;inv=1.4;regen=0;A.sfx('hit');const p=where(),d=Math.hypot(p.x-fx,p.z-fz)||1,ux=(p.x-fx)/d,uz=(p.z-fz)/d;
-  if(ship.on){ship.vx+=ux*220;ship.vz+=uz*220}else{for(const [ax,v] of[['x',ux*28],['z',uz*28]]){const o=me[ax];me[ax]+=v;if(!landAt(me.x,me.z,8)||CR.some(b=>inside(b,me.x,me.z)&&me.y<b.top-3))me[ax]=o}me.vy=Math.max(me.vy,200);me.ground=false}
+function hurt(fx,fz){if(inv>0)return;hearts-=HURT;inv=1.4;regen=0;A.sfx('hit');const p=where(),d=Math.hypot(p.x-fx,p.z-fz)||1,ux=(p.x-fx)/d,uz=(p.z-fz)/d;
+  if(ship.on){ship.vx+=ux*220;ship.vz+=uz*220}else{for(const [ax,v] of[['x',ux*28],['z',uz*28]]){const o=me[ax];me[ax]+=v;if(!landAt(me.x,me.z,8)||W3.wet(me.x,me.z)||CR.some(b=>inside(b,me.x,me.z)&&me.y<b.top-3))me[ax]=o}me.vy=Math.max(me.vy,200);me.ground=false}
   pops.push({x:p.x,y:60,z:p.z,t:0,txt:'Ouch!'});if(hearts<=0)knockout()}
 function knockout(){A.sfx('lose');A.toast('<b>Knocked out!</b> Back to the start of the dock.');hearts=MAXH;inv=2;ship.on=false;ship.vx=ship.vz=0;
-  Object.assign(me,{x:0,z:30,y:0,vy:0,ground:true});balls=[]}
+  Object.assign(me,{x:0,z:30,y:0,vy:0,mx:0,mz:0,ground:true});balls=[]}
 function fire(){if(ship.cd>0)return;ship.cd=.55;const fx=Math.sin(ship.h),fz=Math.cos(ship.h),sp=520;
   balls.push({x:ship.x+fx*50,y:22,z:ship.z+fz*50,vx:fx*sp+ship.vx*.5,vy:80,vz:fz*sp+ship.vz*.5,own:1,t:0});A.sfx('boom');burst(ship.x+fx*52,24,ship.z+fz*52,10,['#fff','#ddd','#999'],50)}
 function pirateShot(p,ink){const tg={x:ship.x+ship.vx*.6,z:ship.z+ship.vz*.6},T=1.25,G=400;const sx=p.x+Math.sin(p.h)*30,sz=p.z+Math.cos(p.h)*30;
@@ -81,14 +88,14 @@ function updEnemies(dt){if(!foesOn()){balls=balls.filter(b=>b.own);for(const b o
     const onSame=!ship.on&&inRect(c.L,me.x,me.z,-4),d=Math.hypot(me.x-c.x,me.z-c.z);let tx,tz,sp;
     if(onSame&&d<150){tx=me.x;tz=me.z;sp=62*lvl}else{c.t-=dt;if(c.t<=0){c.t=rnd(1.5,3.5);c.wx=rnd(-1,1);c.wz=rnd(-1,1)}tx=c.x+c.wx*50;tz=c.z+c.wz*50;sp=28}
     const dd=Math.hypot(tx-c.x,tz-c.z);if(dd>3){for(const [ax,v] of[['x',(tx-c.x)/dd*sp*dt],['z',(tz-c.z)/dd*sp*dt]]){const o=c[ax];c[ax]+=v;if(!inRect(c.L,c.x,c.z,10)||CR.some(b=>inside(b,c.x,c.z,6)))c[ax]=o}c.h+=dt*10}
-    if(onSame&&d<17&&me.y<16){if(me.vy<-40&&me.y>1){c.alive=false;c.flat=0;c.t=25;me.vy=330;me.ground=false;A.sfx('stomp');burst(c.x,6,c.z,14,['#e8602c','#ffc93c','#fff'],70);reward(3,c.x,40,c.z,'Crab stomped!')}else hurt(c.x,c.z)}}
+    if(onSame&&d<17&&me.y<16){if(me.vy<-40&&me.y>1){c.alive=false;c.flat=0;c.t=FOE.crab.back;me.vy=330;me.ground=false;A.sfx('stomp');burst(c.x,6,c.z,14,['#e8602c','#ffc93c','#fff'],70);reward(FOE.crab.gold,c.x,40,c.z,'Crab stomped!')}else hurt(c.x,c.z)}}
   for(const s of sharks){if(!s.alive){s.t-=dt;if(s.t<=0)Object.assign(s,seaSpot(p),{alive:true});continue}
     s.cd-=dt;const d=Math.hypot(ship.x-s.x,ship.z-s.z),chase=ship.on&&d<420&&s.cd<=0;let want=s.h;
     if(chase)want=ang(ship.x-s.x,ship.z-s.z);else{s.t-=dt;if(s.t<=0){s.t=rnd(2,4);s.wh=rnd(-1.2,1.2)}want=s.h+(s.wh||0)}
     let da=((want-s.h+Math.PI*3)%(Math.PI*2))-Math.PI;s.h+=A.clamp(da,-2.4*dt,2.4*dt);const sp=(chase?150*lvl:65)*(s.cd>0?1.3:1);
     const nx=s.x+Math.sin(s.h)*sp*dt,nz=s.z+Math.cos(s.h)*sp*dt;if(blocked(nx,nz,10)){s.h+=Math.PI*.6+rnd(0,.6)}else{s.x=nx;s.z=nz}
     if(ship.on&&d<44){hurt(s.x,s.z);s.cd=2;s.h+=Math.PI}}
-  for(const q of pirates){q.flash=Math.max(0,q.flash-dt);if(!q.alive){q.sink+=dt;q.t-=dt;if(q.t<=0){Object.assign(q,{alive:true,hp:3,sink:0,x:q.cx,z:q.cz,cd:3})}continue}
+  for(const q of pirates){q.flash=Math.max(0,q.flash-dt);if(!q.alive){q.sink+=dt;q.t-=dt;if(q.t<=0){Object.assign(q,{alive:true,hp:FOE.pirate.hp,sink:0,x:q.cx,z:q.cz,cd:3})}continue}
     const d=Math.hypot(ship.x-q.x,ship.z-q.z),near=ship.on&&d<480;let want;
     if(near){const a=ang(ship.x-q.x,ship.z-q.z);want=d>260?a:a+Math.PI/2}else{q.a+=dt*.25;want=ang(q.cx+Math.sin(q.a)*220-q.x,q.cz+Math.cos(q.a)*220-q.z)}
     let da=((want-q.h+Math.PI*3)%(Math.PI*2))-Math.PI;q.h+=A.clamp(da,-1.2*dt,1.2*dt);const sp=near?75:55,nx=q.x+Math.sin(q.h)*sp*dt,nz=q.z+Math.cos(q.h)*sp*dt;
@@ -103,8 +110,8 @@ function updEnemies(dt){if(!foesOn()){balls=balls.filter(b=>b.own);for(const b o
     else if(g.mode==='dive'){g.x+=g.vx*dt;g.y+=g.vy*dt;g.z+=g.vz*dt;if(g.y<=8){g.y=6;g.mode='dazed';g.t=1.8}else if(Math.hypot(g.x-g.hx,g.z-g.hz)>320){g.mode='up';g.vy=120}}
     else if(g.mode==='dazed'){g.t-=dt;if(g.t<=0){g.mode='up'}}
     else{g.y+=120*dt;g.x+=g.vx*.3*dt;g.z+=g.vz*.3*dt;if(g.y>=105){g.mode='circle';g.t=rnd(2.5,4.5)}}
-    if(!ship.on&&g.mode==='dazed'&&Math.hypot(g.x-me.x,g.z-me.z)<20&&me.y<22&&me.vy<-40&&me.y>1){g.alive=false;g.t=25;me.vy=330;me.ground=false;A.sfx('stomp');burst(g.x,g.y,g.z,16,['#fff','#ddd','#ffc93c'],80);reward(3,g.x,g.y+30,g.z,'Gull bopped!')}
-    else if(!ship.on&&(g.mode==='dive'||g.mode==='up')&&Math.hypot(g.x-me.x,g.y-(me.y+14),g.z-me.z)<30){if(!me.ground){g.alive=false;g.t=25;me.vy=Math.max(me.vy,250);A.sfx('stomp');burst(g.x,g.y,g.z,16,['#fff','#ddd','#ffc93c'],80);reward(3,g.x,g.y+30,g.z,'Gull bopped!')}else if(g.mode==='dive'){hurt(g.x,g.z);g.mode='up';g.vy=120}}}
+    if(!ship.on&&g.mode==='dazed'&&Math.hypot(g.x-me.x,g.z-me.z)<20&&me.y<22&&me.vy<-40&&me.y>1){g.alive=false;g.t=FOE.gull.back;me.vy=330;me.ground=false;A.sfx('stomp');burst(g.x,g.y,g.z,16,['#fff','#ddd','#ffc93c'],80);reward(FOE.gull.gold,g.x,g.y+30,g.z,'Gull bopped!')}
+    else if(!ship.on&&(g.mode==='dive'||g.mode==='up')&&Math.hypot(g.x-me.x,g.y-(me.y+14),g.z-me.z)<30){if(!me.ground){g.alive=false;g.t=FOE.gull.back;me.vy=Math.max(me.vy,250);A.sfx('stomp');burst(g.x,g.y,g.z,16,['#fff','#ddd','#ffc93c'],80);reward(FOE.gull.gold,g.x,g.y+30,g.z,'Gull bopped!')}else if(g.mode==='dive'){hurt(g.x,g.z);g.mode='up';g.vy=120}}}
   // jellyfish drift and sting the boat
   for(const j of jellies){if(!j.alive){j.t-=dt;if(j.t<=0)Object.assign(j,seaSpot(p),{alive:true});continue}
     j.ph+=dt;j.h+=dt*rnd(-.4,.4);const nx=j.x+Math.sin(j.h)*18*dt,nz=j.z+Math.cos(j.h)*18*dt;if(blocked(nx,nz,10))j.h+=Math.PI;else{j.x=nx;j.z=nz}
@@ -117,12 +124,12 @@ function updEnemies(dt){if(!foesOn()){balls=balls.filter(b=>b.own);for(const b o
     else if(ship.on&&d<560&&q.cd<=0){q.cd=rnd(2.2,3)/lvl;pirateShot({x:q.x,z:q.z,h:ang(ship.x-q.x,ship.z-q.z)},1)}}}
   // cannonballs
   for(const b of balls){b.t+=dt;b.vy-=400*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
-    if(b.own){for(const s of sharks)if(s.alive&&Math.hypot(b.x-s.x,b.z-s.z)<30&&b.y<30){s.alive=false;s.t=30;b.dead=1;burst(s.x,10,s.z,18,['#fff','#9fd4e0','#6b8a99'],80);A.sfx('stomp');reward(4,s.x,50,s.z,'Shark scared off!');break}
-      if(!b.dead)for(const j of jellies)if(j.alive&&Math.hypot(b.x-j.x,b.z-j.z)<26&&b.y<30){j.alive=false;j.t=20;b.dead=1;burst(j.x,6,j.z,14,['#ff9ad5','#fff','#c38aff'],70);A.sfx('stomp');reward(2,j.x,40,j.z,'Jellyfish popped!');break}
+    if(b.own){for(const s of sharks)if(s.alive&&Math.hypot(b.x-s.x,b.z-s.z)<30&&b.y<30){s.alive=false;s.t=FOE.shark.back;b.dead=1;burst(s.x,10,s.z,18,['#fff','#9fd4e0','#6b8a99'],80);A.sfx('stomp');reward(FOE.shark.gold,s.x,50,s.z,'Shark scared off!');break}
+      if(!b.dead)for(const j of jellies)if(j.alive&&Math.hypot(b.x-j.x,b.z-j.z)<26&&b.y<30){j.alive=false;j.t=FOE.jelly.back;b.dead=1;burst(j.x,6,j.z,14,['#ff9ad5','#fff','#c38aff'],70);A.sfx('stomp');reward(FOE.jelly.gold,j.x,40,j.z,'Jellyfish popped!');break}
       if(!b.dead&&KRAKEN.alive&&Math.hypot(b.x-KRAKEN.x,b.z-KRAKEN.z)<70&&b.y<100){const q=KRAKEN;b.dead=1;q.hp--;q.flash=.25;burst(b.x,b.y,b.z,14,['#c38aff','#6b4a9a','#fff'],90);A.sfx('hit');
-        if(q.hp<=0){q.alive=false;q.sink=0;q.t=90;A.sfx('win');reward(40,q.x,140,q.z,'Kraken defeated!');S.stat.krakens=(S.stat.krakens||0)+1;A.save();A.metaTrophies&&A.metaTrophies()}}
+        if(q.hp<=0){q.alive=false;q.sink=0;q.t=FOE.kraken.back;A.sfx('win');reward(FOE.kraken.gold,q.x,140,q.z,'Kraken defeated!');S.stat.krakens=(S.stat.krakens||0)+1;A.save();A.metaTrophies&&A.metaTrophies()}}
       if(!b.dead)for(const q of pirates)if(q.alive&&Math.hypot(b.x-q.x,b.z-q.z)<44&&b.y<70){b.dead=1;q.hp--;q.flash=.25;burst(b.x,b.y,b.z,14,['#ffc93c','#e8602c','#333'],90);A.sfx('hit');
-        if(q.hp<=0){q.alive=false;q.sink=0;q.t=45;A.sfx('win');reward(15,q.x,90,q.z,'Pirate ship sunk!');S.stat.pirates=(S.stat.pirates||0)+1}break}}
+        if(q.hp<=0){q.alive=false;q.sink=0;q.t=FOE.pirate.back;A.sfx('win');reward(FOE.pirate.gold,q.x,90,q.z,'Pirate ship sunk!');S.stat.pirates=(S.stat.pirates||0)+1}break}}
     else if(ship.on&&Math.hypot(b.x-ship.x,b.z-ship.z)<36&&b.y<40){b.dead=1;burst(b.x,b.y,b.z,14,['#ffc93c','#e8602c','#333'],90);hurt(b.x-b.vx,b.z-b.vz)}
     if(!b.dead&&b.y<0){b.dead=1;burst(b.x,0,b.z,10,['#fff','#bfe9ee'],50);A.sfx('splash')}}
   balls=balls.filter(b=>!b.dead&&b.t<4)}
@@ -132,13 +139,19 @@ function updEnemies(dt){if(!foesOn()){balls=balls.filter(b=>b.own);for(const b o
 const nearBoat=(x,z,r=0)=>{let best=null,bd=1e9;const all=[[ship.x,ship.z,-1],...BOATS.map((b,i)=>[b[0],b[1],i])];for(const [bx,bz,i] of all){const dx=Math.abs(x-bx),dz=Math.abs(z-bz);if(dx<115+r&&dz<95+r){const d=dx+dz;if(d<bd){bd=d;best=i}}}return best};
 let boatNear=null;
 function action(){if(ship.on){const L=landAt(ship.x,ship.z,-105);return L?'Land':''}
-  boatNear=me.y<60?nearBoat(me.x,me.z):null;return boatNear!==null?'Board':''}
+  boatNear=me.y<60?nearBoat(me.x,me.z):null;return boatNear!==null?'Board':W3.act?W3.act[0]:''}
 function board(i){if(i>=0){const b=BOATS[i],old=[ship.x,ship.z,ship.col,ship.h];ship.x=b[0];ship.z=b[1];ship.col=b[2];ship.h=b[3]||0;BOATS[i]=old}
   ship.on=true;ship.vx=ship.vz=0;me.y=0;me.vy=0;A.sfx('go');if(!S.stat.sailed){S.stat.sailed=1;A.save();A.metaTrophies&&A.metaTrophies()}pops.push({x:ship.x,y:80,z:ship.z,t:0,txt:'All aboard!'})}
-function doAct(){const a=action();if(a==='Board')board(boatNear)
+function doAct(){const a=action();if(!ship.on&&boatNear===null&&W3.act)W3.act[1]();else if(a==='Board')board(boatNear)
   else if(a==='Land'){const L=landAt(ship.x,ship.z,-105);let x=A.clamp(ship.x,L.x0+14,L.x1-14),z=A.clamp(ship.z,L.z0+14,L.z1-14);
     for(let i=0;i<20&&CR.some(b=>inside(b,x,z));i++){x=A.clamp(x+rnd(-20,20),L.x0+14,L.x1-14);z=A.clamp(z+rnd(-20,20),L.z0+14,L.z1-14)}
-    ship.on=false;ship.vx=ship.vz=0;Object.assign(me,{x,z,y:0,vy:0,ground:true});A.sfx('jump')}}
+    ship.on=false;ship.vx=ship.vz=0;Object.assign(me,{x,z,y:0,vy:0,mx:0,mz:0,ground:true});A.sfx('jump')}}
+// the mainland, its people and its festivals (js/world.js)
+const NCR=CR.length;
+const W3=A.makeWorld({P:(x,y,z)=>P(x,y,z),poly:(...a)=>poly(...a),box:(...a)=>box(...a),shadow:(...a)=>shadow(...a),me,cam,ship,CR,burst,
+  pop:(x,y,z,txt)=>pops.push({x,y,z,t:0,txt}),clearKeys(){for(const k in K)K[k]=false;edge=actEdge=false},travel,
+  setSolids(L){CR.length=NCR;CR.push(...L);if(!ship.on&&CR.some(b=>inside(b,me.x,me.z)&&me.y<b.top-3))travel(0,-1740)}});
+function travel(x,z){if(ship.on){ship.on=false;ship.vx=ship.vz=0}Object.assign(me,{x,z,y:0,vy:0,mx:0,mz:0,ground:true});cam.x=x;cam.z=z-(z<0?270:190);camY=z<0?140:120;back=z<0?270:190;pitch=z<0?.2:.32;balls=[]}
 
 let bump=0;
 function step(dt){const st=A.stats();let ix=(K.right?1:0)-(K.left?1:0),iz=(K.up?1:0)-(K.down?1:0);const l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l}if(ix)me.face=ix>0?1:-1;
@@ -149,21 +162,21 @@ function step(dt){const st=A.stats();let ix=(K.right?1:0)-(K.left?1:0),iz=(K.up?
     if(v>20){const want=ang(ship.vx,ship.vz);let da=((want-ship.h+Math.PI*3)%(Math.PI*2))-Math.PI;ship.h+=A.clamp(da,-3*dt,3*dt)}
     for(const ax of['x','z']){const v2=ship['v'+ax]*dt,o=ship[ax];ship[ax]+=v2;if(blocked(ship.x,ship.z)){ship[ax]=o;ship['v'+ax]*=-.3}}
     ship.cd-=dt;if(edge)fire();edge=false;me.x=ship.x;me.z=ship.z;me.y=0}
-  else{const sp=130*Math.min(1.5,st.speed);
-    for(const [ax,v] of[['x',ix*sp*dt],['z',iz*sp*dt]]){if(!v)continue;const old=me[ax];me[ax]+=v;
-      if(!landAt(me.x,me.z,8)){me[ax]=old;const bi=me.y<60?nearBoat(me.x+(ax==='x'?Math.sign(v)*40:0),me.z+(ax==='z'?Math.sign(v)*40:0),-20):null;if(bi!==null){bump=(bump||0)+dt;if(bump>.25){bump=0;board(bi);return}}continue}
+  else{const ice=W3.icy(me.x,me.z),sp=130*Math.min(1.5,st.speed)*(ice?1.9:me.z<0?1.4:1),gr=ice?Math.min(1,dt*1.8):1;me.mx+=(ix*sp-me.mx)*gr;me.mz+=(iz*sp-me.mz)*gr;if(ice&&!ix&&!iz&&Math.hypot(me.mx,me.mz)<6)me.mx=me.mz=0;
+    for(const [ax,v] of[['x',me.mx*dt],['z',me.mz*dt]]){if(!v)continue;const old=me[ax];me[ax]+=v;
+      if(!landAt(me.x,me.z,8)||W3.wet(me.x,me.z)){me[ax]=old;const bi=me.y<60?nearBoat(me.x+(ax==='x'?Math.sign(v)*40:0),me.z+(ax==='z'?Math.sign(v)*40:0),-20):null;if(bi!==null){bump=(bump||0)+dt;if(bump>.25){bump=0;board(bi);return}}continue}
       for(const b of CR)if(inside(b,me.x,me.z)&&me.y<b.top-3){me[ax]=old;break}}
     if(edge&&me.ground){me.vy=430*Math.min(1.25,Math.sqrt(st.jump));me.ground=false;me.sq=-.15;A.sfx('jump')}edge=false;
     let floor=0;for(const b of CR)if(inside(b,me.x,me.z,4)&&me.y>=b.top-3)floor=Math.max(floor,b.top);
     me.vy-=1100*dt;me.y+=me.vy*dt;me.ground=false;if(me.y<=floor){me.y=floor;me.vy=0;me.ground=true}}
   me.sq*=Math.pow(.01,dt);
-  updEnemies(dt);
+  updEnemies(dt);W3.step(dt);
   actNow=action();
   const sc=today();if(!ship.on)for(const k of sc.spots){if(sc.found.includes(k))continue;const s=SPOTS[k];if(Math.hypot(me.x-s.x,me.z-s.z)<16&&Math.abs(me.y-s.y)<8)find(k)}
   pops=pops.filter(p=>(p.t+=dt)<1.6);sparks=sparks.filter(p=>(p.t+=dt)<1.1);for(const p of sparks){p.vy-=500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}}
 
 // camera and projection
-const PITCH=.32,CP=Math.cos(PITCH),SP=Math.sin(PITCH);let F=300,CX=0,CY=0,camY=120;
+let pitch=.2,back=270,CP=Math.cos(pitch),SP=Math.sin(pitch),F=300,CX=0,CY=0,camY=120;
 function P(x,y,z){const dx=x-cam.x,dy=y-camY,dz=z-cam.z,y2=dy*CP+dz*SP,z2=dz*CP-dy*SP;return z2<4?null:{x:CX+dx*F/z2,y:CY-y2*F/z2,s:F/z2,d:z2}}
 function poly(c,pts,fill,stroke){const q=pts.map(p=>P(...p));if(q.some(v=>!v))return;c.beginPath();q.forEach((v,i)=>i?c.lineTo(v.x,v.y):c.moveTo(v.x,v.y));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke()}}
 function box(c,b,col){const x0=b.x-b.w/2,x1=b.x+b.w/2,z0=b.z-b.d/2,z1=b.z+b.d/2,y0=b.y0||0,y1=b.top,ln=A.shade(col,-.35);
@@ -224,39 +237,42 @@ function drawKraken(c,q,t){const dn=q.alive?0:q.sink*30,base=P(q.x,-4,q.z);if(!b
 function drawHeart(c,x,y,r,full){c.fillStyle=full?'#ff5a6e':'#ffffff40';c.beginPath();c.moveTo(x,y+r*.9);c.bezierCurveTo(x-r*1.4,y-r*.1,x-r*.6,y-r*1.1,x,y-r*.35);c.bezierCurveTo(x+r*.6,y-r*1.1,x+r*1.4,y-r*.1,x,y+r*.9);c.fill()}
 
 A.drawExplore=(now,cv)=>{
+  if(!A.arenaEvent)return;// on a slow connection the first frames come before arena.js, which knows the season
   const r=cv.parentElement.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(devicePixelRatio||1,2);
   if(cv.width!==Math.round(r.width*dpr)||cv.height!==Math.round(r.height*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr)}
   const dt=Math.min(.05,(now-last)/1000||0);last=now;step(dt);syncPad();
-  const c=cv.getContext('2d'),W=cv.width,H=cv.height,t=now/1000;F=Math.max(W,H*1.3)*.62;CX=W/2;CY=H*.42;
+  const c=cv.getContext('2d'),W=cv.width,H=cv.height,t=now/1000;F=H*.806;CX=W/2;CY=H*.42;
   // camera follows behind and above the climber (further back while sailing)
   const onDock=!ship.on&&inRect(LAND[0],me.x,me.z,-2);
-  const tx=onDock?A.clamp(me.x*.75,-70,70):me.x,tz=me.z-(ship.on?300:190),ty=ship.on?190:me.y*.6+120;const k=Math.min(1,dt*4);cam.x+=(tx-cam.x)*k;cam.z+=(tz-cam.z)*k;camY+=(ty-camY)*k;
+  const tx=onDock?A.clamp(me.x*.75,-70,70):me.x,land=!ship.on&&me.z<0,k=Math.min(1,dt*4);back+=((ship.on?300:land?270:190)-back)*k;pitch+=((land?.2:.32)-pitch)*k;CP=Math.cos(pitch);SP=Math.sin(pitch);const tz=me.z-back,ty=ship.on?190:me.y*(land?.8:.6)+(land?140:120);cam.x+=(tx-cam.x)*k;cam.z+=(tz-cam.z)*k;camY+=(ty-camY)*k;
   c.setTransform(1,0,0,1,0,0);
-  const hz=CY-F*Math.tan(PITCH);
+  const hz=CY-F*Math.tan(pitch);
   const TH=A.theme();let g=c.createLinearGradient(0,0,0,hz);g.addColorStop(0,TH.sky[0]);g.addColorStop(1,TH.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,hz+1);
   c.fillStyle=TH.sun;c.beginPath();c.arc(W*.72-cam.x*.05,hz-H*.1,H*.09,0,7);c.fill();if(TH.stars){c.fillStyle='#ffffffcc';for(let i=0;i<40;i++){const x=((i*97-cam.x*.03)%W+W)%W,y=(i*53)%Math.max(1,hz-10);c.globalAlpha=.4+.4*Math.sin(t*2+i);c.fillRect(x,y,1.6,1.6)}c.globalAlpha=1}
   c.fillStyle=TH.hills;for(let i=0;i<30;i++){const bw=W/14,bh=H*(.05+((i*37)%50)/600);c.fillRect(((i*bw*1.15-cam.x*.1)%(W*1.6)+W*1.6)%(W*1.6)-W*.3,hz-bh,bw,bh)}
+  W3.sky(c,W,H,hz,t);
+  if(A.dayPart&&A.dayPart()==='night'){c.fillStyle='#fff';for(let i=0;i<50;i++){c.globalAlpha=.4+.6*Math.abs(Math.sin(t+i));c.fillRect((i*137.5*dpr)%W,(i*71*dpr)%Math.max(1,hz),2*dpr,2*dpr)}c.globalAlpha=1;c.fillStyle='#fffbe0';c.beginPath();c.arc(W*.3,hz*.45,H*.04,0,7);c.fill()}
   g=c.createLinearGradient(0,hz,0,H);g.addColorStop(0,TH.sea[0]);g.addColorStop(1,TH.sea[1]);c.fillStyle=g;c.fillRect(0,hz,W,H-hz);
   // water sparkles
   c.strokeStyle='#d9f4f255';c.lineWidth=Math.max(1,dpr);for(let zz=Math.ceil((cam.z+60)/70)*70;zz<cam.z+1500;zz+=70)for(let xx=Math.floor((cam.x-700)/120)*120;xx<cam.x+700;xx+=120){const ox=xx+((zz*7)%60),w=Math.sin(t*2+zz+xx)*2;if(landAt(ox,zz,-10))continue;const a=P(ox,-6,zz),b=P(ox+26,-6,zz);if(a&&b){c.beginPath();c.moveTo(a.x,a.y+w);c.lineTo(b.x,b.y+w);c.stroke()}}
   // ground: the dock and the islands, far to near
   const zs=cam.z+20,grounds=[];
-  for(let i=0;i<LAND.length;i++){const L=LAND[i];if(L.z1<zs||L.z0>cam.z+2200)continue;grounds.push(L)}
+  for(let i=0;i<LAND.length;i++){const L=LAND[i];if(L.join||L.z1<zs||L.z0>cam.z+2200)continue;grounds.push(L)}
   grounds.sort((a,b)=>b.z0-a.z0);
-  for(const L of grounds){const z0=Math.max(L.z0,zs),top=L.dock?'#8a6247':'#ecd59c',side=L.dock?'#4a3326':'#c9a96a';
-    if(!L.dock){poly(c,[[L.x0-16,-6,Math.max(L.z0-16,zs)],[L.x1+16,-6,Math.max(L.z0-16,zs)],[L.x1+16,-6,L.z1+16],[L.x0-16,-6,L.z1+16]],'#5fc0c477')}
+  for(const L of grounds){const z0=Math.max(L.z0,zs),top=L.main?W3.grass():L.dock?'#8a6247':'#ecd59c',side=L.dock?'#4a3326':'#c9a96a';
+    if(!L.dock){poly(c,[[L.x0-16,-6,Math.max(L.z0-16,zs)],[L.x1+16,-6,Math.max(L.z0-16,zs)],[L.x1+16,-6,L.z1+(L.main?0:16)],[L.x0-16,-6,L.z1+(L.main?0:16)]],'#5fc0c477')}
     for(const sx of[L.x0,L.x1])if(sx===L.x0?cam.x<sx:cam.x>sx)poly(c,[[sx,0,z0],[sx,0,L.z1],[sx,-14,L.z1],[sx,-14,z0]],side);
     if(L.z0>cam.z+4)poly(c,[[L.x0,0,L.z0],[L.x1,0,L.z0],[L.x1,-14,L.z0],[L.x0,-14,L.z0]],A.shade(side,.1));
-    poly(c,[[L.x0,0,z0],[L.x1,0,z0],[L.x1,0,L.z1],[L.x0,0,L.z1]],top);
+    poly(c,[[L.x0,0,z0],[L.x1,0,z0],[L.x1,0,L.z1],[L.x0,0,L.z1]],top);if(L.main)W3.ground(c,zs,t);
     if(L.dock){c.strokeStyle='#6b4a36';for(let zz=Math.ceil(z0/20)*20;zz<L.z1;zz+=20){const a=P(L.x0,0,zz),b=P(L.x1,0,zz);if(a&&b){c.lineWidth=Math.max(1,a.s*1.4);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}}}}
   // everything that stands up, drawn far to near
   const sc=today(),items=[],far=cam.z+2200,near=cam.z+10;const vis=z=>z>near&&z<far;
-  for(const b of CR)if(vis(b.z+b.d/2))items.push({z:b.z+b.d/2,f:()=>{const see=b.palm&&b.z<me.z&&b.z>cam.z&&Math.abs(b.x-me.x)<90;if(see)c.globalAlpha=.3;box(c,b,b.c);if(b.palm){const p=P(b.x,b.top,b.z);if(p){c.fillStyle='#3f8f4a';for(let i=0;i<6;i++){const a=i*1.047+Math.sin(t+b.x)*.1;c.beginPath();c.ellipse(p.x+Math.cos(a)*22*p.s,p.y+Math.sin(a)*8*p.s+6*p.s,26*p.s,7*p.s,a,0,7);c.fill()}c.fillStyle='#6b4a2a';c.beginPath();c.arc(p.x,p.y+4*p.s,6*p.s,0,7);c.fill()}}c.globalAlpha=1}});
+  for(const b of CR)if(!b.skip&&vis(b.z+b.d/2))items.push({z:b.z+b.d/2,f:()=>{const see=b.palm&&b.z<me.z&&b.z>cam.z&&Math.abs(b.x-me.x)<90;if(see)c.globalAlpha=.3;box(c,b,b.c);if(b.palm){const p=P(b.x,b.top,b.z);if(p){c.fillStyle='#3f8f4a';for(let i=0;i<6;i++){const a=i*1.047+Math.sin(t+b.x)*.1;c.beginPath();c.ellipse(p.x+Math.cos(a)*22*p.s,p.y+Math.sin(a)*8*p.s+6*p.s,26*p.s,7*p.s,a,0,7);c.fill()}c.fillStyle='#6b4a2a';c.beginPath();c.arc(p.x,p.y+4*p.s,6*p.s,0,7);c.fill()}}c.globalAlpha=1}});
   for(const [lx,lz] of LAMPS)if(vis(lz))items.push({z:lz,f:()=>{box(c,{x:lx,z:lz,w:5,d:5,top:90,plain:1},'#33415c');const p=P(lx,96,lz);if(p){c.fillStyle='#ffe48a33';c.beginPath();c.arc(p.x,p.y,22*p.s,0,7);c.fill();c.fillStyle='#ffe48a';c.beginPath();c.arc(p.x,p.y,6*p.s,0,7);c.fill()}}});
   for(const [bx,bz,bc,bh] of BOATS){if(!vis(bz+50))continue;const bob=Math.sin(t*1.4+bz)*3;items.push({z:bz+50,f:()=>drawBoat(c,bx,bz,bh||0,bob,bc,'#ffffffdd',0,0)})}
   for(const q of pirates){if(!foesOn()||!vis(q.z)||q.sink>2.5)continue;const bob=Math.sin(t*1.3+q.cx)*3;items.push({z:q.z,f:()=>{c.globalAlpha=q.alive?1:Math.max(0,1-q.sink/2.5);drawBoat(c,q.x,q.z,q.h,bob,'#3b2a22','#1a1a1a',q.flash>0,q.alive?0:q.sink*30);
     const m=P(...(([a,b])=>[a,126+bob-(q.alive?0:q.sink*30),b])(at(q.x,q.z,q.h,0,8)));if(m){c.fillStyle='#111';c.fillRect(m.x,m.y-12*m.s,16*m.s,10*m.s);c.fillStyle='#fff';c.beginPath();c.arc(m.x+8*m.s,m.y-7*m.s,2.5*m.s,0,7);c.fill()}
-    if(q.alive&&q.hp<3){const hp=P(q.x,150+bob,q.z);if(hp)for(let i=0;i<3;i++){c.fillStyle=i<q.hp?'#ff5a6e':'#0006';c.fillRect(hp.x+(i-1.5)*10*hp.s,hp.y,8*hp.s,5*hp.s)}}c.globalAlpha=1}})}
+    if(q.alive&&q.hp<FOE.pirate.hp){const hp=P(q.x,150+bob,q.z);if(hp)for(let i=0;i<FOE.pirate.hp;i++){c.fillStyle=i<q.hp?'#ff5a6e':'#0006';c.fillRect(hp.x+(i-FOE.pirate.hp/2)*10*hp.s,hp.y,8*hp.s,5*hp.s)}}c.globalAlpha=1}})}
   if(foesOn()){for(const s of sharks)if(s.alive&&vis(s.z))items.push({z:s.z,f:()=>drawShark(c,s,t)});
   for(const g of gulls)if(g.alive&&vis(g.z))items.push({z:g.z,f:()=>drawGull(c,g)});
   for(const j of jellies)if(j.alive&&vis(j.z))items.push({z:j.z,f:()=>drawJelly(c,j,t)});
@@ -266,6 +282,7 @@ A.drawExplore=(now,cv)=>{
   for(const kk of sc.spots){if(sc.found.includes(kk))continue;const s=SPOTS[kk],dd=Math.hypot(me.x-s.x,me.z-s.z,(me.y-s.y)*.5);if(dd>150)continue;
     items.push({z:s.z,f:()=>{const a=(1-dd/150)*(.5+.5*Math.sin(t*6+kk));for(let i=0;i<5;i++){const an=t*2+i*1.256,p=P(s.x+Math.cos(an)*10,s.y+10+Math.sin(t*3+i)*4,s.z+Math.sin(an)*10);if(p){c.fillStyle=`rgba(255,240,170,${a})`;c.fillRect(p.x-2*p.s*2,p.y-2*p.s*2,4*p.s*2,4*p.s*2)}}
       if(dd<70){c.globalAlpha=.25+.6*(1-dd/70);box(c,{x:s.x,z:s.z,w:20,d:14,y0:s.y,top:s.y+12,plain:1},'#a8432f');box(c,{x:s.x,z:s.z,w:22,d:16,y0:s.y+12,top:s.y+17,plain:1},'#c8553d');c.globalAlpha=1}}})}
+  W3.draw(items,c,t,near,f=>(f*CP+camY*SP)*W/2/F);
   const blink=inv>0&&Math.floor(t*12)%2===0;
   const drawMe=(y,sc2)=>{const p=P(me.x,y,me.z);if(!p||blink)return;c.save();c.translate(p.x,p.y);c.scale(p.s*sc2,p.s*sc2);A.drawAvatar(c,S.look,me.face,ship.on?Math.sin(t*2)*.03:me.ground?Math.sin(t*3)*.02+me.sq:-.12,false);c.restore()};
   const bob=Math.sin(t*1.4)*3;
@@ -275,19 +292,22 @@ A.drawExplore=(now,cv)=>{
   // wake behind the boat
   for(const p of sparks){const q=P(p.x,p.y,p.z);if(!q)continue;c.globalAlpha=Math.max(0,1-p.t);c.fillStyle=p.c;c.fillRect(q.x-3,q.y-3,6,6)}c.globalAlpha=1;
   if(ship.on&&Math.hypot(ship.vx,ship.vz)>60&&Math.random()<.5)sparks.push({x:ship.x-Math.sin(ship.h)*50+rnd(-10,10),y:0,z:ship.z-Math.cos(ship.h)*50,vx:0,vy:40,vz:0,t:.3,c:'#ffffffaa'});
+  W3.over(c,W,H,t);A.worldWeather&&A.worldWeather(now,cv);
   c.textAlign='center';for(const p of pops){const q=P(p.x,p.y,p.z);if(!q)continue;c.font=`400 ${Math.round(20*dpr)}px "Lilita One",sans-serif`;c.globalAlpha=Math.max(0,1-p.t/1.6);c.lineWidth=4*dpr;c.strokeStyle='#0e2f3a';c.strokeText(p.txt,q.x,q.y-p.t*30*dpr);c.fillStyle='#ffe48a';c.fillText(p.txt,q.x,q.y-p.t*30*dpr)}c.globalAlpha=1;
   // labels: chests, hearts, a tip
   const n=sc.found.length,txt=n>=PER_DAY?'All secret chests found! More tomorrow':`Secret chests today: ${n} / ${PER_DAY}`;
   c.font=`800 ${Math.round(12*dpr)}px Nunito,sans-serif`;let tw=c.measureText(txt).width;c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(8*dpr,8*dpr,tw+16*dpr,22*dpr,11*dpr);c.fill();c.fillStyle='#fff';c.textAlign='left';c.fillText(txt,16*dpr,23*dpr);
-  if(foesOn()){c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(W-(MAXH*18+18)*dpr,8*dpr,(MAXH*18+10)*dpr,22*dpr,11*dpr);c.fill();for(let i=0;i<MAXH;i++)drawHeart(c,W-(MAXH*18+2-i*18)*dpr,19*dpr,7*dpr,i<hearts);}
-  const tip=actNow==='Board'?'Press Board (or E), or walk into the boat, to get on':actNow==='Land'?'Press Land (or E) to step ashore':ship.on?'Sail with the arrows. Fire shoots the cannon':'';
+  W3.hud(c,W,H,dpr);
+  if(foesOn()&&(me.z>0||ship.on)){c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(W-(MAXH*18+18)*dpr,8*dpr,(MAXH*18+10)*dpr,22*dpr,11*dpr);c.fill();for(let i=0;i<MAXH;i++)drawHeart(c,W-(MAXH*18+2-i*18)*dpr,19*dpr,7*dpr,i<hearts);}
+  const tip=actNow==='Board'?'Press Board (or E), or walk into the boat, to get on':actNow==='Land'?'Press Land (or E) to step ashore':ship.on?'Sail with the arrows. Fire shoots the cannon':W3.talking?'':{Enter:'Press Enter (or E) to go inside',Talk:'Press Talk (or E)',Play:'Press Play (or E) to start the festival game',Look:'Press Look (or E) to see the hats',Treat:'Press Treat (or E) for a free treat'}[actNow]||'';
   if(tip){c.font=`800 ${Math.round(12*dpr)}px Nunito,sans-serif`;tw=c.measureText(tip).width;c.fillStyle='#0e2f3acc';c.beginPath();c.roundRect(W/2-tw/2-10*dpr,H-30*dpr,tw+20*dpr,22*dpr,11*dpr);c.fill();c.fillStyle='#ffe48a';c.textAlign='center';c.fillText(tip,W/2,H-15*dpr)}};
 // on-screen buttons
 function syncFoes(){const b=$('foetog');if(b){b.textContent='Enemies: '+FOE_LV[foeLv()];b.setAttribute('aria-pressed',foesOn())}}
 if($('foetog')){$('foetog').addEventListener('click',e=>{e.preventDefault();S.foesLv=(foeLv()+1)%4;delete S.foes;applyFoes();if(!foesOn()){hearts=MAXH;inv=0}A.save();A.sfx('click');syncFoes();e.currentTarget.blur()});syncFoes()}
+if($('mapbtn'))$('mapbtn').addEventListener('click',e=>{e.preventDefault();e.currentTarget.blur();A.sfx('click');const sc=today();W3.openMap(sc.spots.filter(k=>!sc.found.includes(k)).map(k=>W3.placeName(SPOTS[k].x,SPOTS[k].z)))});
 let shownAct=null,shownJump=null;
 function syncPad(){const a=$('xact'),j=document.querySelector('#xpad [data-x="jump"]');if(!a||!j)return;
-  if(shownAct!==actNow){shownAct=actNow;a.textContent=actNow||(ship.on?'Sailing':'Board');a.classList.toggle('dim',!actNow)}
+  if(shownAct!==actNow){shownAct=actNow;a.textContent=actNow||(ship.on?'Sailing':'Action');a.classList.toggle('dim',!actNow)}
   const jl=ship.on?'Fire':'Jump';if(shownJump!==jl){shownJump=jl;j.textContent=jl}}
 for(const b of document.querySelectorAll('#xpad button')){const k=b.dataset.x;
   const on=e=>{e.preventDefault();if(k==='jump'&&!K.jump)edge=true;if(k==='act'&&!K.act)actEdge=true;K[k]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}};
@@ -298,5 +318,6 @@ const active=e=>!$('hub').hidden&&$('modal').hidden&&!(e.target&&/INPUT|TEXTAREA
 addEventListener('keydown',e=>{const k=KM[e.code];if(!k||!active(e))return;e.preventDefault();if(k==='jump'&&document.activeElement&&document.activeElement.tagName==='BUTTON')document.activeElement.blur();if(k==='jump'&&!K.jump)edge=true;if(k==='act'&&!K.act)actEdge=true;K[k]=true});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)K[k]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false});
-A.__explore={me,K,ship,get crabs(){return crabs},get sharks(){return sharks},get pirates(){return pirates},get gulls(){return gulls},get jellies(){return jellies},ALL,applyFoes,KRAKEN,balls,LAND,press(){edge=true},act(){actEdge=true},get hearts(){return hearts},get action(){return actNow},SPOTS,CR,find,step};
+A.STATS.dock={HEARTS:MAXH,DAY:GOLD_DAY,FOE,HURT};
+A.__explore={me,K,ship,get crabs(){return crabs},get sharks(){return sharks},get pirates(){return pirates},get gulls(){return gulls},get jellies(){return jellies},ALL,applyFoes,KRAKEN,balls,LAND,press(){edge=true},act(){actEdge=true},get hearts(){return hearts},get action(){return actNow},SPOTS,CR,find,step,travel,W3,cam};
 })();

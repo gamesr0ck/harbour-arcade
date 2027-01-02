@@ -1,6 +1,10 @@
 // Gull Patrol: a flock of greedy gulls swoops down on the chip stall. Squirt them away with the water cannon.
 (()=>{
 const A=Arcade,W=A.W;
+// The back row is tougher from wave `from`. GOLDEN: the chance that a gull is golden.
+const GULL={hp:1,pts:10},TOUGH={hp:2,from:3},GOLDEN={pts:50,chance:.07},COLS=6,rowsIn=w=>Math.min(5,2+Math.ceil(w/2)),speedIn=w=>26+w*8,bonus=w=>50*w;
+// The numbers for the stat book (js/books.js)
+A.STATS.gulls={GULL,TOUGH,GOLDEN,COLS,rowsIn,speedIn,bonus};
 A.register({
   id:'gulls',name:'Gull Patrol',tag:'Squirt the greedy gulls with your water cannon before they reach the chip stall.',
   blurb:'Gull flocks sway side to side and creep lower. Squirt them all to clear the wave. Golden gulls are worth extra. Dodge the splats they drop. You have 3 hearts, plus one for each Extra heart upgrade. If the flock reaches the stall you lose a heart.',
@@ -13,8 +17,8 @@ A.register({
     const st=env.stats,H=env.viewH,GY=H-40;
     const me={x:W/2,face:1,sq:0,hit:0};
     let wave=0,flock=[],dir=1,fx=0,drops=[],splats=[],score=0,hearts=3+(st.hearts||0),done=false,cd=0,parts=[],pops=[],next=1,downT=0,dropT=1.5;
-    function newWave(){wave++;flock=[];const rows=Math.min(5,2+Math.ceil(wave/2)),cols=6;fx=0;dir=1;
-      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)flock.push({c,r,x:0,y:0,gold:Math.random()<.07,flap:Math.random()*6,hp:r===0&&wave>=3?2:1});
+    function newWave(){wave++;flock=[];const rows=rowsIn(wave),cols=COLS;fx=0;dir=1;
+      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)flock.push({c,r,x:0,y:0,gold:Math.random()<GOLDEN.chance,flap:Math.random()*6,hp:r===0&&wave>=TOUGH.from?TOUGH.hp:GULL.hp});
       downT=0;place()}
     function place(){for(const g of flock){g.x=50+g.c*48+fx;g.y=60+g.r*34+downT}}
     function end(){done=true;env.finish({score,big:score.toLocaleString()+' pts',title:wave>=6?'Chip stall saved!':'The gulls got the chips!',lines:[`Reached wave ${wave}`],gold:Math.round(score/40),delay:700})}
@@ -26,17 +30,17 @@ A.register({
         const k=env.keys,spd=230*st.speed;const mv=(k.right?1:0)-(k.left?1:0);if(mv)me.face=mv;me.x=A.clamp(me.x+mv*spd*dt,16,W-16);
         cd-=dt;const fire=env.pressed()||k.jump;if(fire&&cd<=0){cd=.26;drops.push({x:me.x,y:GY-40});me.sq=-.15}
         // the flock sways and creeps down
-        const sp=(26+wave*8)*(1+(1-flock.length/30)*.8);fx+=dir*sp*dt;place();
+        const sp=speedIn(wave)*(1+(1-flock.length/30)*.8);fx+=dir*sp*dt;place();
         const minx=Math.min(...flock.map(g=>g.x)),maxx=Math.max(...flock.map(g=>g.x));if(maxx>W-18&&dir>0||minx<18&&dir<0){dir=-dir;downT+=12+wave*1.5;place()}
         downT+=dt*(2+wave*.4);
         dropT-=dt;if(dropT<=0&&flock.length){dropT=Math.max(.45,1.6-wave*.12)*A.rnd(.6,1.3);const g=flock[Math.random()*flock.length|0];splats.push({x:g.x,y:g.y+8,vy:120+wave*10})}
         for(const d of drops){d.y-=520*dt;for(const g of flock){if(g.dead)continue;if(Math.abs(d.x-g.x)<15+st.magnet*.05&&Math.abs(d.y-g.y)<12){d.gone=true;g.hp--;A.puff(parts,g.x,g.y,6,'#9ad0f0',100);
-          if(g.hp<=0){g.dead=true;const v=g.gold?50:10;score+=v;pops.push({x:g.x,y:g.y,t:0,txt:'+'+v});A.puff(parts,g.x,g.y,8,'#f4f1e8',140)}break}}if(d.y<-10)d.gone=true}
+          if(g.hp<=0){g.dead=true;const v=g.gold?GOLDEN.pts:GULL.pts;score+=v;pops.push({x:g.x,y:g.y,t:0,txt:'+'+v});A.puff(parts,g.x,g.y,8,'#f4f1e8',140)}break}}if(d.y<-10)d.gone=true}
         drops=drops.filter(d=>!d.gone);flock=flock.filter(g=>!g.dead);
         for(const s of splats){s.y+=s.vy*dt;if(Math.abs(s.x-me.x)<14&&s.y>GY-30&&s.y<GY&&me.hit<=0){s.gone=true;me.hit=1.2;hearts--;pops.push({x:me.x,y:GY-50,t:0,txt:'Splat!'});A.puff(parts,me.x,GY-20,10,'#f4f1e8',120);if(hearts<=0){end();return}}if(s.y>GY+10){s.gone=true;A.puff(parts,s.x,GY,3,'#f4f1e888',40)}}
         splats=splats.filter(s=>!s.gone);
         if(flock.some(g=>g.y>GY-60)){hearts--;pops.push({x:W/2,y:H*.45,t:0,txt:'They got the chips!'});if(hearts<=0){end();return}wave--;next=1.2;splats=[];drops=[];return}
-        if(!flock.length){score+=50*wave;pops.push({x:W/2,y:H*.45,t:0,txt:'Wave '+wave+' cleared! +'+50*wave});next=1.4;splats=[];drops=[]}
+        if(!flock.length){score+=bonus(wave);pops.push({x:W/2,y:H*.45,t:0,txt:'Wave '+wave+' cleared! +'+bonus(wave)});next=1.4;splats=[];drops=[]}
       },
       hud(){return[['score',score.toLocaleString()],['wave',String(Math.max(1,wave))],['hearts','♥'.repeat(Math.max(0,Math.min(hearts,6)))]]},
       draw(ctx,vh){

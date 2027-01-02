@@ -10,6 +10,10 @@ const FOES=[
   {name:'Cinder Wolf',el:'fire',hp:64,atk:11},{name:'Storm Eel',el:'water',hp:60,atk:11},{name:'Bramble Bear',el:'leaf',hp:72,atk:10}];
 const BOSS={name:'Grumblewood King',el:'leaf',hp:180,atk:13,boss:1,shift:1};
 const ZONES=[['Sunny Meadow','#9fd39a','#6fb35f'],['Coral Cove','#7fd3c6','#2a8a96'],['Ember Hills','#f2a46b','#9a4a3a'],['Misty Marsh','#9ab9a9','#4a6a5a'],['Grumblewood','#4a6a3a','#2a3a22']];
+// SLAM: the boss's Root Slam. pool: the enemies you can meet in battle b
+const SLAM=1.5,pool=b=>FOES.slice(b*2,b*2+4);
+// The numbers for the stat book (js/books.js)
+A.STATS.petduel={FOES,BOSS,EL,ZONES,HP:1.6,ATK:1.35,SLAM,pool};
 A.register({
   id:'petduel',name:'Spellpaw Duels',tag:'You and your pets battle wild creatures with spells and questions!',
   blurb:'A turn-based adventure. Each turn you pick a spell: Fire, Water, Leaf or Healing. Then answer a question to cast it. Right answers fill your power meter, and 3 in a row makes a SUPER spell that hits every enemy. Your pets fight beside you every turn and earn pet XP. Fire beats Leaf, Leaf beats Water, Water beats Fire. Win 5 battles and beat the Grumblewood King!',
@@ -21,7 +25,7 @@ A.register({
     c.fillStyle='#4caf50';c.beginPath();c.ellipse(w-30,h-26,18,14,0,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(w-36,h-30,3,0,7);c.arc(w-26,h-30,3,0,7);c.fill();
     c.fillStyle='#ff6a1f';c.beginPath();c.arc(w/2+4,h/2,6,0,7);c.fill();c.fillStyle='#ffd27a';c.beginPath();c.arc(w/2+4,h/2,3,0,7);c.fill()},
   create(env){
-    const lv=A.opt('quizLv'),hard=A.opt('duelHard'),fm=[1,.75,1.3][hard],hm=fm*1.6,am=fm*1.35,S=A.S,st=env.stats;
+    const lv=A.opt('quizLv'),hard=A.opt('duelHard'),fm=[1,.75,1.3][hard],hm=fm*A.STATS.petduel.HP,am=fm*A.STATS.petduel.ATK,S=A.S,st=env.stats;
     const owned=A.PETS.filter(p=>p.id!=='none'&&(!p.cost||S.owned.includes('p:'+p.id))&&!(p.lv&&A.level()<p.lv)&&!(p.pearl&&!S.owned.includes('p:'+p.id))).map(p=>p.id);
     const first=S.look.pet&&S.look.pet!=='none'?S.look.pet:(owned[0]||'crab');
     const petIds=[first,...owned.filter(i=>i!==first)].slice(0,1+A.opt('duelPets'));
@@ -29,7 +33,7 @@ A.register({
     const pets=petIds.map(id=>{const pl=A.petLv(id);return{id,name:A.petName(id),lv:pl,hp:40+pl*6,max:40+pl*6,atk:5+pl*2}});
     let battle=0,foes=[],phase='intro',spell=-1,Q=null,fb=null,prev={},rects=null,streak=0,power=0,log=[],t=0,done=false,pre=.6,anim=[],parts=[],wins=0,phT=1.4,right=0,asked=0,gold=0,petXP=0;
     function newBattle(){const z=ZONES[Math.min(battle,4)];if(battle===4){foes=[{...BOSS,hp:Math.round(BOSS.hp*hm),max:Math.round(BOSS.hp*hm),atk:BOSS.atk*am,x:0,shake:0}]}
-      else{const pool=FOES.slice(battle*2,battle*2+4),n=battle===0?1:2;foes=[];for(let i=0;i<n;i++){const f=pool[Math.random()*pool.length|0];foes.push({...f,hp:Math.round(f.hp*hm),max:Math.round(f.hp*hm),atk:f.atk*am,shake:0})}}
+      else{const from=pool(battle),n=battle===0?1:2;foes=[];for(let i=0;i<n;i++){const f=from[Math.random()*from.length|0];foes.push({...f,hp:Math.round(f.hp*hm),max:Math.round(f.hp*hm),atk:f.atk*am,shake:0})}}
       phase='intro';phT=1.6;say(battle===4?'The Grumblewood King appears!':`Battle ${battle+1}: ${z[0]}`)}
     function say(s){log.unshift(s);log=log.slice(0,3)}
     const alive=a=>a.filter(x=>x.hp>0);
@@ -48,7 +52,7 @@ A.register({
     function petsTurn(){for(const [i,p] of pets.entries()){if(p.hp<=0)continue;const f=alive(foes)[Math.random()*alive(foes).length|0];if(!f)break;const d=Math.round(p.atk*(.8+Math.random()*.4));f.hp=Math.max(0,f.hp-d);f.shake=.3;const fp=pos.foe(foes.indexOf(f));fx(fp.x,fp.y,'#ffd34a','-'+d);say(`${p.name} attacks ${f.name} for ${d}!`)}
       if(!alive(foes).length){winBattle();return}setTimeout0(()=>foesTurn(),.8)}
     function foesTurn(){for(const f of alive(foes)){const team=[me,...pets.filter(p=>p.hp>0)],tg=team[Math.random()<.55?0:Math.random()*team.length|0];let d=Math.round(f.atk*(.8+Math.random()*.5));
-        if(f.boss&&Math.random()<.3){d=Math.round(d*1.5);say(`${f.name} uses Root Slam!`)}tg.hp=Math.max(0,tg.hp-d);const tp=tg===me?pos.me():petPos(pets.indexOf(tg));fx(tp.x,tp.y,EL[f.el].col,'-'+d);if(tg!==me&&tg.hp<=0)say(`${tg.name} needs a rest!`);else say(`${f.name} hits ${tg===me?'you':tg.name} for ${d}`);
+        if(f.boss&&Math.random()<.3){d=Math.round(d*SLAM);say(`${f.name} uses Root Slam!`)}tg.hp=Math.max(0,tg.hp-d);const tp=tg===me?pos.me():petPos(pets.indexOf(tg));fx(tp.x,tp.y,EL[f.el].col,'-'+d);if(tg!==me&&tg.hp<=0)say(`${tg.name} needs a rest!`);else say(`${f.name} hits ${tg===me?'you':tg.name} for ${d}`);
         if(f.shift&&Math.random()<.5){const els=['fire','water','leaf'].filter(e=>e!==f.el);f.el=els[Math.random()*2|0];say(`${f.name} changes to ${EL[f.el].name}!`)}}
       A.sfx('hit');if(me.hp<=0){lose();return}setTimeout0(()=>{phase='menu';spell=-1},.6)}
     function winBattle(){wins++;const g=battle===4?80:12+battle*6;gold+=g;petXP+=battle===4?30:10;for(const p of pets)S.petxp[p.id]=(S.petxp[p.id]||0)+(battle===4?30:10);A.sfx('win');say(`You won! +${g} gold`);

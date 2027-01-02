@@ -59,6 +59,10 @@ function build(ai){const AR=AREAS[ai],r=rng(77+ai*131),g=Array.from({length:CH},
   return{g,ex,boss,houses,open,deco,shrine,chests,mid}}
 const MAPS=AREAS.map((_,i)=>build(i));
 
+// Normal enemies get stronger in every new area. MAGE: the angles of a mage's bolts
+const areaMul=lv=>1+(lv-1)*.35,MAGE=[-.25,0,.25];
+// The numbers for the stat book (js/books.js)
+A.STATS.saga={FOES,AREAS,SPAWNS,BOSSOF,WEAP,SPELLS,ITEMS,areaMul,MAGE};
 A.register({
   id:'saga',name:'Seaglass Saga',tag:'Action adventure! Fight in real time with two friends, cast spells and beat 3 guardians.',
   blurb:'The Seaglass that keeps the sea bright has shattered! Explore the Whispering Woods, the Tidepool Caves and the Sunken Ruins with Mira and Tok. Fight monsters in real time, wait for your power gauge to fill for strong hits, hold Attack to charge a special, level up your weapons and cast spells from the magic wheel. Beat the 3 guardians to bring the Seaglass home!',
@@ -92,7 +96,7 @@ A.register({
       for(let i=0;i<n;i++){let p,t=0;do{p=M.open[Math.floor(Math.random()*M.open.length)];t++}while(t<40&&(Math.hypot(p.x*TS-hero.x,p.y*TS-hero.y)<200||M.g[p.y][p.x]===3||M.boss&&Math.abs(p.x-M.boss.x)<6&&Math.abs(p.y-M.boss.y)<5));
         foes.push(mkFoe(pool[i%pool.length],p.x*TS+TS/2,p.y*TS+TS/2))}
       const bk=BOSSOF[AR.id];if(bk&&!P.beaten.includes(bk))foes.push(mkFoe(bk,M.boss.x*TS+TS/2,M.boss.y*TS+TS/2))}
-    function mkFoe(k,x,y){const F=FOES[k],sc=F.boss?1:1+(AR.lv-1)*.35;return{k,F,x,y,hx:x,hy:y,hp:Math.round(F.hp*sc),max:Math.round(F.hp*sc),atk:F.atk*sc,cd:A.rnd(.5,2),hit:0,kx:0,ky:0,ph:Math.random()*6,stun:0,awake:!F.boss,phase:1,t:0}}
+    function mkFoe(k,x,y){const F=FOES[k],sc=F.boss?1:areaMul(AR.lv);return{k,F,x,y,hx:x,hy:y,hp:Math.round(F.hp*sc),max:Math.round(F.hp*sc),atk:F.atk*sc,cd:A.rnd(.5,2),hit:0,kx:0,ky:0,ph:Math.random()*6,stun:0,awake:!F.boss,phase:1,t:0}}
     function arrive(ai,from){area=ai;M=MAPS[ai];AR=AREAS[ai];P.area=ai;const back={n:'s',s:'n',e:'w',w:'e'}[from];let p=M.ex[back]||M.mid;
       const off=back==='n'?[0,1.6]:back==='s'?[0,-1.6]:back==='e'?[-1.6,0]:[1.6,0];hero.x=p.x*TS+TS/2+off[0]*TS+(back==='n'||back==='s'?TS/2:0);hero.y=p.y*TS+TS/2+off[1]*TS+(back==='e'||back==='w'?TS/2:0);
       if(!from){hero.x=P.x;hero.y=P.y}for(const m of party){m.x=hero.x;m.y=hero.y;m.trail=[]}shots=[];bossFight=null;spawnFoes();toast(AR.name);if(from)A.music&&A.music(AR.safe?'hub':'play');save()}
@@ -206,7 +210,7 @@ A.register({
           else if(F.kind==='weave'){if(aggro)go(F.sp,a+Math.sin(f.t*4+f.ph)*.9);else go(F.sp*.3,f.ph+f.t*.5);touch()}
           else if(F.kind==='chase'){if(aggro)go(F.sp,a);touch()}
           else if(F.kind==='shoot'){f.cd-=dt;if(aggro&&f.cd<=0){shots.push({x:f.x,y:f.y,vx:Math.cos(a)*150,vy:Math.sin(a)*150,dmg:f.atk,t:0,col:F.col});f.cd=2.2}}
-          else if(F.kind==='mage'){f.cd-=dt;if(aggro&&f.cd<=0){for(const d of[-.25,0,.25])shots.push({x:f.x,y:f.y,vx:Math.cos(a+d)*170,vy:Math.sin(a+d)*170,dmg:f.atk,t:0,col:'#b48cff'});f.cd=2.6;
+          else if(F.kind==='mage'){f.cd-=dt;if(aggro&&f.cd<=0){for(const d of MAGE)shots.push({x:f.x,y:f.y,vx:Math.cos(a+d)*170,vy:Math.sin(a+d)*170,dmg:f.atk,t:0,col:'#b48cff'});f.cd=2.6;
               if(td<80){let p,tr=0;do{p=M.open[Math.floor(Math.random()*M.open.length)];tr++}while(tr<20&&Math.hypot(p.x*TS-f.x,p.y*TS-f.y)>200);A.puff(parts,f.x,f.y,10,'#b48cff',90);f.x=p.x*TS+TS/2;f.y=p.y*TS+TS/2}}}
           else{// bosses
             const ph=f.hp>f.max*.5?1:2;if(ph!==f.phase){f.phase=ph;sfx('alarm');toast(F.name+' is angry!');shake=.3}

@@ -13,6 +13,8 @@ const WEP={
   blade:{name:'Energy blade',dmg:17,range:38,arc:2.4,cd:.3,kb:220,col:'#5ff0ff',glow:true}};
 const WK=['sword','spear','bow','blade'];
 const BLADECOL=['#5ff0ff','#ff5ad8','#9bff5a','#ffd34a'];
+// The numbers for the stat book (js/books.js)
+A.STATS.shipclash={HP,WEP,RIVALS};
 A.register({
   id:'shipclash',name:'Ship Clash',tag:'Battle CPUs on a ship with swords, shields, spears, bows, cannons and energy blades!',
   blurb:'Fight on the deck of a pirate ship. Swing a sword, poke with a spear, shoot arrows or slash with a glowing energy blade. Hold up your shield to block, and fire the deck cannons at your rivals. Watch out for cannonballs from the enemy ship! Grab weapon crates and hearts. Free-for-all or 2 vs 2 teams.',

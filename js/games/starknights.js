@@ -20,6 +20,10 @@ function drawFoe(c,e,t){c.save();c.translate(e.x,e.y);c.rotate(e.ang);const F=FO
   else if(e.k==='bomber'){c.fillStyle='#4a3a30';c.beginPath();c.moveTo(16,0);c.lineTo(-10,-16);c.lineTo(-16,-16);c.lineTo(-10,0);c.lineTo(-16,16);c.lineTo(-10,16);c.closePath();c.fill();c.fillStyle=F.col;c.fillRect(-6,-4,12,8)}
   else{c.fillStyle='#2a2a3a';c.beginPath();c.moveTo(14,0);c.lineTo(-10,-12);c.lineTo(-6,0);c.lineTo(-10,12);c.closePath();c.fill();c.strokeStyle=F.col;c.lineWidth=2;c.stroke();c.fillStyle=F.col;c.beginPath();c.arc(2,0,3,0,7);c.fill()}
   c.restore()}
+// The Dreadnought: green generators around a core. MINE: your laser's damage, SHOT: an enemy shot's, HURT: how hard you get hit on each difficulty
+const GEN={hp:10,fire:1.4,pts:40,at:[[-260,-60],[260,-60],[-180,140],[180,140]]},CORE={hp:40},MINE=1,SHOT=1,HURT=[1,.6,1.4],hurts=(d,h)=>Math.ceil(d*(HURT[h]||1));
+// The numbers for the stat book (js/books.js)
+A.STATS.starknights={FOE,GEN,CORE,MINE,SHOT,HURT,hurts,draw:drawFoe};
 A.register({
   id:'starknights',name:'Star Knights',tag:'Fly a starfighter through 5 missions and beat the giant Void Dreadnought!',
   blurb:'The Void Fleet is attacking the galaxy. Jump in your starfighter and fly 5 missions: an asteroid belt, an ice planet, a space station, a red nebula and the giant Void Dreadnought. Blast enemy fighters, bombers and turrets, grab power-ups, and use your shield to block lasers. Your ship only moves when you press the arrows.',
@@ -30,7 +34,7 @@ A.register({
     c.fillStyle='#c98a5a';c.beginPath();c.arc(w-20,h-10,26,0,7);c.fill();drawShip(c,40,h/2,-.3,'#3fd8ff',1.2,1);
     drawFoe(c,{x:w-40,y:24,ang:2.6,k:'drone',hurt:0},0);c.strokeStyle='#ff4a5a';c.lineWidth=2;c.beginPath();c.moveTo(60,h/2-8);c.lineTo(84,h/2-16);c.stroke()},
   create(env){
-    const st=env.stats,vh=env.viewH,top=40,hard=A.opt('skHard'),dmgMul=[1,.6,1.4][hard]||1,foeFire=[1,1.4,.75][hard]||1;
+    const st=env.stats,vh=env.viewH,top=40,hard=A.opt('skHard'),foeFire=[1,1.4,.75][hard]||1;
     let mi=A.opt('skStart')||0,score=0,t=0,pre=1.4,done=false,banner=null,parts=[],pops=[],lasers=[],els=[],rocks=[],foes=[],pick=[],stars=[],gens=[],core=null,between=0,camX=0,camY=0,shake=0;
     const me={x:WW/2,y:WH-200,ang:-Math.PI/2,hp:12+(st.hearts||0)*2,max:12+(st.hearts||0)*2,cd:0,sh:0,shCd:0,inv:0,rapid:0,thrust:0};
     for(let i=0;i<140;i++)stars.push({x:Math.random()*WW,y:Math.random()*WH,z:Math.random()*.8+.2});
@@ -38,11 +42,11 @@ A.register({
     function startMission(){const M=MISSIONS[mi];rocks=[];foes=[];pick=[];els=[];lasers=[];gens=[];core=null;me.x=WW/2;me.y=WH-200;me.ang=-Math.PI/2;
       for(let i=0;i<M.rocks;i++){let x,y;do{x=A.rnd(60,WW-60);y=A.rnd(60,WH-400)}while(Math.hypot(x-me.x,y-me.y)<200);rocks.push({x,y,r:A.rnd(18,40),rot:Math.random()*6,vr:A.rnd(-.5,.5),hp:3})}
       for(const[k,n]of Object.entries(M.foes))for(let i=0;i<n;i++){const F=FOE[k];foes.push({k,x:A.rnd(80,WW-80),y:A.rnd(80,WH*.6),ang:Math.PI/2,hp:F.hp,cd:A.rnd(1,3),hurt:0,cloak:0,ct:A.rnd(0,3),vx:0,vy:0})}
-      if(M.boss){core={x:WW/2,y:300,hp:40,max:40,hurt:0,cd:2,open:false};for(const[dx,dy]of[[-260,-60],[260,-60],[-180,140],[180,140]])gens.push({x:WW/2+dx,y:300+dy,hp:10,max:10,hurt:0,cd:A.rnd(1,2)})}
+      if(M.boss){core={x:WW/2,y:300,hp:CORE.hp,max:CORE.hp,hurt:0,cd:2,open:false};for(const[dx,dy]of GEN.at)gens.push({x:WW/2+dx,y:300+dy,hp:GEN.hp,max:GEN.hp,hurt:0,cd:A.rnd(1,2)})}
       banner={txt:'Mission '+(mi+1)+': '+M.name,t:2.6};A.sfx('go')}
     startMission();
     function boom(x,y,n,col){A.puff(parts,x,y,n,col,200);shake=Math.max(shake,.15)}
-    function hurtMe(d){if(me.inv>0||done)return;if(me.sh>0){A.puff(parts,me.x,me.y,6,'#7fd3ff',100);A.sfx('click');return}me.hp-=Math.ceil(d*dmgMul);me.inv=.6;shake=.3;A.sfx('hit');A.puff(parts,me.x,me.y,10,'#ffb35a',140);if(me.hp<=0){me.hp=0;boom(me.x,me.y,30,'#ffd34a');A.sfx('boom');end(false)}}
+    function hurtMe(d){if(me.inv>0||done)return;if(me.sh>0){A.puff(parts,me.x,me.y,6,'#7fd3ff',100);A.sfx('click');return}me.hp-=hurts(d,hard);me.inv=.6;shake=.3;A.sfx('hit');A.puff(parts,me.x,me.y,10,'#ffb35a',140);if(me.hp<=0){me.hp=0;boom(me.x,me.y,30,'#ffd34a');A.sfx('boom');end(false)}}
     function end(win){if(done)return;done=true;setTimeout(()=>{},0);
       env.finish({score,big:score+' pts',cleared:win,title:win?'The galaxy is saved!':'Your ship is down',lines:[`Missions finished: ${win?5:mi}${A.opt('skStart')?' (started at mission '+(A.opt('skStart')+1)+')':''}`,`Score ${score}`],gold:Math.round(score/8)+(win?40:0),delay:1400})}
     function targetAhead(){let best=null,bd=1e9;const all=[...foes.filter(e=>!(e.k==='raider'&&e.cloak)),...gens.filter(g=>g.hp>0),...(core&&core.open?[core]:[])];
@@ -74,20 +78,20 @@ A.register({
           if(e.cd<=0&&d<420&&!(e.k==='raider'&&e.cloak)){e.cd=F.fire*foeFire*A.rnd(.8,1.3);if(e.k==='bomber'){for(const da of[-.25,0,.25])efire(e.x,e.y,a+da,180,'#ff9a3c')}else efire(e.x,e.y,a+A.rnd(-.12,.12),240,F.col)}}
         // boss
         if(core){core.hurt=Math.max(0,core.hurt-dt);core.open=gens.every(g=>g.hp<=0);
-          for(const g of gens){if(g.hp<=0)continue;g.hurt=Math.max(0,g.hurt-dt);g.cd-=dt;if(g.cd<=0&&Math.hypot(me.x-g.x,me.y-g.y)<500){g.cd=1.4*foeFire;efire(g.x,g.y,Math.atan2(me.y-g.y,me.x-g.x),220,'#7aff6a')}}
+          for(const g of gens){if(g.hp<=0)continue;g.hurt=Math.max(0,g.hurt-dt);g.cd-=dt;if(g.cd<=0&&Math.hypot(me.x-g.x,me.y-g.y)<500){g.cd=GEN.fire*foeFire;efire(g.x,g.y,Math.atan2(me.y-g.y,me.x-g.x),220,'#7aff6a')}}
           core.cd-=dt;if(core.cd<=0){core.cd=(core.open?1.1:2.2)*foeFire;const n=core.open?12:8;for(let i=0;i<n;i++)efire(core.x,core.y,i/n*6.283+t,170,'#ff5ad8')}
           if(Math.hypot(me.x-core.x,me.y-core.y)<70)hurtMe(2)}
         // my lasers
         for(const L of lasers){L.x+=L.vx*dt;L.y+=L.vy*dt;L.life-=dt;
           for(const r of rocks){if(Math.hypot(L.x-r.x,L.y-r.y)<r.r){L.dead=true;r.hp--;A.puff(parts,L.x,L.y,4,'#aa9a8a',80);if(r.hp<=0){r.dead=true;boom(r.x,r.y,14,'#9a8a7a');score+=2}break}}
           if(L.dead)continue;
-          for(const e of foes){if(Math.hypot(L.x-e.x,L.y-e.y)<FOE[e.k].r+3){L.dead=true;if(hitThing(e,1,FOE[e.k].pts,FOE[e.k].col))e.dead=true;break}}
+          for(const e of foes){if(Math.hypot(L.x-e.x,L.y-e.y)<FOE[e.k].r+3){L.dead=true;if(hitThing(e,MINE,FOE[e.k].pts,FOE[e.k].col))e.dead=true;break}}
           if(L.dead)continue;
-          for(const g of gens){if(g.hp>0&&Math.hypot(L.x-g.x,L.y-g.y)<26){L.dead=true;if(hitThing(g,1,40,'#7aff6a')){pop(g.x,g.y-30,'Generator down!','#7aff6a');if(gens.every(q=>q.hp<=0)){banner={txt:'The core is open! Hit it!',t:2.4};A.sfx('level')}}break}}
+          for(const g of gens){if(g.hp>0&&Math.hypot(L.x-g.x,L.y-g.y)<26){L.dead=true;if(hitThing(g,MINE,GEN.pts,'#7aff6a')){pop(g.x,g.y-30,'Generator down!','#7aff6a');if(gens.every(q=>q.hp<=0)){banner={txt:'The core is open! Hit it!',t:2.4};A.sfx('level')}}break}}
           if(L.dead)continue;
-          if(core&&Math.hypot(L.x-core.x,L.y-core.y)<46){L.dead=true;if(!core.open){A.puff(parts,L.x,L.y,4,'#7fd3ff',80)}else if(hitThing(core,1,300,'#ff5ad8')){boom(core.x,core.y,60,'#ffd34a');A.sfx('record');core=null;banner={txt:'The Dreadnought is destroyed!',t:3};between=3}}}
+          if(core&&Math.hypot(L.x-core.x,L.y-core.y)<46){L.dead=true;if(!core.open){A.puff(parts,L.x,L.y,4,'#7fd3ff',80)}else if(hitThing(core,MINE,300,'#ff5ad8')){boom(core.x,core.y,60,'#ffd34a');A.sfx('record');core=null;banner={txt:'The Dreadnought is destroyed!',t:3};between=3}}}
         lasers=lasers.filter(L=>!L.dead&&L.life>0);foes=foes.filter(e=>!e.dead);rocks=rocks.filter(r=>!r.dead);
-        for(const L of els){L.x+=L.vx*dt;L.y+=L.vy*dt;L.life-=dt;if(Math.hypot(L.x-me.x,L.y-me.y)<12){L.dead=true;hurtMe(1)}for(const r of rocks)if(Math.hypot(L.x-r.x,L.y-r.y)<r.r)L.dead=true}
+        for(const L of els){L.x+=L.vx*dt;L.y+=L.vy*dt;L.life-=dt;if(Math.hypot(L.x-me.x,L.y-me.y)<12){L.dead=true;hurtMe(SHOT)}for(const r of rocks)if(Math.hypot(L.x-r.x,L.y-r.y)<r.r)L.dead=true}
         els=els.filter(L=>!L.dead&&L.life>0);
         for(const p of pick)if(Math.hypot(p.x-me.x,p.y-me.y)<22){p.dead=true;if(p.k==='hp'){me.hp=Math.min(me.max,me.hp+3);pop(me.x,me.y-24,'+3 health','#7ee08a')}else{me.rapid=8;pop(me.x,me.y-24,'Rapid fire!','#ffd34a')}A.sfx('coin')}
         pick=pick.filter(p=>!p.dead);

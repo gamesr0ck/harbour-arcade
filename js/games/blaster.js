@@ -20,6 +20,10 @@ const FOES={
   sniper:{name:'Gull sniper',hp:35,r:13,dmg:14,coin:4,col:'#f4f1e8',rate:2.6,range:440,spd:420,aimT:.8},
   fort:{name:'Kraken fort',hp:700,r:44,dmg:10,coin:50,col:'#8a5aff',rate:1.3,range:380,spd:150,boss:true}};
 function save(){const S=A.S;S.blast=S.blast||{own:['pea'],eq:'pea',lv:{},best:0};return S.blast}
+// How much more health (turrets, forts) and damage the enemies get on each level, and how often a fort comes
+const GROW={hp:.2,fort:.15,dmg:.1},FORT=3;
+// The numbers for the stat book (js/books.js)
+A.STATS.blaster={FOES,GUNS,UPS,GROW,FORT};
 A.register({
   id:'blaster',name:'Bubble Blaster',tag:'Explore a big beach and blast the turrets that blast at you. Upgrade in the safe zones!',
   blurb:'Enemy turrets have taken over a big beach: crab turrets, robo cannons, jelly spinners, gull snipers and a giant Kraken fort every 3rd level. They stay put but blast at you when you come close. Hold Fire to blast back (it aims for you). Bubble domes are safe zones: no shot can get in, you heal inside, and each one has a shop where you can upgrade your blaster or buy a stronger one. Rocks block shots too. Clear every turret to finish the level.',
@@ -43,10 +47,10 @@ A.register({
       for(const [x,y] of [[200,1250],[1000,1150],[600,800],[220,420],[980,380]])zones.push({x:x+A.rnd(-40,40),y:y+A.rnd(-40,40)});
       for(let i=0;i<16;i++){for(let k=0;k<30;k++){const x=A.rnd(60,MW-60),y=A.rnd(60,MH-200);if(free(x,y,60)){rocks.push({x,y,r:A.rnd(18,30)});break}}}
       const n=9+level*3,kinds=['crab','crab','robo'];if(level>=2)kinds.push('jelly','sniper');if(level>=4)kinds.push('robo','jelly','sniper');
-      if(level%3===0)foes.push(turret('fort',MW/2,140));
+      if(level%FORT===0)foes.push(turret('fort',MW/2,140));
       for(let i=0;i<n;i++){for(let k=0;k<40;k++){const x=A.rnd(50,MW-50),y=A.rnd(50,MH-300);if(free(x,y,90)&&Math.hypot(x-P.x,y-P.y)>350){foes.push(turret(kinds[Math.floor(Math.random()*kinds.length)],x,y));break}}}
-      P.x=MW/2;P.y=MH-110;state='play';banner={txt:'Level '+level+(level%3===0?': Kraken fort!':''),t:1.8}}
-    function turret(k,x,y){const F=FOES[k],hp=F.hp*(1+(level-1)*(F.boss?.15:.2));return{k,x,y,hp,max:hp,r:F.r,cd:A.rnd(.5,F.rate),hurt:0,aim:0,spin:Math.random()*6,warn:0,awake:false}}
+      P.x=MW/2;P.y=MH-110;state='play';banner={txt:'Level '+level+(level%FORT===0?': Kraken fort!':''),t:1.8}}
+    function turret(k,x,y){const F=FOES[k],hp=F.hp*(1+(level-1)*(F.boss?GROW.fort:GROW.hp));return{k,x,y,hp,max:hp,r:F.r,cd:A.rnd(.5,F.rate),hurt:0,aim:0,spin:Math.random()*6,warn:0,awake:false}}
     // blocked = a shot path from (x1,y1) to (x2,y2) passes through a rock
     function blocked(x1,y1,x2,y2){for(const r of rocks){const dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy||1,tt=A.clamp(((r.x-x1)*dx+(r.y-y1)*dy)/L,0,1),px=x1+dx*tt,py=y1+dy*tt;if(Math.hypot(r.x-px,r.y-py)<r.r)return true}return false}
     function fire(){const g=gun(),dl=lvOf(g.id,'dmg'),rl=lvOf(g.id,'rate'),sl=lvOf(g.id,'size');
@@ -101,7 +105,7 @@ A.register({
           f.cd-=dt;if(F.aimT&&see&&f.cd<F.aimT)f.warn=1;else f.warn=0;
           if(f.cd<=0){f.cd=F.rate*A.rnd(.85,1.15)*(F.boss&&f.hp<f.max/2?.7:1);
             if(!(see||(F.spin&&d<F.range&&f.awake)||(F.boss&&d<F.range)))continue;
-            const dm=F.dmg*(1+(level-1)*.1),mk=(a,s)=>eshots.push({x:f.x+Math.cos(a)*f.r,y:f.y+Math.sin(a)*f.r,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,dmg:dm,col:F.col==='#f4f1e8'?'#ffd34a':'#ff5a5a'});
+            const dm=F.dmg*(1+(level-1)*GROW.dmg),mk=(a,s)=>eshots.push({x:f.x+Math.cos(a)*f.r,y:f.y+Math.sin(a)*f.r,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,dmg:dm,col:F.col==='#f4f1e8'?'#ffd34a':'#ff5a5a'});
             if(F.spin){for(let i=0;i<4;i++)mk(f.spin+i*Math.PI/2,F.spd)}
             else if(F.boss){if(Math.random()<.5){for(let i=0;i<12;i++)mk(f.spin+i*Math.PI/6,F.spd)}else for(let i=-2;i<=2;i++)mk(f.aim+i*.16,F.spd*1.3)}
             else if(F.spread){for(let i=-1;i<=1;i++)mk(f.aim+i*.25,F.spd)}

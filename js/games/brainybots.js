@@ -44,6 +44,10 @@ const drawBot=(ctx,L,t,moving)=>{const c=L.color||'#5bc0eb',dk=A.shade(c,-.3),b=
 const drawPetBot=(ctx,lv,t)=>{const b=Math.abs(Math.sin(t*5))*2;ctx.save();ctx.fillStyle='#00000025';ctx.beginPath();ctx.ellipse(0,0,10,3,0,0,7);ctx.fill();ctx.fillStyle='#ffb84a';ctx.beginPath();ctx.ellipse(0,-8-b,10,8,0,0,7);ctx.fill();
   for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(s*4,-14-b);ctx.lineTo(s*9,-20-b);ctx.lineTo(s*9,-12-b);ctx.fill()}ctx.fillStyle='#14303a';ctx.beginPath();ctx.arc(-3,-9-b,1.6,0,7);ctx.arc(3,-9-b,1.6,0,7);ctx.fill();ctx.fillStyle='#ff8fb1';ctx.beginPath();ctx.arc(0,-6-b,1.4,0,7);ctx.fill();
   ctx.fillStyle='#fff';ctx.font='800 7px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Lv'+lv,0,-20-b);ctx.restore()};
+// foe: the enemy of pet battle k. A quiz boss waits at the end of every world of WORLD levels: beat it with BOSSQ.hp right answers out of BOSSQ.q.
+const foe=k=>({hp:40+k*18,atk:6+k*2.2}),WORLD=4,BOSSQ={hp:5,q:8};
+// The numbers for the stat book (js/books.js)
+A.STATS.brainybots={BADDIES,BOSSES,foe,WORLD,BOSSQ};
 A.register({
   id:'brainybots',name:'Brainy Bots',tag:'Your own bot! Quiz levels, pet battles, coin catch and bot races',
   blurb:'Build your own bot and play 4 modes that all run on questions: Quiz Mode (16 levels with bosses), Pet Battles (power up your pet to beat Baddies), Coin Catch (an arcade game with question power-ups) and Bot Racers (right answers boost your racer). Earn Knowledge Points to rank up and bot coins for the Bot Shop, and finish daily Bot Pass quests.',
@@ -72,7 +76,7 @@ A.register({
     const coins=n=>{SV.coins+=n;earnedCoins+=n};
     function finish(o){done=true;A.save();env.finish({score:earnedKP,noBest:true,delay:900,...o,lines:[...(o.lines||[]),`+${earnedKP} Knowledge Points (rank: ${rank()})`,`+${earnedCoins} bot coins (you have ${SV.coins})`]})}
     // ---------- quiz mode
-    function startLevel(i){const boss=i%4===3;L={i,w:i>>2,boss,q:0,right:0,bossHp:5,jump:0,bonk:0,coins:[],phase:'run',pt:0,dist:0};state='level';playMode('quiz');A.sfx('go');resetKeys()}
+    function startLevel(i){const boss=i%WORLD===WORLD-1;L={i,w:Math.floor(i/WORLD),boss,q:0,right:0,bossHp:BOSSQ.hp,jump:0,bonk:0,coins:[],phase:'run',pt:0,dist:0};state='level';playMode('quiz');A.sfx('go');resetKeys()}
     function answeredLevel(ok){onAnswer(ok);L.q++;if(ok){L.right++;coins(3);A.sfx('coin');if(L.boss){L.bossHp--;L.zap=.5;A.puff(parts,W*.72,env.viewH*.3,16,'#ffe48a',160)}else{L.jump=.8;L.coins.push({t:0})}}
       else{A.sfx('hit');if(L.boss)L.hurt=.5;else L.bonk=.6}L.phase='after';L.pt=1.1}
     function endLevel(){const wrong=L.q-L.right,stars=L.boss?(L.bossHp>0?0:wrong<=1?3:wrong<=2?2:1):L.right>=5?3:L.right>=4?2:L.right>=2?1:0,i=L.i,before=SV.stars[i]||0;SV.stars[i]=Math.max(before,stars);
@@ -80,7 +84,7 @@ A.register({
       finish({cleared:i===N-1&&stars>0,big:'★'.repeat(stars)+'☆'.repeat(3-stars),title:stars?(L.boss?BOSSES[L.w]+' beaten!':'Level '+(i+1)+' done!'):'Try again!',
         lines:[`${L.right} of ${L.q} right`,stars>before?'New best for this level!':'',`Total stars: ${total} of ${N*3}`,stars&&i<N-1&&before===0?'Level '+(i+2)+' unlocked!':''].filter(Boolean),gold:L.right*4+(L.boss&&stars?30:0)})}
     // ---------- pet battle
-    function startBattle(){const k=Math.min(SV.bw,4),[name,col]=BADDIES[k],pl=SV.pet.lv;M={kind:'battle',name,col,k,hp:40+k*18,max:40+k*18,atk:6+k*2.2,php:40+pl*8,pmax:40+pl*8,streak:0,phase:'intro',pt:1.2,shake:0,pshake:0,log:[`${name} wants to battle!`]};state='mode';playMode('battle');A.sfx('go');resetKeys()}
+    function startBattle(){const k=Math.min(SV.bw,4),[name,col]=BADDIES[k],pl=SV.pet.lv;const F=foe(k);M={kind:'battle',name,col,k,hp:F.hp,max:F.hp,atk:F.atk,php:40+pl*8,pmax:40+pl*8,streak:0,phase:'intro',pt:1.2,shake:0,pshake:0,log:[`${name} wants to battle!`]};state='mode';playMode('battle');A.sfx('go');resetKeys()}
     // ---------- coin catch
     function startArcade(){M={kind:'arcade',x:W/2,time:40,items:[],spawn:0,qt:6,power:0,caught:0,phase:'play'};state='mode';playMode('arcade');A.sfx('go');resetKeys()}
     // ---------- racers
@@ -116,7 +120,7 @@ A.register({
     function claimPass(){let got=0;for(const q of P.q)if(q[3]>=q[2]&&!q[4]){q[4]=1;got+=25}if(P.q.every(q=>q[4])&&!P.bonus){P.bonus=1;got+=50;S.pearls=(S.pearls||0)+1;toast={txt:'All quests done! +50 coins and a pearl!',t:2.2}}
       if(got){SV.coins+=got;A.sfx('chest');if(!toast||toast.t<=0)toast={txt:'+'+got+' bot coins!',t:1.6};A.save()}else{toast={txt:'Finish a quest first!',t:1.4}}}
     function stepLevel(dt){L.jump=Math.max(0,L.jump-dt);L.bonk=Math.max(0,L.bonk-dt);L.zap=Math.max(0,(L.zap||0)-dt);L.hurt=Math.max(0,(L.hurt||0)-dt);for(const c of L.coins)c.t+=dt;
-      if(L.phase==='run'){L.dist+=dt*(L.boss?.6:1);env.taps.length=0;if(L.dist>=1){L.dist=0;if(L.boss?(L.bossHp<=0||L.q>=8):L.q>=5){endLevel();return}Q=mk();fb=null;L.phase='quiz'}return}
+      if(L.phase==='run'){L.dist+=dt*(L.boss?.6:1);env.taps.length=0;if(L.dist>=1){L.dist=0;if(L.boss?(L.bossHp<=0||L.q>=BOSSQ.q):L.q>=5){endLevel();return}Q=mk();fb=null;L.phase='quiz'}return}
       if(L.phase==='quiz'){if(fb){fb.t-=dt;env.taps.length=0;if(fb.t<=0){const ok=fb.ok;fb=null;answeredLevel(ok)}return}const i=A.quizInput(env,prev,rects);if(i>=0)fb={pick:i,ok:i===Q.correct,t:i===Q.correct?.5:1.3};return}
       if(L.phase==='after'){L.pt-=dt;env.taps.length=0;if(L.pt<=0){L.phase='run';if(L.boss&&L.bossHp<=0)endLevel()}}}
     function stepMode(dt){
